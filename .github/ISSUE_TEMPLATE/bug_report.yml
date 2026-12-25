@@ -1,0 +1,67 @@
+name: Сообщить об ошибке
+description: Описать сбой при сборке или запуске сгенерированного приложения
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: builder_env
+    attributes:
+      label: Где запущен сборщик Webify?
+      options:
+        - Android (сборщик APK)
+        - Windows (установщик)
+        - Linux (архив / пакет)
+        - macOS (DMG)
+        - Локальная сборка из исходников
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target_os
+    attributes:
+      label: Для какой платформы собиралось приложение?
+      options:
+        - Android (.apk)
+        - Windows (.exe)
+        - Linux (ELF)
+        - macOS (.app)
+        - Несколько платформ сразу
+    validations:
+      required: true
+
+  - type: dropdown
+    id: source_type
+    attributes:
+      label: Тип исходного проекта
+      options:
+        - Ссылка (Url)
+        - Одиночный HTML (Html)
+        - Архив (Zip / Google AI Studio)
+        - Локальная папка (Folder)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Что пошло не так?
+      description: Укажите, произошла ошибка во время упаковки, при обновлении через манифест или уже при запуске готового файла.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Как воспроизвести проблему
+      placeholder: |
+        1. Указал источник...
+        2. Задал параметры (PIN-код, ориентацию, ссылку на обновления)...
+        3. Запустил сборку и получил ошибку...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Вывод консоли или текст ошибки
+      render: shell
