@@ -1,0 +1,33 @@
+name: Предложить улучшение
+description: Идея новой функции для ядра, шаблонов или оболочек сборщика
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Затрагиваемая часть проекта
+      options:
+        - Ядро на Rust (парсинг, подпись, ресурсы, обновления)
+        - Шаблоны раннеров (Android WebView / Desktop WebView2, WebKitGTK, WKWebView)
+        - Android-приложение (Jetpack Compose)
+        - Десктопное приложение (Tauri v2)
+        - Генератор иконок / Лендинг / CI
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу решает идея?
+      description: Опишите сценарий, который сейчас неудобен или не поддерживается.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+      description: Как это должно настраиваться в интерфейсе или работать внутри ядра?
+    validations:
+      required: true
