@@ -8,14 +8,34 @@
 `app_config.json` и API для Android через UniFFI. Оформление демо-страниц и иконок —
 в стиле **Material 3 Expressive** с фирменным цветом `#006A60`.
 
-> **Статус проекта.** Ядро `webify-core` собирается и проходит unit-тесты (24 теста).
+> **Статус проекта.** Ядро `webify-core` собирается и проходит unit-тесты (28 тестов).
 > Шаблоны раннеров (`base_template.apk`, `runner-win.exe`, `runner-linux`,
 > `runner-macos`) в репозиторий не входят — их собирает CI
 > (`.github/workflows/build.yml`). Приложения-оболочки готовы: `android-app`
 > (Kotlin + Jetpack Compose) и `desktop-app` (Tauri v2 + `ui/index.html`); их job'ы
 > `android-app` и `desktop-app` собирают APK-сборщик и desktop-бандлы под Linux,
-> Windows и macOS. Лендинг проекта лежит в `site/` (чистые HTML/CSS/JS, без
-> внешних зависимостей).
+> Windows и macOS. Первый релиз **0.1.0** опубликован в GitHub Releases (тег
+> `Beta`) — см. раздел «Скачать». Лендинг проекта лежит в `site/` (чистые
+> HTML/CSS/JS, без внешних зависимостей).
+
+---
+
+## Скачать
+
+Готовые сборки Webify **0.1.0** (тег `Beta`):
+<https://github.com/kakojtocel862-sketch/Webify/releases/tag/Beta>
+
+| Платформа | Файл в релизе |
+| --- | --- |
+| Android (сборщик, universal APK) | `webify_android_universal.apk` |
+| Windows (установщик) | `Webify_0.1.0_x64-setup_windows.exe` |
+| Linux (архив) | `WebifyLinux.zip` |
+| macOS (universal DMG) | `Webify_0.1.0_universal_mac.dmg` |
+
+В релиз входят приложения-сборщики `android-app` и `desktop-app` (уже с полем
+«Манифест обновлений» для собранных приложений). Сами сборщики обновляются
+вручную — установите новый файл поверх старого. Собранные через Webify
+приложения обновляются изнутри, см. раздел «Обновления собранных приложений».
 
 ---
 
@@ -101,7 +121,7 @@
 Нужен Rust **1.97+** (`rust-version` в `Cargo.toml`).
 
 ```bash
-cargo test -p webify-core --lib      # 24 unit-теста ядра
+cargo test -p webify-core --lib      # 28 unit-тестов ядра
 cargo check -p webify-core --lib
 cargo build --release -p webify-core --lib
 ```
@@ -191,6 +211,9 @@ Workflow запускается на push в `main`/`master`, pull request, `wor
   кладутся в `core-rust/templates`. `rpm` намеренно не собирается (нужен `rpmbuild`).
 
 `release` не публикуется, если упал или отменён любой из job'ов, включая приложения.
+
+Релиз **0.1.0** (тег `Beta`) был опубликован вручную из артефактов CI; job
+`release` для следующих версий по-прежнему запускается по тегам `v*`.
 
 ---
 
