@@ -118,7 +118,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         notice = message
     }
 
-    fun setError(message: String?) {
+    fun reportError(message: String?) {
         error = message
     }
 

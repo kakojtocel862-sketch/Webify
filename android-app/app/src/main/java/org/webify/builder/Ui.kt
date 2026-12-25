@@ -145,15 +145,15 @@ private fun BuilderScreen(vm: WebifyViewModel) {
     }
     val pickHtml: () -> Unit = {
         runCatching { htmlPicker.launch("*/*") }
-            .onFailure { vm.setError("На устройстве не нашлось приложения для выбора файлов") }
+            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора файлов") }
     }
     val pickZip: () -> Unit = {
         runCatching { zipPicker.launch("*/*") }
-            .onFailure { vm.setError("На устройстве не нашлось приложения для выбора файлов") }
+            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора файлов") }
     }
     val pickIcon: () -> Unit = {
         runCatching { iconPicker.launch("image/*") }
-            .onFailure { vm.setError("На устройстве не нашлось приложения для выбора изображений") }
+            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора изображений") }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(colors.surface)) {
@@ -975,7 +975,7 @@ private fun ResultScreen(vm: WebifyViewModel) {
                                 context = context,
                                 artifact = artifact,
                                 onNotice = vm::notify,
-                                onError = vm::setError,
+                                onError = vm::reportError,
                             )
                         },
                         onCopyPath = {
