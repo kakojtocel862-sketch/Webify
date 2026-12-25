@@ -345,7 +345,7 @@ jobs:
   #     Ожидает jniLibs → app/src/main/jniLibs и Kotlin-биндинги →
   #     app/src/main/java. Для подписи release-сборки используются secrets
   #     WEBIFY_KEYSTORE_BASE64, WEBIFY_KEYSTORE_PASSWORD, WEBIFY_KEY_ALIAS,
-  #     WEBIFY_KEY_PASSWORD (без них APK будет unsigned).
+  #     WEBIFY_KEY_PASSWORD (без них APK подписывается debug-ключом).
   # -------------------------------------------------------------------------
   android-app:
     name: Android app
@@ -380,19 +380,32 @@ jobs:
           name: webify-kotlin-bindings
           path: android-app/app/src/main/java
 
-      - name: Собрать release APK
+      - name: Подготовить keystore для подписи APK
         env:
           WEBIFY_KEYSTORE_BASE64: ${{ secrets.WEBIFY_KEYSTORE_BASE64 }}
-          WEBIFY_KEYSTORE_PASSWORD: ${{ secrets.WEBIFY_KEYSTORE_PASSWORD }}
-          WEBIFY_KEY_ALIAS: ${{ secrets.WEBIFY_KEY_ALIAS }}
-          WEBIFY_KEY_PASSWORD: ${{ secrets.WEBIFY_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           if [ -n "${WEBIFY_KEYSTORE_BASE64:-}" ]; then
             printf '%s' "$WEBIFY_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/webify-release.keystore"
             echo "WEBIFY_KEYSTORE_PATH=$RUNNER_TEMP/webify-release.keystore" >> "$GITHUB_ENV"
+          else
+            # Release-секретов нет — подписываем debug-ключом, чтобы APK
+            # устанавливался на устройство (иначе он остаётся unsigned).
+            keytool -genkeypair -v \
+              -keystore "$RUNNER_TEMP/webify-debug.keystore" \
+              -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Webify Debug,O=Webify,C=US"
+            {
+              echo "WEBIFY_KEYSTORE_PATH=$RUNNER_TEMP/webify-debug.keystore"
+              echo "WEBIFY_KEYSTORE_PASSWORD=android"
+              echo "WEBIFY_KEY_ALIAS=androiddebugkey"
+              echo "WEBIFY_KEY_PASSWORD=android"
+            } >> "$GITHUB_ENV"
           fi
-          gradle -p android-app assembleRelease --no-daemon --stacktrace
+
+      - name: Собрать release APK
+        run: gradle -p android-app assembleRelease --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:

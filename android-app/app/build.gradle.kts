@@ -43,8 +43,13 @@ android {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
-            if (keystorePath != null) {
-                signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (keystorePath != null) {
+                // Боевой ключ передан через секреты CI.
+                signingConfigs.getByName("release")
+            } else {
+                // Без секретов APK должен быть хоть как-то подписан, иначе
+                // Android откажется его устанавливать («пакет недействителен»).
+                signingConfigs.getByName("debug")
             }
         }
         debug {
