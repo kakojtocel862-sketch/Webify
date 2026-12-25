@@ -1,0 +1,54 @@
+# Локальные артефакты CI/сборки
+dist/
+release-files/
+
+# Rust
+target/
+**/target/
+*.rs.bk
+Cargo.lock.bak
+
+# Python / генераторы
+__pycache__/
+*.pyc
+.venv/
+.preview/
+
+# Сгенерированные иконки (пересобираются `python3 scripts/gen_icons.py`)
+assets/generated/
+
+# Временные шаблоны, которые CI кладёт перед сборкой core-rust
+core-rust/templates/base_template.apk
+core-rust/templates/runner-win.exe
+core-rust/templates/runner-linux
+core-rust/templates/runner-macos
+core-rust/templates/default-icon.png
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Node / Tauri / Gradle (зависимости и кэши)
+node_modules/
+desktop-app/dist/
+desktop-app/src-tauri/target/
+desktop-app/src-tauri/gen/
+android-app/.gradle/
+android-app/app/build/
+
+# OS / редакторы
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+.vscode/
+
+# Локальные скиллы/инструменты агента
+.opencode/

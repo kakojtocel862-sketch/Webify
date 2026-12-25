@@ -1,0 +1,2328 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#006A60" />
+<title>Webify — сборщик приложений</title>
+<style>
+  /* =====================================================================
+     Токены Material 3 Expressive для Webify (seed #006A60).
+     Тёмная тема — автоматически (prefers-color-scheme), анимации
+     отключаются при prefers-reduced-motion.
+     ===================================================================== */
+  :root {
+    color-scheme: light dark;
+    --surface: #F4FBF7;
+    --surface-container-lowest: #FFFFFF;
+    --surface-container-low: #EAF5F0;
+    --surface-container: #DFF0EA;
+    --surface-container-high: #D3EAE3;
+    --surface-container-highest: #C7E3DB;
+    --on-surface: #0F2A26;
+    --on-surface-variant: #4B6B65;
+    --outline: #6E8A83;
+    --outline-variant: #B7D2CA;
+    --primary: #006A60;
+    --on-primary: #FFFFFF;
+    --primary-container: #B4F0E5;
+    --on-primary-container: #00201C;
+    --secondary: #46625B;
+    --on-secondary: #FFFFFF;
+    --secondary-container: #CDE8E1;
+    --on-secondary-container: #06201B;
+    --highlight: #E8F5A2;
+    --on-highlight: #243100;
+    --positive: #1B6D3B;
+    --error: #BA1A1A;
+    --on-error: #FFFFFF;
+    --error-container: #FFDAD6;
+    --on-error-container: #410002;
+    --inverse-surface: #0F2A26;
+    --inverse-on-surface: #F4FBF7;
+    --scrim: rgba(0, 0, 0, 0.6);
+    --focus: var(--primary);
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --shape-xs: 4px;
+    --shape-sm: 8px;
+    --shape-md: 12px;
+    --shape-lg: 16px;
+    --shape-xl: 28px;
+    --shape-xl-increased: 32px;
+    --shape-full: 999px;
+    --shape-pebble: 42% 58% 52% 48% / 50% 46% 54% 50%;
+
+    --font-sans: "Google Sans Flex", "Google Sans", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+    --font-display: Fraunces, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --font-mono: "Google Sans Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+    --motion-spatial-fast: 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    --motion-spatial-default: 430ms cubic-bezier(0.34, 1.4, 0.64, 1);
+    --motion-effects-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+    --motion-effects-default: 230ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #0B1F1B;
+      --surface-container-lowest: #06120F;
+      --surface-container-low: #112723;
+      --surface-container: #162E29;
+      --surface-container-high: #1D3A34;
+      --surface-container-highest: #264740;
+      --on-surface: #D4EBE4;
+      --on-surface-variant: #A6C4BC;
+      --outline: #7E9C94;
+      --outline-variant: #3A5851;
+      --primary: #7BE2D2;
+      --on-primary: #003730;
+      --primary-container: #005048;
+      --on-primary-container: #B4F0E5;
+      --secondary: #B1CCC5;
+      --on-secondary: #1E352F;
+      --secondary-container: #2E4A44;
+      --on-secondary-container: #CDE8E1;
+      --highlight: #E8F5A2;
+      --on-highlight: #243100;
+      --positive: #7FD9A3;
+      --error: #FFB4AB;
+      --on-error: #690005;
+      --error-container: #93000A;
+      --on-error-container: #FFDAD6;
+      --inverse-surface: #D4EBE4;
+      --inverse-on-surface: #0B1F1B;
+      --scrim: rgba(0, 0, 0, 0.78);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --motion-spatial-fast: 0ms linear;
+      --motion-spatial-default: 0ms linear;
+      --motion-effects-fast: 0ms linear;
+      --motion-effects-default: 0ms linear;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--surface);
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  body.is-building { overflow: hidden; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---------- Каркас и типографика ---------- */
+  .shell { max-width: 1240px; margin: 0 auto; padding: 0 32px 64px; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 24px 0 20px;
+  }
+  .brand-row { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+  .brand {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .brand svg { width: 100%; height: 100%; display: block; }
+  .brand-text { min-width: 0; }
+  .eyebrow {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--on-surface-variant);
+  }
+  .title-large { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; letter-spacing: -0.1px; }
+  .data-small {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+  .core-chip {
+    flex: none;
+    padding: 8px 14px;
+    border-radius: var(--shape-full);
+    background: var(--surface-container-high);
+    color: var(--on-surface-variant);
+    white-space: nowrap;
+  }
+  .body-small { margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 0.3px; color: var(--on-surface-variant); }
+  .body-medium { margin: 0; font-size: 14px; line-height: 20px; letter-spacing: 0.2px; color: var(--on-surface-variant); }
+  .title-small { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0.1px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    gap: 40px;
+    align-items: start;
+    animation: enter var(--motion-spatial-default) both;
+  }
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .form-col { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+  .side-col {
+    min-width: 0;
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .block { display: flex; flex-direction: column; gap: 10px; }
+  .section-label {
+    margin: 0;
+    padding: 0 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    color: var(--on-surface-variant);
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border-radius: var(--shape-xl);
+    background: var(--surface-container-low);
+    min-width: 0;
+  }
+  .fieldset-reset { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+  /* ---------- Сегментированный переключатель (пилюля) ---------- */
+  .segmented {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--shape-full);
+    background: var(--surface-container-high);
+  }
+  .seg { position: relative; flex: 1 1 0; min-width: 0; }
+  .seg-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+  }
+  .seg-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--shape-full);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color var(--motion-effects-fast), color var(--motion-effects-fast);
+  }
+  .seg-input:not(:checked) + .seg-label:hover {
+    background: color-mix(in srgb, var(--on-surface) 7%, transparent);
+  }
+  .seg-input:checked + .seg-label { background: var(--primary); color: var(--on-primary); }
+  .seg-input:focus-visible + .seg-label { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- Поля ввода ---------- */
+  .source-pane { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field-label {
+    padding: 0 4px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    color: var(--on-surface-variant);
+  }
+  .field-input {
+    width: 100%;
+    min-height: 52px;
+    padding: 14px 16px;
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--shape-lg);
+    background: var(--surface-container-high);
+    color: var(--on-surface);
+    font-size: 15px;
+    line-height: 22px;
+    outline: none;
+    transition: border-color var(--motion-effects-fast), box-shadow var(--motion-effects-fast), background-color var(--motion-effects-fast);
+  }
+  .field-input::placeholder { color: color-mix(in srgb, var(--on-surface-variant) 65%, transparent); }
+  .field-input:hover { border-color: var(--outline); }
+  .field-input:focus {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+    background: var(--surface-container);
+  }
+  textarea.field-input {
+    min-height: 128px;
+    resize: vertical;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .field-help { margin: 0; padding: 0 4px; font-size: 12px; line-height: 16px; letter-spacing: 0.2px; color: var(--on-surface-variant); }
+  .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+  /* ---------- Строка выбранного файла ---------- */
+  .file-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+  .file-seat {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--shape-pebble);
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+  }
+  .file-seat.seat-accent { background: var(--primary-container); color: var(--on-primary-container); }
+  .file-info { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .file-name { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+  .file-help { margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 0.2px; color: var(--on-surface-variant); overflow-wrap: anywhere; }
+  .file-help.is-path { font-family: var(--font-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.1px; }
+  .file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  /* ---------- Кнопки ---------- */
+  .btn-primary {
+    appearance: none;
+    border: 0;
+    width: 100%;
+    min-height: 60px;
+    padding: 12px 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: var(--shape-full);
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-radius var(--motion-spatial-fast),
+      transform var(--motion-spatial-fast),
+      background-color var(--motion-effects-fast);
+  }
+  .btn-primary:hover { background: color-mix(in srgb, var(--primary) 90%, var(--on-surface)); }
+  .btn-primary:active:not(:disabled) { border-radius: var(--shape-lg); transform: scale(0.97); }
+  .btn-primary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .btn-primary:disabled {
+    background: color-mix(in srgb, var(--on-surface) 12%, transparent);
+    color: color-mix(in srgb, var(--on-surface) 38%, transparent);
+    cursor: default;
+  }
+  .btn-primary svg { width: 20px; height: 20px; flex: none; }
+
+  .btn-tonal {
+    appearance: none;
+    border: 0;
+    min-height: 44px;
+    padding: 0 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: var(--shape-full);
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-effects-fast),
+      border-radius var(--motion-spatial-fast),
+      transform var(--motion-spatial-fast);
+  }
+  .btn-tonal:hover { background: color-mix(in srgb, var(--secondary-container) 88%, var(--on-surface)); }
+  .btn-tonal:active:not(:disabled) { border-radius: var(--shape-md); transform: scale(0.97); }
+  .btn-tonal:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .btn-tonal:disabled { opacity: 0.4; cursor: default; }
+  .btn-tonal svg { width: 18px; height: 18px; flex: none; }
+
+  .btn-hero {
+    appearance: none;
+    border: 0;
+    min-height: 48px;
+    padding: 0 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--shape-full);
+    background: color-mix(in srgb, var(--on-primary-container) 10%, transparent);
+    color: var(--on-primary-container);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-effects-fast),
+      border-radius var(--motion-spatial-fast),
+      transform var(--motion-spatial-fast);
+  }
+  .btn-hero:hover { background: color-mix(in srgb, var(--on-primary-container) 16%, transparent); }
+  .btn-hero:active:not(:disabled) { border-radius: var(--shape-lg); transform: scale(0.97); }
+  .btn-hero:focus-visible { outline: 3px solid var(--on-primary-container); outline-offset: 2px; }
+  .btn-hero:disabled { opacity: 0.4; cursor: default; }
+  .btn-hero svg { width: 18px; height: 18px; flex: none; }
+
+  .icon-btn {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface-container-high);
+    color: var(--on-surface);
+    cursor: pointer;
+    transition:
+      background-color var(--motion-effects-fast),
+      border-radius var(--motion-spatial-fast),
+      transform var(--motion-spatial-fast);
+  }
+  .icon-btn:hover { background: var(--surface-container-highest); }
+  .icon-btn:active { border-radius: 14px; transform: scale(0.95); }
+  .icon-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .icon-btn svg { width: 22px; height: 22px; }
+
+  /* ---------- Плитки платформ (чекбоксы-чипы) ---------- */
+  .chip-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .chip { position: relative; display: block; cursor: pointer; min-width: 0; }
+  .chip-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+  }
+  .chip-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 12px 14px;
+    border-radius: 20px;
+    background: var(--surface-container-high);
+    color: var(--on-surface-variant);
+    transition: background-color var(--motion-effects-fast), color var(--motion-effects-fast);
+  }
+  .chip:hover .chip-inner { background: var(--surface-container-highest); }
+  .chip-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .chip-title { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .chip-hint { font-family: var(--font-mono); font-size: 11px; line-height: 14px; letter-spacing: 0.3px; opacity: 0.75; }
+  .chip-check {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--primary);
+    color: var(--on-primary);
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity var(--motion-effects-fast), transform var(--motion-spatial-fast);
+  }
+  .chip-check svg { width: 16px; height: 16px; }
+  .chip-input:checked + .chip-inner { background: var(--primary-container); color: var(--on-primary-container); }
+  .chip-input:checked + .chip-inner .chip-check { opacity: 1; transform: none; }
+  .chip-input:focus-visible + .chip-inner { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- Тональные группы строк без разделителей ---------- */
+  .group { display: flex; flex-direction: column; gap: 2px; }
+  .cell { background: var(--surface-container-low); min-width: 0; }
+  .cell:first-child { border-radius: var(--shape-xl) var(--shape-xl) var(--shape-md) var(--shape-md); }
+  .cell:last-child { border-radius: var(--shape-md) var(--shape-md) var(--shape-xl) var(--shape-xl); }
+  .cell:only-child { border-radius: var(--shape-xl); }
+  .cell + .cell:not(:last-child) { border-radius: var(--shape-md); }
+  .cell-field { padding: 16px; }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 68px;
+    padding: 14px 16px;
+    cursor: pointer;
+  }
+  .toggle-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .toggle-title { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .toggle-help { font-size: 12px; line-height: 16px; letter-spacing: 0.2px; color: var(--on-surface-variant); }
+  .switch-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+  }
+  .switch {
+    position: relative;
+    flex: none;
+    width: 52px;
+    height: 32px;
+    border-radius: var(--shape-full);
+    border: 2px solid var(--outline);
+    background: var(--surface-container-highest);
+    transition: background-color var(--motion-effects-fast), border-color var(--motion-effects-fast);
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--outline);
+    transform: translateY(-50%);
+    transition:
+      left var(--motion-spatial-fast),
+      width var(--motion-spatial-fast),
+      height var(--motion-spatial-fast),
+      background-color var(--motion-effects-fast);
+  }
+  .switch-input:checked + .switch { background: var(--primary); border-color: var(--primary); }
+  .switch-input:checked + .switch::after { left: 20px; width: 24px; height: 24px; background: var(--on-primary); }
+  .switch-input:focus-visible + .switch { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- Герой-карточка и шаблоны ---------- */
+  .hero-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border-radius: var(--shape-xl-increased);
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    min-width: 0;
+  }
+  .hero-eyebrow { color: var(--on-primary-container); opacity: 0.8; }
+  .hero-head { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .hero-seat {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border-radius: 20px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--on-primary-container) 8%, transparent);
+  }
+  .hero-seat svg { width: 100%; height: 100%; display: block; }
+  .hero-text { flex: 1 1 auto; min-width: 0; }
+  .display {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 32px;
+    line-height: 38px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .hero-meta { display: flex; flex-direction: column; gap: 12px; }
+  .hero-package, .hero-version { margin: 4px 0 0; color: var(--on-primary-container); overflow-wrap: anywhere; }
+  .hero-platforms { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; }
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 4px 12px;
+    border-radius: var(--shape-full);
+    background: color-mix(in srgb, var(--on-primary-container) 9%, transparent);
+    color: var(--on-primary-container);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .hero-empty { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--error); }
+
+  .templates { display: flex; flex-direction: column; gap: 10px; }
+  .tpl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .tpl-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 14px; background: var(--surface-container-low); }
+  .tpl-row:first-child { border-radius: var(--shape-xl) var(--shape-xl) var(--shape-md) var(--shape-md); }
+  .tpl-row:last-child { border-radius: var(--shape-md) var(--shape-md) var(--shape-xl) var(--shape-xl); }
+  .tpl-row + .tpl-row:not(:last-child) { border-radius: var(--shape-md); }
+  .tpl-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--shape-pebble); }
+  .tpl-icon svg { width: 18px; height: 18px; }
+  .tpl-primary { background: var(--primary-container); color: var(--on-primary-container); }
+  .tpl-secondary { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .tpl-neutral { background: var(--surface-container-highest); color: var(--on-surface); }
+  .tpl-highlight { background: var(--highlight); color: var(--on-highlight); }
+  .tpl-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .tpl-title { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .tpl-desc { font-family: var(--font-mono); font-size: 10.5px; line-height: 14px; color: var(--on-surface-variant); overflow-wrap: anywhere; }
+  .tpl-status {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: var(--positive);
+  }
+  .tpl-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .tpl-row.missing .tpl-status { color: var(--error); }
+
+  .footnote { display: flex; flex-direction: column; gap: 4px; padding: 0 6px; }
+  .output-path { margin: 4px 0 0; color: var(--on-surface); overflow-wrap: anywhere; }
+  .output-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* ---------- Уведомления ---------- */
+  .notice-host { display: flex; flex-direction: column; gap: 8px; }
+  .notice-host:empty { display: none; }
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.2px;
+    overflow-wrap: anywhere;
+  }
+  .notice-icon { flex: none; display: grid; place-items: center; }
+  .notice-icon svg { width: 20px; height: 20px; display: block; }
+  .notice-text { min-width: 0; }
+  .notice-info { background: var(--surface-container-high); color: var(--on-surface); }
+  .notice-info .notice-icon { color: var(--primary); }
+  .notice-warn { background: var(--surface-container-high); color: var(--on-surface); }
+  .notice-warn .notice-icon { color: var(--secondary); }
+  .notice-error { background: var(--error-container); color: var(--on-error-container); }
+  .notice-error .notice-icon { color: var(--on-error-container); }
+  .env-banner { margin: -4px 0 20px; }
+
+  /* ---------- Экран результата ---------- */
+  .result-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 760px;
+    margin: 0 auto;
+    animation: enter var(--motion-spatial-default) both;
+  }
+  .result-top { display: flex; align-items: center; gap: 12px; }
+  .result-top .eyebrow { flex: 1 1 auto; }
+  .result-hero { gap: 14px; padding: 24px; }
+  .result-summary { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 600; }
+  .result-hero .body-medium { color: var(--on-primary-container); opacity: 0.88; }
+  .hero-out {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--on-primary-container) 8%, transparent);
+  }
+  .hero-out-path { margin: 0; color: var(--on-primary-container); overflow-wrap: anywhere; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .hero-actions .btn-hero { flex: 1 1 140px; }
+  .result-hero .btn-primary:hover { background: color-mix(in srgb, var(--primary) 86%, var(--on-surface)); }
+
+  .result-section { display: flex; flex-direction: column; gap: 10px; }
+  .result-empty { padding: 0 6px; }
+  .artifact-list { display: flex; flex-direction: column; gap: 10px; }
+  .artifact-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--shape-xl);
+    background: var(--surface-container-low);
+    min-width: 0;
+  }
+  .artifact-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .artifact-seat {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .seat-android { background: var(--primary-container); color: var(--on-primary-container); }
+  .seat-windows { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .seat-linux { background: var(--surface-container-highest); color: var(--on-surface); }
+  .seat-macos { background: var(--highlight); color: var(--on-highlight); }
+  .artifact-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .artifact-name { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; overflow-wrap: anywhere; }
+  .artifact-meta { margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 0.2px; color: var(--on-surface-variant); }
+  .artifact-path {
+    margin: 0;
+    padding-left: 60px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.1px;
+    color: var(--on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+  .artifact-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 60px; }
+  .artifact-actions .btn-tonal { min-height: 40px; padding: 0 14px; font-size: 13px; }
+
+  .warn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 24px;
+    background: var(--surface-container-high);
+  }
+  .warn-row { display: flex; align-items: flex-start; gap: 8px; }
+  .warn-icon { flex: none; display: grid; place-items: center; color: var(--secondary); }
+  .warn-icon svg { width: 18px; height: 18px; display: block; }
+  .warn-text { font-size: 12px; line-height: 18px; letter-spacing: 0.2px; color: var(--on-surface-variant); overflow-wrap: anywhere; }
+
+  .config-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 24px;
+    background: var(--surface-container-low);
+    min-width: 0;
+  }
+  .config-json {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: var(--shape-lg);
+    background: var(--surface-container-high);
+    color: var(--on-surface-variant);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 17px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .config-json.clamped {
+    max-height: 170px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent);
+    mask-image: linear-gradient(to bottom, #000 62%, transparent);
+  }
+  .config-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* ---------- Оверлей сборки ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--scrim);
+  }
+  .building-card {
+    width: min(340px, 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 28px 24px;
+    border-radius: var(--shape-xl-increased);
+    background: var(--surface-container-high);
+    color: var(--on-surface);
+    text-align: center;
+    outline: none;
+    animation: enter var(--motion-spatial-default) both;
+  }
+  .building-card .hero-seat { background: transparent; width: 72px; height: 72px; border-radius: 0; }
+  .building-title {
+    margin: 4px 0 0;
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: 600;
+  }
+  .building-stage { color: var(--on-surface-variant); min-height: 20px; }
+  .wave-wrap { width: 100%; height: 28px; margin-top: 6px; overflow: hidden; }
+  .wavy { width: 100%; height: 100%; display: block; }
+  .wavy path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .wavy-track { stroke: var(--outline-variant); stroke-width: 3; opacity: 0.6; }
+  .wavy-fill { stroke: var(--primary); stroke-width: 5; }
+  .wavy-shift { animation: waveShift 1.4s linear infinite; }
+  @keyframes waveShift {
+    from { transform: translateX(0); }
+    to { transform: translateX(-60px); }
+  }
+  .building-percent { margin: 0; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Тост ---------- */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 60;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 32px);
+    padding: 12px 20px;
+    border-radius: var(--shape-full);
+    background: var(--inverse-surface);
+    color: var(--inverse-on-surface);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    text-align: center;
+    animation: enter var(--motion-effects-fast) both;
+  }
+
+  /* ---------- Адаптивность и доступность ---------- */
+  @media (max-width: 880px) {
+    .shell { padding: 0 16px 48px; }
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .side-col { position: static; order: -1; }
+    .topbar { padding: 16px 0; }
+  }
+  @media (max-width: 560px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .artifact-path, .artifact-actions { padding-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0ms !important;
+    }
+    .wavy-shift { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <span class="brand" aria-hidden="true">
+          <svg viewBox="0 0 512 512">
+            <defs>
+              <linearGradient id="wf-bg-top" x1="46" y1="20" x2="466" y2="492" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#00382F" />
+                <stop offset="0.48" stop-color="#006A60" />
+                <stop offset="1" stop-color="#26A69A" />
+              </linearGradient>
+            </defs>
+            <rect width="512" height="512" rx="128" fill="url(#wf-bg-top)" />
+            <g fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M 106 166 L 181 341 L 258 244" />
+              <path d="M 254 244 L 331 341 L 406 166" />
+            </g>
+            <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z" fill="#E8F5A2" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <p class="eyebrow">Сборщик приложений</p>
+          <h1 class="title-large">Webify</h1>
+        </div>
+      </div>
+      <span class="core-chip data-small" id="core-chip">ядро —</span>
+    </header>
+
+    <div class="notice notice-error env-banner" id="env-banner" role="status" hidden></div>
+
+    <!-- ================= ЭКРАН 1: ФОРМА СБОРКИ ================= -->
+    <main class="layout" id="view-builder">
+      <div class="form-col">
+        <div class="notice-host" id="builder-notices" aria-live="polite"></div>
+
+        <!-- Источник -->
+        <section class="block" aria-labelledby="src-title">
+          <h2 class="section-label" id="src-title">Источник</h2>
+          <fieldset class="fieldset-reset">
+            <legend class="sr-only">Тип исходника</legend>
+            <div class="segmented">
+              <div class="seg">
+                <input class="seg-input" type="radio" name="source-type" id="src-url" value="Url" checked />
+                <label class="seg-label" for="src-url">URL</label>
+              </div>
+              <div class="seg">
+                <input class="seg-input" type="radio" name="source-type" id="src-html" value="Html" />
+                <label class="seg-label" for="src-html">HTML</label>
+              </div>
+              <div class="seg">
+                <input class="seg-input" type="radio" name="source-type" id="src-zip" value="Zip" />
+                <label class="seg-label" for="src-zip">ZIP</label>
+              </div>
+              <div class="seg">
+                <input class="seg-input" type="radio" name="source-type" id="src-folder" value="Folder" />
+                <label class="seg-label" for="src-folder">Папка</label>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="card" id="source-card">
+            <div class="source-pane" data-source="Url">
+              <div class="field">
+                <label class="field-label" for="url">Адрес сайта</label>
+                <input class="field-input" id="url" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off" spellcheck="false" />
+                <p class="field-help">Приложение откроет сайт во встроенном WebView, а без сети покажет страницу-заглушку.</p>
+              </div>
+            </div>
+
+            <div class="source-pane" data-source="Html" hidden>
+              <fieldset class="fieldset-reset">
+                <legend class="sr-only">Способ задать HTML</legend>
+                <div class="segmented">
+                  <div class="seg">
+                    <input class="seg-input" type="radio" name="html-mode" id="html-mode-text" value="Text" checked />
+                    <label class="seg-label" for="html-mode-text">Разметка</label>
+                  </div>
+                  <div class="seg">
+                    <input class="seg-input" type="radio" name="html-mode" id="html-mode-file" value="File" />
+                    <label class="seg-label" for="html-mode-file">Файл</label>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="source-pane" data-html-mode="Text">
+                <div class="field">
+                  <label class="field-label" for="html-text">HTML-разметка</label>
+                  <textarea class="field-input" id="html-text" rows="5" placeholder="&lt;!DOCTYPE html&gt;&#10;&lt;html&gt;…&lt;/html&gt;" spellcheck="false"></textarea>
+                  <p class="field-help">Одиночная страница: скрипты и стили сохранятся как есть.</p>
+                </div>
+              </div>
+
+              <div class="source-pane" data-html-mode="File" hidden>
+                <div class="file-row">
+                  <span class="file-seat" aria-hidden="true">HTML</span>
+                  <div class="file-info">
+                    <p class="file-name" id="html-file-name">Файл не выбран</p>
+                    <p class="file-help" id="html-file-help">Одиночный .html или .htm файл</p>
+                  </div>
+                  <div class="file-actions">
+                    <button class="btn-tonal" id="pick-html" type="button">Выбрать файл</button>
+                    <button class="btn-tonal" id="clear-html" type="button" hidden>Убрать</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="source-pane" data-source="Zip" hidden>
+              <div class="file-row">
+                <span class="file-seat seat-accent" aria-hidden="true">ZIP</span>
+                <div class="file-info">
+                  <p class="file-name" id="zip-name">Архив не выбран</p>
+                  <p class="file-help" id="zip-help">Экспорт Google AI Studio или статическая сборка сайта</p>
+                </div>
+                <div class="file-actions">
+                  <button class="btn-tonal" id="pick-zip" type="button">Выбрать ZIP</button>
+                  <button class="btn-tonal" id="clear-zip" type="button" hidden>Убрать</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="source-pane" data-source="Folder" hidden>
+              <div class="file-row">
+                <span class="file-seat" aria-hidden="true">DIR</span>
+                <div class="file-info">
+                  <p class="file-name" id="folder-name">Папка не выбрана</p>
+                  <p class="file-help" id="folder-help">Папка с готовым сайтом: index.html и ассеты</p>
+                </div>
+                <div class="file-actions">
+                  <button class="btn-tonal" id="pick-folder" type="button">Выбрать папку</button>
+                  <button class="btn-tonal" id="clear-folder" type="button" hidden>Убрать</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- Приложение -->
+        <section class="block" aria-labelledby="app-title">
+          <h2 class="section-label" id="app-title">Приложение</h2>
+          <div class="card">
+            <div class="field">
+              <label class="field-label" for="app-name">Название</label>
+              <input class="field-input" id="app-name" type="text" value="Моё приложение" placeholder="Моё приложение" autocomplete="off" />
+              <p class="field-help">Показывается на домашнем экране и в заголовке окна</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="package-id">Package ID</label>
+              <input class="field-input" id="package-id" type="text" placeholder="org.webify.app" autocomplete="off" spellcheck="false" />
+              <p class="field-help">Оставьте пустым — соберём из названия (org.webify.…)</p>
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label class="field-label" for="version-name">Версия</label>
+                <input class="field-input" id="version-name" type="text" value="1.0.0" placeholder="1.0.0" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="version-code">Код версии</label>
+                <input class="field-input" id="version-code" type="text" inputmode="numeric" value="1" placeholder="1" autocomplete="off" />
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="file-row">
+              <span class="file-seat seat-accent" aria-hidden="true">ICON</span>
+              <div class="file-info">
+                <p class="file-name" id="icon-name">Иконка по умолчанию</p>
+                <p class="file-help" id="icon-help">Сгенерируем фирменную иконку Webify</p>
+              </div>
+              <div class="file-actions">
+                <button class="btn-tonal" id="pick-icon" type="button">Выбрать иконку</button>
+                <button class="btn-tonal" id="clear-icon" type="button" hidden>Убрать</button>
+              </div>
+            </div>
+            <p class="body-small">PNG, JPG, WebP, ICO, BMP или GIF — от 512×512, иначе иконка растянется.</p>
+          </div>
+        </section>
+
+        <!-- Платформы -->
+        <section class="block" aria-labelledby="pf-title">
+          <h2 class="section-label" id="pf-title">Платформы</h2>
+          <div class="chip-grid">
+            <label class="chip">
+              <input class="chip-input" type="checkbox" name="platform" id="pf-android" value="Android" checked />
+              <span class="chip-inner">
+                <span class="chip-text"><span class="chip-title">Android</span><span class="chip-hint">APK · WebView</span></span>
+                <span class="chip-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+              </span>
+            </label>
+            <label class="chip">
+              <input class="chip-input" type="checkbox" name="platform" id="pf-windows" value="Windows" checked />
+              <span class="chip-inner">
+                <span class="chip-text"><span class="chip-title">Windows</span><span class="chip-hint">EXE · WebView2</span></span>
+                <span class="chip-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+              </span>
+            </label>
+            <label class="chip">
+              <input class="chip-input" type="checkbox" name="platform" id="pf-linux" value="Linux" checked />
+              <span class="chip-inner">
+                <span class="chip-text"><span class="chip-title">Linux</span><span class="chip-hint">ELF · WebKitGTK 4.1</span></span>
+                <span class="chip-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+              </span>
+            </label>
+            <label class="chip">
+              <input class="chip-input" type="checkbox" name="platform" id="pf-macos" value="MacOs" checked />
+              <span class="chip-inner">
+                <span class="chip-text"><span class="chip-title">macOS</span><span class="chip-hint">APP · WKWebView</span></span>
+                <span class="chip-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
+              </span>
+            </label>
+          </div>
+          <p class="body-small footnote">Desktop-сборки сохранятся в папке результатов рядом с APK; macOS — как .app-бандл.</p>
+        </section>
+
+        <!-- Поведение -->
+        <section class="block" aria-labelledby="beh-title">
+          <h2 class="section-label" id="beh-title">Поведение</h2>
+          <div class="group">
+            <label class="cell toggle-row">
+              <span class="toggle-text"><span class="toggle-title">На весь экран</span><span class="toggle-help">Скрыть системные панели внутри приложения</span></span>
+              <input class="switch-input" type="checkbox" role="switch" data-bool="fullscreen" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="cell toggle-row">
+              <span class="toggle-text"><span class="toggle-title">Масштабирование</span><span class="toggle-help">Разрешить щипковое масштабирование страниц</span></span>
+              <input class="switch-input" type="checkbox" role="switch" data-bool="allow_zoom" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="cell toggle-row">
+              <span class="toggle-text"><span class="toggle-title">Обновление жестом</span><span class="toggle-help">Потянуть страницу вниз, чтобы перезагрузить её</span></span>
+              <input class="switch-input" type="checkbox" role="switch" data-bool="pull_to_refresh" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="cell toggle-row">
+              <span class="toggle-text"><span class="toggle-title">Отладка WebView</span><span class="toggle-help">Разрешить инспектор страниц (для разработки)</span></span>
+              <input class="switch-input" type="checkbox" role="switch" data-bool="allow_devtools" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Доступы и защита -->
+        <section class="block" aria-labelledby="acc-title">
+          <h2 class="section-label" id="acc-title">Доступы и защита</h2>
+          <div class="group">
+            <label class="cell toggle-row">
+              <span class="toggle-text"><span class="toggle-title">Камера</span><span class="toggle-help">Съёмка и QR-коды внутри приложения</span></span>
+              <input class="switch-input" type="checkbox" role="switch" data-bool="camera" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="cell toggle-row">
+              <span class="toggle-text"><span class="toggle-title">Микрофон</span><span class="toggle-help">Запись звука и голосовой ввод</span></span>
+              <input class="switch-input" type="checkbox" role="switch" data-bool="microphone" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="cell toggle-row">
+              <span class="toggle-text"><span class="toggle-title">Геолокация</span><span class="toggle-help">Определение местоположения</span></span>
+              <input class="switch-input" type="checkbox" role="switch" data-bool="geolocation" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="cell toggle-row">
+              <span class="toggle-text"><span class="toggle-title">Уведомления</span><span class="toggle-help">Запрос права на push-уведомления</span></span>
+              <input class="switch-input" type="checkbox" role="switch" data-bool="notifications" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <div class="cell cell-field">
+              <div class="field">
+                <label class="field-label" for="pin-code">PIN-код при запуске</label>
+                <input class="field-input" id="pin-code" type="text" inputmode="numeric" maxlength="10" placeholder="Не задан" autocomplete="off" />
+                <p class="field-help">4–10 цифр; пустое поле — без блокировки</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Папка результата и сборка -->
+        <section class="block" aria-labelledby="out-title">
+          <h2 class="section-label" id="out-title">Результат</h2>
+          <div class="card">
+            <div>
+              <p class="eyebrow">Папка результата</p>
+              <p class="data-small output-path" id="output-dir">Папка не выбрана</p>
+            </div>
+            <div class="output-actions">
+              <button class="btn-tonal" id="change-output" type="button">Изменить</button>
+              <button class="btn-tonal" id="open-output" type="button">Открыть</button>
+            </div>
+          </div>
+          <div class="notice-host" id="build-notices" aria-live="polite"></div>
+          <button class="btn-primary" id="build-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C13.2 7.5 16.5 10.8 22 12C16.5 13.2 13.2 16.5 12 22C10.8 16.5 7.5 13.2 2 12C7.5 10.8 10.8 7.5 12 2Z" /></svg>
+            <span>Собрать приложение</span>
+          </button>
+          <p class="body-small footnote" id="build-dest">Выберите папку для сохранения результата</p>
+        </section>
+      </div>
+
+      <aside class="side-col" aria-label="Предпросмотр и сведения о ядре">
+        <section class="hero-card" aria-label="Предпросмотр приложения">
+          <p class="eyebrow hero-eyebrow">Будущее приложение</p>
+          <div class="hero-head">
+            <span class="hero-seat" aria-hidden="true">
+              <svg viewBox="0 0 512 512">
+                <defs>
+                  <linearGradient id="wf-bg-hero" x1="46" y1="20" x2="466" y2="492" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stop-color="#00382F" />
+                    <stop offset="0.48" stop-color="#006A60" />
+                    <stop offset="1" stop-color="#26A69A" />
+                  </linearGradient>
+                </defs>
+                <rect width="512" height="512" rx="128" fill="url(#wf-bg-hero)" />
+                <g fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M 106 166 L 181 341 L 258 244" />
+                  <path d="M 254 244 L 331 341 L 406 166" />
+                </g>
+                <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z" fill="#E8F5A2" />
+              </svg>
+            </span>
+            <div class="hero-text">
+              <h2 class="display" id="preview-name">Моё приложение</h2>
+            </div>
+          </div>
+          <div class="hero-meta">
+            <div>
+              <p class="eyebrow hero-eyebrow">Package ID</p>
+              <p class="data-small hero-package" id="preview-package">org.webify.app</p>
+            </div>
+            <div>
+              <p class="eyebrow hero-eyebrow">Версия</p>
+              <p class="data-small hero-version" id="preview-version">1.0.0 (1)</p>
+            </div>
+          </div>
+          <div class="hero-platforms" id="preview-platforms" aria-live="polite"></div>
+        </section>
+
+        <section class="templates" aria-labelledby="tpl-title">
+          <h2 class="section-label" id="tpl-title">Шаблоны в ядре</h2>
+          <ul class="tpl-list" id="tpl-list"></ul>
+        </section>
+
+        <p class="body-small footnote">
+          <span class="eyebrow">Webify · Material 3 Expressive</span>
+          <span>Сборка идёт локально, без сети. Исходники и готовые файлы никуда не отправляются.</span>
+        </p>
+      </aside>
+    </main>
+    <!-- ================= ЭКРАН 2: РЕЗУЛЬТАТ ================= -->
+    <main class="result-layout" id="view-result" hidden>
+      <div class="result-top">
+        <button class="icon-btn" id="result-back" type="button" aria-label="Вернуться к форме">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
+        </button>
+        <p class="eyebrow">Результат сборки</p>
+        <span class="core-chip data-small" id="result-core">ядро —</span>
+      </div>
+
+      <div class="notice-host" id="result-notices" aria-live="polite"></div>
+
+      <section class="hero-card result-hero" aria-labelledby="done-title">
+        <div class="hero-head">
+          <span class="hero-seat" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <path d="M50 6 L59.3 15.2 L72 11.9 L75.5 24.5 L88.1 28 L84.8 40.7 L94 50 L84.8 59.3 L88.1 72 L75.5 75.5 L72 88.1 L59.3 84.8 L50 94 L40.7 84.8 L28 88.1 L24.5 75.5 L11.9 72 L15.2 59.3 L6 50 L15.2 40.7 L11.9 28 L24.5 24.5 L28 11.9 L40.7 15.2 Z" fill="#E8F5A2" stroke="#E8F5A2" stroke-width="7" stroke-linejoin="round" />
+              <path d="M50 30 C52.3 42 56 45.7 68 48 C56 50.3 52.3 54 50 66 C47.7 54 44 50.3 32 48 C44 45.7 47.7 42 50 30 Z" fill="#243100" />
+            </svg>
+          </span>
+          <div class="hero-text">
+            <p class="eyebrow hero-eyebrow">Сборка завершена</p>
+            <h2 class="display" id="done-title">Готово</h2>
+          </div>
+        </div>
+        <p class="result-summary" id="result-summary">0 файлов</p>
+        <p class="body-medium">APK можно сразу установить на Android, .app — перенести на Mac целиком; остальные сборки лежат рядом.</p>
+        <div class="hero-out">
+          <p class="eyebrow hero-eyebrow">Папка результата</p>
+          <p class="data-small hero-out-path" id="result-output">—</p>
+        </div>
+        <button class="btn-primary" id="again-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C13.2 7.5 16.5 10.8 22 12C16.5 13.2 13.2 16.5 12 22C10.8 16.5 7.5 13.2 2 12C7.5 10.8 10.8 7.5 12 2Z" /></svg>
+          <span>Собрать ещё раз</span>
+        </button>
+        <div class="hero-actions">
+          <button class="btn-hero" id="result-open" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" /></svg>
+            <span>Открыть папку</span>
+          </button>
+          <button class="btn-hero" id="result-copy-out" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
+            <span>Копировать путь</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="result-section" aria-labelledby="art-title">
+        <h2 class="section-label" id="art-title">Артефакты</h2>
+        <div class="artifact-list" id="artifact-list"></div>
+      </section>
+
+      <section class="result-section" id="warnings-block" aria-labelledby="warn-title" hidden>
+        <h2 class="section-label" id="warn-title">Предупреждения</h2>
+        <div class="warn-list" id="warn-list"></div>
+      </section>
+
+      <section class="result-section" aria-labelledby="cfg-title">
+        <h2 class="section-label" id="cfg-title">Итоговый app_config.json</h2>
+        <div class="config-card">
+          <pre class="config-json clamped" id="config-json" tabindex="0">{}</pre>
+          <div class="config-actions">
+            <button class="btn-tonal" id="config-toggle" type="button">Показать полностью</button>
+            <button class="btn-tonal" id="config-copy" type="button">Копировать JSON</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="body-small footnote">
+        <span class="eyebrow">Webify · Material 3 Expressive</span>
+        <span>Сборка выполнена локально, без сети.</span>
+      </p>
+    </main>
+  </div>
+
+  <!-- Оверлей сборки -->
+  <div class="overlay" id="building-overlay" role="dialog" aria-modal="true" aria-labelledby="building-title" hidden>
+    <div class="building-card" id="building-card" tabindex="-1">
+      <span class="hero-seat" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <path d="M50 6 L59.3 15.2 L72 11.9 L75.5 24.5 L88.1 28 L84.8 40.7 L94 50 L84.8 59.3 L88.1 72 L75.5 75.5 L72 88.1 L59.3 84.8 L50 94 L40.7 84.8 L28 88.1 L24.5 75.5 L11.9 72 L15.2 59.3 L6 50 L15.2 40.7 L11.9 28 L24.5 24.5 L28 11.9 L40.7 15.2 Z" fill="#E8F5A2" stroke="#E8F5A2" stroke-width="7" stroke-linejoin="round" />
+          <path d="M50 30 C52.3 42 56 45.7 68 48 C56 50.3 52.3 54 50 66 C47.7 54 44 50.3 32 48 C44 45.7 47.7 42 50 30 Z" fill="#243100" />
+        </svg>
+      </span>
+      <h2 class="building-title" id="building-title">Собираем приложение</h2>
+      <p class="body-medium building-stage" id="building-stage" role="status" aria-live="polite">Готовим сборку…</p>
+      <div class="wave-wrap" aria-hidden="true">
+        <svg class="wavy" viewBox="0 0 240 24" preserveAspectRatio="none">
+          <path class="wavy-track" d="M0 12 Q 15 4 30 12 T 60 12 T 90 12 T 120 12 T 150 12 T 180 12 T 210 12 T 240 12 T 270 12 T 300 12 T 330 12 T 360 12" />
+          <g class="wavy-shift">
+            <path class="wavy-fill" d="M0 12 Q 15 4 30 12 T 60 12 T 90 12 T 120 12 T 150 12 T 180 12 T 210 12 T 240 12 T 270 12 T 300 12 T 330 12 T 360 12" />
+          </g>
+        </svg>
+      </div>
+      <p class="data-small building-percent" id="building-percent">0%</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    (function () {
+      'use strict';
+      // -----------------------------------------------------------------
+      // 1. Мост Tauri, состояние и общие помощники
+      // -----------------------------------------------------------------
+      var tauri = window.__TAURI__ || null;
+      var invoke = tauri && tauri.core && typeof tauri.core.invoke === 'function'
+        ? tauri.core.invoke.bind(tauri.core)
+        : null;
+      var listen = tauri && tauri.event && typeof tauri.event.listen === 'function'
+        ? tauri.event.listen.bind(tauri.event)
+        : null;
+      var hasTauri = typeof invoke === 'function';
+
+      var ENV_MESSAGE = 'Сборка работает только внутри настольного приложения Webify (Tauri). Запустите его через «npm run tauri dev» или установленный Webify — здесь интерфейс открыт только для просмотра.';
+
+      var state = {
+        view: 'builder',
+        building: false,
+        info: null,
+        outputDir: '',
+        htmlPath: '',
+        zipPath: '',
+        folderPath: '',
+        iconPath: '',
+        report: null,
+        lastFocus: null,
+        toastTimer: 0
+      };
+
+      function $(id) { return document.getElementById(id); }
+
+      function setText(id, text) {
+        var el = $(id);
+        if (el) el.textContent = text;
+      }
+
+      function errorText(err) {
+        if (err === null || err === undefined) return 'Неизвестная ошибка';
+        if (typeof err === 'string') return err;
+        if (typeof err.message === 'string' && err.message) return err.message;
+        try { return String(err); } catch (e) { return 'Неизвестная ошибка'; }
+      }
+
+      function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+
+      var ICONS = {
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 8h.01" /></svg>',
+        warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.3 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z" /><path d="M12 9v4" /><path d="M12 16.5h.01" /></svg>',
+        error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16h.01" /></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>',
+        copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>',
+        folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" /></svg>'
+      };
+
+      var PLATFORM_ORDER = ['Android', 'Windows', 'Linux', 'MacOs'];
+      var PLATFORM_META = {
+        Android: { title: 'Android', badge: 'Android · APK', seat: 'A', seatClass: 'seat-android' },
+        Windows: { title: 'Windows', badge: 'Windows · EXE', seat: 'W', seatClass: 'seat-windows' },
+        Linux: { title: 'Linux', badge: 'Linux · ELF', seat: 'L', seatClass: 'seat-linux' },
+        MacOs: { title: 'macOS', badge: 'macOS · APP', seat: 'M', seatClass: 'seat-macos' }
+      };
+
+      function basename(path) {
+        var s = String(path || '').replace(/[\\/]+$/, '');
+        var i = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+        return i >= 0 ? s.slice(i + 1) : s;
+      }
+
+      function parentOf(path) {
+        var s = String(path || '').replace(/[\\/]+$/, '');
+        var i = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+        return i > 0 ? s.slice(0, i) : s;
+      }
+
+      // Транслитерация — зеркало config.rs::transliterate (нужна для
+      // предпросмотра package id, пока ядро не пересчитало его само).
+      var CYR = {
+        'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'e',
+        'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm',
+        'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
+        'ф': 'f', 'х': 'kh', 'ц': 'ts', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch',
+        'ъ': '', 'ь': '', 'ы': 'y', 'э': 'e', 'ю': 'yu', 'я': 'ya',
+        'і': 'i', 'ї': 'yi', 'є': 'ye', 'ґ': 'g'
+      };
+
+      function transliterate(input) {
+        var out = '';
+        var chars = Array.from(String(input || ''));
+        for (var i = 0; i < chars.length; i++) {
+          var low = chars[i].toLowerCase();
+          if (Object.prototype.hasOwnProperty.call(CYR, low)) out += CYR[low];
+          else out += chars[i];
+        }
+        return out;
+      }
+
+      function isValidPackageId(id) {
+        var parts = id.split('.');
+        if (parts.length < 2 || parts.length > 8) return false;
+        for (var i = 0; i < parts.length; i++) {
+          var seg = parts[i];
+          if (!seg || seg.length > 40) return false;
+          if (!/^[a-z][a-z0-9_]*$/.test(seg)) return false;
+        }
+        return true;
+      }
+
+      // Зеркало config.rs::sanitize_package_id: допустимый ввод как есть,
+      // иначе org.webify.<транслит имени без пробелов и знаков>.
+      function sanitizePackageId(raw, appName) {
+        var candidate = String(raw || '')
+          .split('')
+          .filter(function (c) { return /[A-Za-z0-9._]/.test(c); })
+          .join('')
+          .toLowerCase()
+          .replace(/^\.+|\.+$/g, '');
+        if (isValidPackageId(candidate)) return candidate;
+        var ident = transliterate(appName).toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!ident) ident = 'app';
+        if (/^[0-9]/.test(ident)) ident = 'app' + ident;
+        return 'org.webify.' + ident.slice(0, 32);
+      }
+
+      // Зеркало config.rs::sanitize_version_name.
+      function sanitizeVersionName(raw) {
+        var cleaned = String(raw || '')
+          .split('')
+          .filter(function (c) { return /[A-Za-z0-9._+-]/.test(c); })
+          .join('');
+        return cleaned ? cleaned.slice(0, 48) : '1.0.0';
+      }
+
+      function parseVersionCode(raw) {
+        var digits = String(raw || '').replace(/\D+/g, '');
+        var n = parseInt(digits, 10);
+        return isFinite(n) ? n : 0;
+      }
+
+      function pluralFiles(n) {
+        var mod10 = n % 10;
+        var mod100 = n % 100;
+        var word = 'файлов';
+        if (mod10 === 1 && mod100 !== 11) word = 'файл';
+        else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) word = 'файла';
+        return 'Собрано ' + n + ' ' + word;
+      }
+
+      function formatBytes(bytes) {
+        var n = Number(bytes) || 0;
+        if (n < 1024) return n + ' Б';
+        var units = ['КБ', 'МБ', 'ГБ'];
+        var value = n;
+        var idx = -1;
+        do { value /= 1024; idx++; } while (value >= 1024 && idx < units.length - 1);
+        var rounded = value >= 10 ? Math.round(value) : Math.round(value * 10) / 10;
+        return String(rounded).replace('.', ',') + ' ' + units[idx];
+      }
+      // -----------------------------------------------------------------
+      // 2. Уведомления, тосты, буфер обмена
+      // -----------------------------------------------------------------
+      function clearNotice(hostId) {
+        var host = $(hostId);
+        if (host) host.textContent = '';
+      }
+
+      function buildNotice(kind, text) {
+        var el = document.createElement('div');
+        el.className = 'notice notice-' + kind;
+        el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+        var icon = document.createElement('span');
+        icon.className = 'notice-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = kind === 'error' ? ICONS.error : (kind === 'warn' ? ICONS.warn : ICONS.info);
+        var body = document.createElement('span');
+        body.className = 'notice-text';
+        body.textContent = text;
+        el.appendChild(icon);
+        el.appendChild(body);
+        return el;
+      }
+
+      function showNotice(hostId, kind, text) {
+        var host = $(hostId);
+        if (!host) return null;
+        host.textContent = '';
+        var el = buildNotice(kind, text);
+        host.appendChild(el);
+        return el;
+      }
+
+      function scrollIntoViewSoft(el) {
+        if (!el || typeof el.scrollIntoView !== 'function') return;
+        try {
+          el.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        } catch (e) {
+          try { el.scrollIntoView(); } catch (e2) { /* ничего */ }
+        }
+      }
+
+      function focusSoft(id) {
+        var el = typeof id === 'string' ? $(id) : id;
+        if (!el || typeof el.focus !== 'function') return;
+        try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) { /* ничего */ } }
+      }
+
+      function showBuilderError(text, focusId) {
+        var el = showNotice('build-notices', 'error', text);
+        if (focusId) focusSoft(focusId);
+        if (!focusId) scrollIntoViewSoft(el);
+      }
+
+      function showResultError(text) {
+        var el = showNotice('result-notices', 'error', text);
+        scrollIntoViewSoft(el);
+      }
+
+      function showToast(text) {
+        var toast = $('toast');
+        if (!toast) return;
+        toast.textContent = text;
+        toast.hidden = false;
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(function () {
+          toast.hidden = true;
+          state.toastTimer = 0;
+        }, 2400);
+      }
+
+      function copyText(text, okMessage) {
+        if (!text) return;
+        var done = function (ok) {
+          showToast(ok ? (okMessage || 'Скопировано') : 'Не удалось скопировать — выделите текст вручную');
+        };
+        var fallback = function () {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-1000px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          done(ok);
+        };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      function showEnvBanner() {
+        var banner = $('env-banner');
+        if (!banner) return;
+        banner.textContent = '';
+        var icon = document.createElement('span');
+        icon.className = 'notice-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = ICONS.warn;
+        var text = document.createElement('span');
+        text.className = 'notice-text';
+        text.textContent = ENV_MESSAGE;
+        banner.appendChild(icon);
+        banner.appendChild(text);
+        banner.hidden = false;
+      }
+
+      // -----------------------------------------------------------------
+      // 3. Предпросмотр «будущего приложения»
+      // -----------------------------------------------------------------
+      function selectedSourceKind() {
+        var el = document.querySelector('input[name="source-type"]:checked');
+        return el ? el.value : 'Url';
+      }
+
+      function htmlMode() {
+        var el = document.querySelector('input[name="html-mode"]:checked');
+        return el ? el.value : 'Text';
+      }
+
+      function selectedPlatforms() {
+        var result = [];
+        PLATFORM_ORDER.forEach(function (key) {
+          var input = document.querySelector('.chip-input[value="' + key + '"]');
+          if (input && input.checked) result.push(key);
+        });
+        return result;
+      }
+
+      function boolValue(key) {
+        var input = document.querySelector('.switch-input[data-bool="' + key + '"]');
+        return !!(input && input.checked);
+      }
+
+      function renderHero() {
+        var appName = $('app-name').value.trim();
+        setText('preview-name', appName || 'Новое приложение');
+        setText('preview-package', sanitizePackageId($('package-id').value, appName));
+        var versionName = sanitizeVersionName($('version-name').value);
+        var code = parseVersionCode($('version-code').value) || 1;
+        setText('preview-version', versionName + ' (' + code + ')');
+
+        var host = $('preview-platforms');
+        host.textContent = '';
+        var selected = selectedPlatforms();
+        if (!selected.length) {
+          var empty = document.createElement('p');
+          empty.className = 'hero-empty';
+          empty.textContent = 'Платформы не выбраны';
+          host.appendChild(empty);
+          return;
+        }
+        selected.forEach(function (key) {
+          var pill = document.createElement('span');
+          pill.className = 'hero-pill';
+          pill.textContent = PLATFORM_META[key].badge;
+          host.appendChild(pill);
+        });
+      }
+
+      // -----------------------------------------------------------------
+      // 4. Выбранные файлы и папки
+      // -----------------------------------------------------------------
+      var FILE_ROWS = [
+        {
+          key: 'html', kind: 'html', pathKey: 'htmlPath',
+          nameId: 'html-file-name', helpId: 'html-file-help', pickId: 'pick-html', clearId: 'clear-html',
+          emptyName: 'Файл не выбран', emptyHelp: 'Одиночный .html или .htm файл'
+        },
+        {
+          key: 'zip', kind: 'zip', pathKey: 'zipPath',
+          nameId: 'zip-name', helpId: 'zip-help', pickId: 'pick-zip', clearId: 'clear-zip',
+          emptyName: 'Архив не выбран', emptyHelp: 'Экспорт Google AI Studio или статическая сборка сайта'
+        },
+        {
+          key: 'icon', kind: 'icon', pathKey: 'iconPath',
+          nameId: 'icon-name', helpId: 'icon-help', pickId: 'pick-icon', clearId: 'clear-icon',
+          emptyName: 'Иконка по умолчанию', emptyHelp: 'Сгенерируем фирменную иконку Webify'
+        },
+        {
+          key: 'folder', kind: 'folder', pathKey: 'folderPath',
+          nameId: 'folder-name', helpId: 'folder-help', pickId: 'pick-folder', clearId: 'clear-folder',
+          emptyName: 'Папка не выбрана', emptyHelp: 'Папка с готовым сайтом: index.html и ассеты'
+        }
+      ];
+
+      function renderFileRow(row) {
+        var path = state[row.pathKey];
+        var nameEl = $(row.nameId);
+        var helpEl = $(row.helpId);
+        var clearBtn = $(row.clearId);
+        if (nameEl) nameEl.textContent = path ? basename(path) : row.emptyName;
+        if (helpEl) {
+          helpEl.textContent = path ? path : row.emptyHelp;
+          helpEl.classList.toggle('is-path', !!path);
+        }
+        if (clearBtn) clearBtn.hidden = !path;
+      }
+
+      function clearFileRow(row) {
+        state[row.pathKey] = '';
+        renderFileRow(row);
+        if (row.key === 'icon') renderHero();
+      }
+
+      async function pickPath(row) {
+        if (!hasTauri) {
+          showEnvBanner();
+          showBuilderError('Выбор файлов доступен только в настольном приложении Webify.');
+          return;
+        }
+        try {
+          var picked;
+          if (row.kind === 'folder') {
+            picked = await invoke('pick_directory', { title: 'Выберите папку с готовым сайтом (index.html и ассеты)' });
+          } else {
+            picked = await invoke('pick_source_file', { kind: row.kind });
+          }
+          if (picked) {
+            state[row.pathKey] = picked;
+            renderFileRow(row);
+            if (row.key === 'icon') renderHero();
+          }
+        } catch (err) {
+          showBuilderError(errorText(err));
+        }
+      }
+
+      function syncHtmlPane() {
+        var mode = htmlMode();
+        var panes = document.querySelectorAll('.source-pane[data-html-mode]');
+        for (var i = 0; i < panes.length; i++) {
+          panes[i].hidden = panes[i].getAttribute('data-html-mode') !== mode;
+        }
+      }
+
+      function syncSourcePane() {
+        var kind = selectedSourceKind();
+        var panes = document.querySelectorAll('#source-card > .source-pane[data-source]');
+        for (var i = 0; i < panes.length; i++) {
+          panes[i].hidden = panes[i].getAttribute('data-source') !== kind;
+        }
+        syncHtmlPane();
+      }
+
+      function resolveSource(kind) {
+        if (kind === 'Url') {
+          var url = $('url').value.trim();
+          if (!url) return { error: 'Укажите ссылку на сайт, например https://example.com', focusId: 'url' };
+          return { value: url };
+        }
+        if (kind === 'Html') {
+          if (htmlMode() === 'Text') {
+            var html = $('html-text').value.trim();
+            if (!html) return { error: 'Вставьте HTML-разметку или выберите HTML-файл', focusId: 'html-text' };
+            return { value: html };
+          }
+          if (!state.htmlPath) return { error: 'Выберите HTML-файл', focusId: 'pick-html' };
+          return { value: state.htmlPath };
+        }
+        if (kind === 'Zip') {
+          if (!state.zipPath) return { error: 'Выберите ZIP-архив (например, экспорт Google AI Studio)', focusId: 'pick-zip' };
+          return { value: state.zipPath };
+        }
+        if (kind === 'Folder') {
+          if (!state.folderPath) return { error: 'Выберите папку с готовым сайтом (index.html и ассеты)', focusId: 'pick-folder' };
+          return { value: state.folderPath };
+        }
+        return { error: 'Неизвестный тип исходника' };
+      }
+      // -----------------------------------------------------------------
+      // 5. Шаблоны раннеров, встроенные в ядро
+      // -----------------------------------------------------------------
+      var TEMPLATE_ROWS = [
+        {
+          key: 'android', title: 'Android', desc: 'base_template.apk · APK-раннер WebView',
+          iconClass: 'tpl-primary',
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M11 18h2" /></svg>'
+        },
+        {
+          key: 'windows', title: 'Windows', desc: 'runner-win.exe · WebView2',
+          iconClass: 'tpl-secondary',
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" /><rect x="13" y="4" width="7" height="7" /><rect x="4" y="13" width="7" height="7" /><rect x="13" y="13" width="7" height="7" /></svg>'
+        },
+        {
+          key: 'linux', title: 'Linux', desc: 'runner-linux · WebKitGTK 4.1',
+          iconClass: 'tpl-neutral',
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l5 5-5 5" /><path d="M13 17h6" /></svg>'
+        },
+        {
+          key: 'macos', title: 'macOS', desc: 'runner-macos · WKWebView',
+          iconClass: 'tpl-highlight',
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2" /><path d="M2 19h20" /></svg>'
+        }
+      ];
+
+      function templateRowElement(row, ok) {
+        var li = document.createElement('li');
+        li.className = 'tpl-row' + (ok === false ? ' missing' : '');
+        var icon = document.createElement('span');
+        icon.className = 'tpl-icon ' + row.iconClass;
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = row.icon;
+        var text = document.createElement('span');
+        text.className = 'tpl-text';
+        var title = document.createElement('span');
+        title.className = 'tpl-title';
+        title.textContent = row.title;
+        var desc = document.createElement('span');
+        desc.className = 'tpl-desc';
+        desc.textContent = row.desc;
+        text.appendChild(title);
+        text.appendChild(desc);
+        var status = document.createElement('span');
+        status.className = 'tpl-status';
+        status.textContent = ok === true ? 'встроен' : (ok === false ? 'не встроен' : 'нет данных');
+        li.appendChild(icon);
+        li.appendChild(text);
+        li.appendChild(status);
+        return li;
+      }
+
+      function renderTemplates(templates) {
+        var list = $('tpl-list');
+        if (!list) return;
+        list.textContent = '';
+        TEMPLATE_ROWS.forEach(function (row) {
+          var ok = templates ? !!templates[row.key] : null;
+          list.appendChild(templateRowElement(row, ok));
+        });
+      }
+
+      function warnMissingTemplates(templates) {
+        if (!templates) return;
+        var missing = [];
+        TEMPLATE_ROWS.forEach(function (row) { if (!templates[row.key]) missing.push(row.title); });
+        if (!missing.length) return;
+        showNotice(
+          'builder-notices',
+          'warn',
+          'В ядро не встроены шаблоны: ' + missing.join(', ') + '. Сборка под эти платформы завершится ошибкой шаблона — пересоберите ядро через CI.'
+        );
+      }
+
+      // -----------------------------------------------------------------
+      // 6. Папка результата
+      // -----------------------------------------------------------------
+      function renderOutput() {
+        var dir = state.outputDir;
+        setText('output-dir', dir || 'Папка не выбрана');
+        setText('result-output', dir || '—');
+        var canOpen = !!dir && hasTauri;
+        $('open-output').disabled = !canOpen;
+        $('result-open').disabled = !canOpen;
+        setText(
+          'build-dest',
+          dir ? 'Результаты сохранятся в ' + dir : 'Выберите папку для сохранения результата'
+        );
+      }
+
+      async function openOutputDir() {
+        if (!state.outputDir) return;
+        if (!hasTauri) { showEnvBanner(); return; }
+        try {
+          await invoke('open_path', { path: state.outputDir });
+        } catch (err) {
+          var text = errorText(err);
+          if (state.view === 'result') showResultError(text);
+          else showBuilderError(text);
+        }
+      }
+
+      async function changeOutputDir() {
+        if (!hasTauri) { showEnvBanner(); return; }
+        try {
+          var picked = await invoke('pick_directory', { title: 'Куда сохранить собранные приложения' });
+          if (picked) {
+            state.outputDir = picked;
+            renderOutput();
+          }
+        } catch (err) {
+          showBuilderError(errorText(err));
+        }
+      }
+
+      // -----------------------------------------------------------------
+      // 7. Экран результата
+      // -----------------------------------------------------------------
+      function artifactCard(artifact, index) {
+        var meta = PLATFORM_META[artifact.platform] || {
+          title: String(artifact.platform || 'Файл'),
+          badge: '',
+          seat: String(artifact.platform || '?').slice(0, 1).toUpperCase(),
+          seatClass: ''
+        };
+
+        var card = document.createElement('article');
+        card.className = 'artifact-card';
+        card.setAttribute('data-idx', String(index));
+
+        var head = document.createElement('div');
+        head.className = 'artifact-head';
+
+        var seat = document.createElement('span');
+        seat.className = 'artifact-seat ' + meta.seatClass;
+        seat.setAttribute('aria-hidden', 'true');
+        seat.textContent = meta.seat;
+
+        var info = document.createElement('div');
+        info.className = 'artifact-info';
+
+        var name = document.createElement('h3');
+        name.className = 'artifact-name';
+        name.textContent = artifact.display_name || basename(artifact.path) || 'Файл';
+
+        var metaEl = document.createElement('p');
+        metaEl.className = 'artifact-meta';
+        metaEl.textContent = meta.title + ' · ' + formatBytes(artifact.size_bytes);
+
+        info.appendChild(name);
+        info.appendChild(metaEl);
+        head.appendChild(seat);
+        head.appendChild(info);
+
+        var pathEl = document.createElement('p');
+        pathEl.className = 'artifact-path';
+        pathEl.textContent = artifact.path || '—';
+
+        var actions = document.createElement('div');
+        actions.className = 'artifact-actions';
+
+        var reveal = document.createElement('button');
+        reveal.type = 'button';
+        reveal.className = 'btn-tonal';
+        reveal.setAttribute('data-action', 'reveal');
+        reveal.innerHTML = ICONS.folder;
+        var revealText = document.createElement('span');
+        revealText.textContent = 'Открыть папку';
+        reveal.appendChild(revealText);
+
+        var copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'btn-tonal';
+        copy.setAttribute('data-action', 'copy');
+        copy.innerHTML = ICONS.copy;
+        var copyTextEl = document.createElement('span');
+        copyTextEl.textContent = 'Копировать путь';
+        copy.appendChild(copyTextEl);
+
+        actions.appendChild(reveal);
+        actions.appendChild(copy);
+
+        card.appendChild(head);
+        card.appendChild(pathEl);
+        card.appendChild(actions);
+        return card;
+      }
+
+      function renderResult(report) {
+        var artifacts = Array.isArray(report && report.artifacts) ? report.artifacts : [];
+        var warnings = Array.isArray(report && report.warnings) ? report.warnings : [];
+        var configJson = report && typeof report.config_json === 'string' ? report.config_json : '{}';
+
+        clearNotice('result-notices');
+        setText('result-summary', pluralFiles(artifacts.length));
+
+        var list = $('artifact-list');
+        list.textContent = '';
+        if (!artifacts.length) {
+          var empty = document.createElement('p');
+          empty.className = 'body-small result-empty';
+          empty.textContent = 'Артефактов нет — проверьте выбранные платформы и сообщения об ошибках.';
+          list.appendChild(empty);
+        } else {
+          artifacts.forEach(function (artifact, index) {
+            list.appendChild(artifactCard(artifact, index));
+          });
+        }
+
+        // Предупреждения
+        var warningsBlock = $('warnings-block');
+        var warnList = $('warn-list');
+        warnList.textContent = '';
+        if (warnings.length) {
+          warnings.forEach(function (warning) {
+            var row = document.createElement('div');
+            row.className = 'warn-row';
+            var icon = document.createElement('span');
+            icon.className = 'warn-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.innerHTML = ICONS.warn;
+            var text = document.createElement('span');
+            text.className = 'warn-text';
+            text.textContent = String(warning);
+            row.appendChild(icon);
+            row.appendChild(text);
+            warnList.appendChild(row);
+          });
+          warningsBlock.hidden = false;
+        } else {
+          warningsBlock.hidden = true;
+        }
+
+        // Итоговый app_config.json
+        var pre = $('config-json');
+        var toggle = $('config-toggle');
+        var long = configJson.length > 520;
+        pre.textContent = configJson;
+        pre.classList.toggle('clamped', long);
+        toggle.hidden = !long;
+        toggle.textContent = 'Показать полностью';
+      }
+
+      function toggleConfig() {
+        var pre = $('config-json');
+        var toggle = $('config-toggle');
+        var collapsed = pre.classList.toggle('clamped');
+        toggle.textContent = collapsed ? 'Показать полностью' : 'Свернуть';
+      }
+
+      async function revealArtifact(artifact) {
+        if (!hasTauri) {
+          showEnvBanner();
+          showResultError('Открытие папок доступно только в настольном приложении Webify.');
+          return;
+        }
+        try {
+          // Передаём родительскую папку: так .app-бандл не запускается,
+          // а просто показывается в файловом менеджере.
+          await invoke('open_path', { path: parentOf(artifact.path) });
+        } catch (err) {
+          showResultError(errorText(err));
+        }
+      }
+
+      function onArtifactClick(event) {
+        var target = event.target;
+        var button = target && target.closest ? target.closest('button[data-action]') : null;
+        if (!button || !state.report) return;
+        var card = button.closest('.artifact-card');
+        if (!card) return;
+        var index = Number(card.getAttribute('data-idx'));
+        var artifacts = state.report.artifacts || [];
+        var artifact = artifacts[index];
+        if (!artifact) return;
+        var action = button.getAttribute('data-action');
+        if (action === 'reveal') revealArtifact(artifact);
+        else if (action === 'copy') copyText(artifact.path, 'Путь скопирован');
+      }
+      // -----------------------------------------------------------------
+      // 8. Оверлей сборки и переключение экранов
+      // -----------------------------------------------------------------
+      function setBuildingPercent(percent) {
+        var value = Number(percent);
+        if (!isFinite(value)) value = 0;
+        value = Math.max(0, Math.min(100, Math.round(value)));
+        setText('building-percent', value + '%');
+      }
+
+      function setBuilding(on) {
+        state.building = on;
+        var overlay = $('building-overlay');
+        var shell = $('shell');
+        var card = $('building-card');
+        document.body.classList.toggle('is-building', on);
+        if (on) {
+          state.lastFocus = document.activeElement;
+          setText('building-stage', 'Готовим сборку…');
+          setBuildingPercent(0);
+          overlay.hidden = false;
+          if (shell) {
+            shell.inert = true;
+            shell.setAttribute('aria-hidden', 'true');
+          }
+          focusSoft(card);
+        } else {
+          overlay.hidden = true;
+          if (shell) {
+            shell.inert = false;
+            shell.removeAttribute('aria-hidden');
+          }
+          var target = state.lastFocus;
+          state.lastFocus = null;
+          if (target && document.contains(target)) focusSoft(target);
+        }
+      }
+
+      function showView(name) {
+        state.view = name;
+        var isResult = name === 'result';
+        $('view-builder').hidden = isResult;
+        $('view-result').hidden = !isResult;
+        try { window.scrollTo(0, 0); } catch (e) { /* ничего */ }
+        if (isResult) focusSoft('result-back');
+        else focusSoft('build-btn');
+      }
+
+      function backToForm() {
+        if (state.building) return;
+        clearNotice('result-notices');
+        showView('builder');
+      }
+
+      // -----------------------------------------------------------------
+      // 9. Сборка
+      // -----------------------------------------------------------------
+      async function startBuild() {
+        if (state.building) return;
+        clearNotice('build-notices');
+        if (!hasTauri) {
+          showEnvBanner();
+          showBuilderError('Сборка доступна только в настольном приложении Webify (Tauri).');
+          return;
+        }
+
+        var appName = $('app-name').value.trim();
+        if (!appName) {
+          showBuilderError('Укажите название приложения', 'app-name');
+          return;
+        }
+
+        var kind = selectedSourceKind();
+        var src = resolveSource(kind);
+        if (src.error) {
+          showBuilderError(src.error, src.focusId || null);
+          return;
+        }
+
+        var platforms = selectedPlatforms();
+        if (!platforms.length) {
+          showBuilderError('Выберите хотя бы одну платформу для сборки', 'pf-android');
+          return;
+        }
+
+        var codeRaw = $('version-code').value.trim();
+        if (!/^\d+$/.test(codeRaw)) {
+          showBuilderError('Код версии — целое число от 1 до 2100000000', 'version-code');
+          return;
+        }
+        var versionCode = Number(codeRaw);
+        if (!isFinite(versionCode) || versionCode < 1 || versionCode > 2100000000) {
+          showBuilderError('Код версии — целое число от 1 до 2100000000', 'version-code');
+          return;
+        }
+
+        var pin = $('pin-code').value.trim();
+        if (pin && !/^\d{4,10}$/.test(pin)) {
+          showBuilderError('PIN-код — от 4 до 10 цифр или оставьте поле пустым', 'pin-code');
+          return;
+        }
+
+        var outputDir = state.outputDir.trim();
+        if (!outputDir) {
+          showBuilderError('Выберите папку для сохранения результата', 'change-output');
+          return;
+        }
+
+        var base;
+        try {
+          base = await invoke('default_request', { appName: appName });
+        } catch (err) {
+          showBuilderError('Не удалось подготовить запрос: ' + errorText(err));
+          return;
+        }
+        if (!base || typeof base !== 'object') base = {};
+
+        // Все поля BuildRequest — snake_case (serde), enum-значения — как в Rust.
+        var request = Object.assign({}, base, {
+          app_name: appName,
+          package_id: sanitizePackageId($('package-id').value, appName),
+          source_kind: kind,
+          source: src.value,
+          icon_path: state.iconPath || null,
+          platforms: platforms,
+          theme_color: '#006A60',
+          background_color: '#F4FBF7',
+          version_name: sanitizeVersionName($('version-name').value),
+          version_code: versionCode,
+          fullscreen: boolValue('fullscreen'),
+          allow_zoom: boolValue('allow_zoom'),
+          pull_to_refresh: boolValue('pull_to_refresh'),
+          allow_devtools: boolValue('allow_devtools'),
+          pin_code: pin,
+          camera: boolValue('camera'),
+          microphone: boolValue('microphone'),
+          geolocation: boolValue('geolocation'),
+          notifications: boolValue('notifications'),
+          window_width: 1280,
+          window_height: 800,
+          window_resizable: true
+        });
+
+        setBuilding(true);
+
+        var unlisten = null;
+        if (listen) {
+          try {
+            unlisten = await listen('webify-progress', function (event) {
+              var payload = event && event.payload ? event.payload : event;
+              if (!payload) return;
+              if (typeof payload.stage === 'string' && payload.stage) setText('building-stage', payload.stage);
+              if (typeof payload.percent === 'number') setBuildingPercent(payload.percent);
+            });
+          } catch (err) {
+            unlisten = null;
+          }
+        }
+
+        try {
+          var report = await invoke('build_app', { request: request, outputDir: outputDir });
+          if (typeof unlisten === 'function') { try { unlisten(); } catch (e) { /* ничего */ } }
+          state.report = report || { artifacts: [], warnings: [], config_json: '{}' };
+          setBuilding(false);
+          renderResult(state.report);
+          showView('result');
+        } catch (err) {
+          if (typeof unlisten === 'function') { try { unlisten(); } catch (e) { /* ничего */ } }
+          setBuilding(false);
+          var text = errorText(err);
+          if (state.view === 'result') showResultError(text);
+          else showBuilderError(text);
+        }
+      }
+
+      // -----------------------------------------------------------------
+      // 10. События
+      // -----------------------------------------------------------------
+      function onInputFilter(event, pattern, maxLen) {
+        var el = event.currentTarget;
+        var next = String(el.value || '').replace(pattern, '').slice(0, maxLen);
+        if (next !== el.value) el.value = next;
+      }
+
+      function bindEvents() {
+        var sourceRadios = document.querySelectorAll('input[name="source-type"]');
+        for (var i = 0; i < sourceRadios.length; i++) {
+          sourceRadios[i].addEventListener('change', syncSourcePane);
+        }
+        var htmlRadios = document.querySelectorAll('input[name="html-mode"]');
+        for (var j = 0; j < htmlRadios.length; j++) {
+          htmlRadios[j].addEventListener('change', syncHtmlPane);
+        }
+
+        ['app-name', 'package-id', 'version-name'].forEach(function (id) {
+          $(id).addEventListener('input', renderHero);
+        });
+        $('version-code').addEventListener('input', function (event) {
+          onInputFilter(event, /\D+/g, 10);
+          renderHero();
+        });
+        $('pin-code').addEventListener('input', function (event) {
+          onInputFilter(event, /\D+/g, 10);
+        });
+
+        var platformInputs = document.querySelectorAll('.chip-input');
+        for (var k = 0; k < platformInputs.length; k++) {
+          platformInputs[k].addEventListener('change', renderHero);
+        }
+
+        $('url').addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            startBuild();
+          }
+        });
+
+        FILE_ROWS.forEach(function (row) {
+          var pickBtn = $(row.pickId);
+          var clearBtn = $(row.clearId);
+          if (pickBtn) pickBtn.addEventListener('click', function () { pickPath(row); });
+          if (clearBtn) clearBtn.addEventListener('click', function () { clearFileRow(row); });
+        });
+
+        $('change-output').addEventListener('click', changeOutputDir);
+        $('open-output').addEventListener('click', openOutputDir);
+        $('build-btn').addEventListener('click', startBuild);
+
+        $('result-back').addEventListener('click', backToForm);
+        $('again-btn').addEventListener('click', backToForm);
+        $('result-open').addEventListener('click', openOutputDir);
+        $('result-copy-out').addEventListener('click', function () {
+          copyText(state.outputDir, 'Путь скопирован');
+        });
+
+        $('artifact-list').addEventListener('click', onArtifactClick);
+        $('config-toggle').addEventListener('click', toggleConfig);
+        $('config-copy').addEventListener('click', function () {
+          var pre = $('config-json');
+          copyText(pre ? pre.textContent : '', 'JSON скопирован');
+        });
+
+        $('view-builder').addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            startBuild();
+          }
+        });
+      }
+
+      // -----------------------------------------------------------------
+      // 11. Старт
+      // -----------------------------------------------------------------
+      function init() {
+        bindEvents();
+        renderHero();
+        FILE_ROWS.forEach(renderFileRow);
+        renderOutput();
+        syncSourcePane();
+        renderTemplates(null);
+
+        if (!hasTauri) {
+          showEnvBanner();
+          return;
+        }
+
+        invoke('core_info', {}).then(function (info) {
+          if (!info) return;
+          state.info = info;
+          if (info.version) {
+            setText('core-chip', 'ядро ' + info.version);
+            setText('result-core', 'ядро ' + info.version);
+          }
+          if (!state.outputDir && info.default_output_dir) {
+            state.outputDir = String(info.default_output_dir);
+            renderOutput();
+          }
+          renderTemplates(info.templates || null);
+          warnMissingTemplates(info.templates || null);
+        }).catch(function (err) {
+          renderTemplates(null);
+          showNotice('builder-notices', 'error', 'Не удалось получить сведения о ядре: ' + errorText(err));
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

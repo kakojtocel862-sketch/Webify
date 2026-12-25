@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Webify symbol">
+  <defs>
+    <linearGradient id="sf-w" x1="108" y1="150" x2="404" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#E9FFF9"/>
+      <stop offset="1" stop-color="#A9F3E2"/>
+    </linearGradient>
+    <linearGradient id="sf-w-dark" x1="108" y1="150" x2="404" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#D6FFF4"/>
+      <stop offset="1" stop-color="#7FE3CE"/>
+    </linearGradient>
+    <filter id="sf-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#00201B" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+  <!-- Прозрачный слой для adaptive-icon foreground (Android 8+) -->
+  <g filter="url(#sf-shadow)" fill="none" stroke="url(#sf-w)" stroke-width="58"
+     stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 106 166 L 181 341 L 258 244"/>
+    <path d="M 254 244 L 331 341 L 406 166"/>
+  </g>
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.38" stroke-width="10" stroke-linecap="round">
+    <path d="M 118 174 L 158 266"/>
+    <path d="M 394 174 L 354 266"/>
+  </g>
+  <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z"
+        fill="#E8F5A2"/>
+  <circle cx="446" cy="146" r="6" fill="#E8F5A2"/>
+</svg>

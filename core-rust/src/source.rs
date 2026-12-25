@@ -1,0 +1,856 @@
+//! Извлечение исходников приложения: URL, одиночный HTML, ZIP или папка.
+//!
+//! Для ZIP и папок действует «умная» логика Google AI Studio-экспорта:
+//! архив может содержать обёртку из нескольких папок, мусор (`__MACOSX`,
+//! `node_modules`, `.git`, `Thumbs.db`), поэтому мы ищем `index.html`,
+//! выбираем наиболее вероятный корень проекта и отбрасываем всё лишнее.
+
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::Read;
+use std::path::Path;
+
+use crate::config::{html_escape, normalize_url, sanitize_entry};
+use crate::error::{Result, WebifyError};
+use crate::types::SourceKind;
+
+/// Максимум файлов в проекте.
+pub const MAX_FILES: usize = 20_000;
+/// Максимум на один файл (256 МБ).
+pub const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
+/// Максимум на весь проект (1 ГБ).
+pub const MAX_TOTAL_BYTES: u64 = 1024 * 1024 * 1024;
+/// Максимум для HTML-строки, переданной прямо в `source`.
+pub const MAX_INLINE_HTML_BYTES: usize = 32 * 1024 * 1024;
+
+/// Результат извлечения исходников.
+#[derive(Debug, Clone)]
+pub struct ExtractedSource {
+    pub kind: SourceKind,
+    /// `local` — файлы лежат в `files`; `url` — открывать `start_url`.
+    pub launch_mode: String,
+    pub start_url: String,
+    /// Точка входа относительно корня `files` (обычно `index.html`).
+    pub entry: String,
+    pub files: BTreeMap<String, Vec<u8>>,
+    pub warnings: Vec<String>,
+}
+
+impl ExtractedSource {
+    /// Текст предупреждений одной строкой (для логов/CLI).
+    pub fn warnings_text(&self) -> String {
+        if self.warnings.is_empty() {
+            "—".to_string()
+        } else {
+            self.warnings.join("; ")
+        }
+    }
+}
+
+/// Главная точка входа `SourceExtractor`.
+pub fn extract(kind: SourceKind, source: &str) -> Result<ExtractedSource> {
+    match kind {
+        SourceKind::Url => extract_url(source),
+        SourceKind::Html => extract_html(source),
+        SourceKind::Zip => extract_zip(Path::new(source.trim())),
+        SourceKind::Folder => extract_folder(Path::new(source.trim())),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// URL
+// ---------------------------------------------------------------------------
+
+fn extract_url(raw: &str) -> Result<ExtractedSource> {
+    let url = normalize_url(raw).ok_or_else(|| {
+        WebifyError::invalid(
+            "Некорректная ссылка. Укажите адрес сайта, например https://example.com",
+        )
+    })?;
+
+    let mut files = BTreeMap::new();
+    files.insert(
+        "index.html".to_string(),
+        offline_fallback_page(&url).into_bytes(),
+    );
+
+    Ok(ExtractedSource {
+        kind: SourceKind::Url,
+        launch_mode: "url".to_string(),
+        start_url: url,
+        entry: "index.html".to_string(),
+        files,
+        warnings: Vec::new(),
+    })
+}
+
+/// Локальная страница-заглушка для режима URL: показывается, если сайт
+/// не загрузился (нет сети, сервер недоступен). Оформлена в Material 3
+/// Expressive: тональная карточка ошибки, один герой (битая связь),
+/// крупная кнопка «Повторить» и адрес сайта.
+///
+/// Вёрстка без внешних ресурсов и без JavaScript — ссылка «Повторить»
+/// работает даже при отключённых скриптах.
+pub fn offline_fallback_page(url: &str) -> String {
+    let safe_href = html_escape(url);
+    OFFLINE_PAGE.replace("{{URL_HREF}}", &safe_href)
+}
+
+const OFFLINE_PAGE: &str = r##"<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#006A60" />
+<title>Сайт не открылся — Webify</title>
+<style>
+  /* Токены Material 3 Expressive для Webify (seed #006A60). */
+  :root {
+    color-scheme: light dark;
+    --surface: #F4FBF7;
+    --surface-container-lowest: #FFFFFF;
+    --surface-container-high: #D3EAE3;
+    --surface-container-highest: #C7E3DB;
+    --on-surface: #0F2A26;
+    --on-surface-variant: #4B6B65;
+    --primary: #006A60;
+    --on-primary: #FFFFFF;
+    --primary-container: #B4F0E5;
+    --on-primary-container: #00201C;
+    --secondary-container: #CDE8E1;
+    --on-secondary-container: #06201B;
+    --error: #A8362A;
+    --on-error: #FFFFFF;
+    --error-container: #FFDAD4;
+    --on-error-container: #3D0600;
+    --focus: var(--primary);
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-12: 48px;
+    --shape-sm: 8px;
+    --shape-md: 12px;
+    --shape-lg: 16px;
+    --shape-xl: 28px;
+    --shape-xl-increased: 32px;
+    --shape-full: 999px;
+
+    --font-sans: "Google Sans Flex", "Google Sans", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: Fraunces, "Iowan Old Style", "Noto Serif", Georgia, serif;
+    --font-mono: "Google Sans Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+    --motion-spatial-fast: 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    --motion-effects-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #0B1F1B;
+      --surface-container-lowest: #06120F;
+      --surface-container-high: #1D3A34;
+      --surface-container-highest: #264740;
+      --on-surface: #D4EBE4;
+      --on-surface-variant: #A6C4BC;
+      --primary: #7BE2D2;
+      --on-primary: #003730;
+      --primary-container: #005048;
+      --on-primary-container: #B4F0E5;
+      --secondary-container: #2E4A44;
+      --on-secondary-container: #CDE8E1;
+      --error: #FFB4AB;
+      --on-error: #690005;
+      --error-container: #7E1B12;
+      --on-error-container: #FFDAD4;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --motion-spatial-fast: 0ms linear;
+      --motion-effects-fast: 0ms linear;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--on-surface);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .screen {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: calc(var(--space-8) + env(safe-area-inset-top, 0px)) var(--space-4)
+             calc(var(--space-12) + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-6);
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 500;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--on-surface-variant);
+  }
+  .display {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 36px;
+    line-height: 44px;
+    font-weight: 600;
+    letter-spacing: -0.25px;
+    text-wrap: balance;
+  }
+  .display em { font-style: italic; color: var(--primary); }
+  .body-medium { margin: 0; font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0.25px; color: var(--on-surface-variant); }
+  .body-small { margin: 0; font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0.4px; color: var(--on-surface-variant); }
+  .data-small {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+
+  .brand-row { display: flex; align-items: center; gap: var(--space-3); }
+  .brand {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--shape-md);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .brand svg { width: 100%; height: 100%; display: block; }
+
+  /* Карточка ошибки: тональный error-container, без теней и разделителей. */
+  .offline-card {
+    border-radius: var(--shape-xl-increased);
+    background: var(--error-container);
+    color: var(--on-error-container);
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .offline-card .eyebrow { color: var(--on-error-container); opacity: 0.8; }
+  .hero-seat { width: 72px; height: 72px; display: grid; place-items: center; margin-bottom: var(--space-1); }
+  .hero-seat svg { width: 100%; height: 100%; display: block; }
+  .offline-card .body-medium { color: var(--on-error-container); opacity: 0.9; }
+  .url {
+    display: block;
+    margin: var(--space-1) 0 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--shape-lg);
+    background: var(--surface-container-lowest);
+    color: var(--on-surface);
+    text-align: left;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
+  .btn {
+    width: 100%;
+    min-height: 56px;
+    padding: 0 var(--space-6);
+    margin-top: var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    border-radius: var(--shape-full);
+    background: var(--primary);
+    color: var(--on-primary);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 20px;
+    font-weight: 700;
+    letter-spacing: 0.1px;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-radius var(--motion-spatial-fast), transform var(--motion-spatial-fast);
+  }
+  .btn:active { border-radius: var(--shape-lg); transform: scale(0.97); }
+  .btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .btn svg { width: 20px; height: 20px; flex: none; }
+</style>
+</head>
+<body>
+  <main class="screen">
+    <div class="brand-row">
+      <span class="brand" aria-hidden="true">
+        <svg viewBox="0 0 512 512">
+          <defs>
+            <linearGradient id="wf-bg" x1="46" y1="20" x2="466" y2="492" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#00382F" />
+              <stop offset="0.48" stop-color="#006A60" />
+              <stop offset="1" stop-color="#26A69A" />
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="128" fill="url(#wf-bg)" />
+          <g fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 106 166 L 181 341 L 258 244" />
+            <path d="M 254 244 L 331 341 L 406 166" />
+          </g>
+          <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z" fill="#E8F5A2" />
+        </svg>
+      </span>
+      <p class="eyebrow">Webify · режим ссылки</p>
+    </div>
+
+    <section class="offline-card" aria-labelledby="offline-title">
+      <span class="hero-seat" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <path d="M50 6 L59.3 15.2 L72 11.9 L75.5 24.5 L88.1 28 L84.8 40.7 L94 50 L84.8 59.3 L88.1 72 L75.5 75.5 L72 88.1 L59.3 84.8 L50 94 L40.7 84.8 L28 88.1 L24.5 75.5 L11.9 72 L15.2 59.3 L6 50 L15.2 40.7 L11.9 28 L24.5 24.5 L28 11.9 L40.7 15.2 Z"
+                style="fill: var(--surface-container-lowest); stroke: var(--surface-container-lowest)" stroke-width="7" stroke-linejoin="round" />
+          <g transform="translate(29 29) scale(1.75)" fill="none" style="stroke: var(--error)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3l18 18" />
+            <path d="M8.6 6.3A5.5 5.5 0 0 1 18.7 10a4 4 0 0 1 1.4 7.4" />
+            <path d="M16.5 17.5H7a4.2 4.2 0 0 1-2.4-7.6" />
+          </g>
+        </svg>
+      </span>
+      <p class="eyebrow">Сайт не открылся</p>
+      <h1 id="offline-title" class="display">Нет <em>связи</em> с сайтом.</h1>
+      <p class="body-medium">Проверьте подключение к интернету и попробуйте ещё раз — приложение загрузит страницу заново.</p>
+      <span class="url data-small">{{URL_HREF}}</span>
+      <a class="btn" id="retry" href="{{URL_HREF}}" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12.5a7 7 0 0 1 11.9-5" />
+          <path d="M19 3.5v4.5h-4.5" />
+          <path d="M19 11.5a7 7 0 0 1-11.9 5" />
+          <path d="M5 20.5V16h4.5" />
+        </svg>
+        Повторить
+      </a>
+    </section>
+
+    <p class="body-small">Если сайт открывается в браузере, но не здесь — возможно, он запрещает встраивание.</p>
+  </main>
+</body>
+</html>
+"##;
+
+// ---------------------------------------------------------------------------
+// Одиночный HTML
+// ---------------------------------------------------------------------------
+
+fn extract_html(source: &str) -> Result<ExtractedSource> {
+    let trimmed = source.trim();
+    if trimmed.is_empty() {
+        return Err(WebifyError::invalid(
+            "HTML-исходник пуст: передайте путь к .html файлу или саму разметку",
+        ));
+    }
+
+    let bytes: Vec<u8> = if trimmed.starts_with('<') {
+        if trimmed.len() > MAX_INLINE_HTML_BYTES {
+            return Err(WebifyError::invalid(format!(
+                "HTML слишком большой ({} МБ > {} МБ)",
+                trimmed.len() / 1024 / 1024,
+                MAX_INLINE_HTML_BYTES / 1024 / 1024
+            )));
+        }
+        trimmed.as_bytes().to_vec()
+    } else {
+        let path = Path::new(trimmed);
+        let meta = std::fs::metadata(path).map_err(|err| {
+            WebifyError::source(format!(
+                "Не удалось открыть HTML-файл «{}»: {err}",
+                path.display()
+            ))
+        })?;
+        if !meta.is_file() {
+            return Err(WebifyError::source(format!(
+                "«{}» — не файл. Для папки выберите тип исходника «folder»",
+                path.display()
+            )));
+        }
+        if meta.len() > MAX_FILE_BYTES {
+            return Err(WebifyError::source(format!(
+                "HTML-файл больше {} МБ",
+                MAX_FILE_BYTES / 1024 / 1024
+            )));
+        }
+        std::fs::read(path).map_err(|err| {
+            WebifyError::source(format!("Не удалось прочитать «{}»: {err}", path.display()))
+        })?
+    };
+
+    if bytes.is_empty() {
+        return Err(WebifyError::source("HTML-файл пустой"));
+    }
+
+    let mut files = BTreeMap::new();
+    files.insert("index.html".to_string(), bytes);
+
+    Ok(ExtractedSource {
+        kind: SourceKind::Html,
+        launch_mode: "local".to_string(),
+        start_url: String::new(),
+        entry: "index.html".to_string(),
+        files,
+        warnings: Vec::new(),
+    })
+}
+
+// ---------------------------------------------------------------------------
+// ZIP
+// ---------------------------------------------------------------------------
+
+fn extract_zip(path: &Path) -> Result<ExtractedSource> {
+    let file = File::open(path).map_err(|err| {
+        WebifyError::source(format!(
+            "Не удалось открыть ZIP-архив «{}»: {err}",
+            path.display()
+        ))
+    })?;
+    let meta = file
+        .metadata()
+        .map_err(|err| WebifyError::source(format!("Не удалось прочитать размер архива: {err}")))?;
+    if !meta.is_file() {
+        return Err(WebifyError::source(format!(
+            "«{}» не является файлом ZIP-архива",
+            path.display()
+        )));
+    }
+
+    let mut archive = zip::ZipArchive::new(file).map_err(|err| {
+        WebifyError::source(format!(
+            "Не удалось открыть «{}» как ZIP-архив: {err}",
+            path.display()
+        ))
+    })?;
+
+    let mut raw_files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    let mut warnings: Vec<String> = Vec::new();
+    let mut total: u64 = 0;
+
+    for index in 0..archive.len() {
+        let mut entry = match archive.by_index(index) {
+            Ok(e) => e,
+            Err(err) => {
+                warnings.push(format!("Повреждённая запись архива #{index} пропущена: {err}"));
+                continue;
+            }
+        };
+        let raw_name = entry.name().replace('\\', "/");
+        if raw_name.ends_with('/') || entry.is_dir() {
+            continue;
+        }
+        let Some(name) = sanitize_archive_path(&raw_name) else {
+            warnings.push(format!("Подозрительный путь в архиве пропущен: {raw_name}"));
+            continue;
+        };
+        if should_skip_path(&name) {
+            continue;
+        }
+        if raw_files.len() >= MAX_FILES {
+            return Err(WebifyError::source(format!(
+                "В архиве больше {MAX_FILES} файлов — это не похоже на веб-приложение"
+            )));
+        }
+        if entry.size() > MAX_FILE_BYTES {
+            warnings.push(format!(
+                "Файл «{name}» больше {} МБ и пропущен",
+                MAX_FILE_BYTES / 1024 / 1024
+            ));
+            continue;
+        }
+
+        let mut buf: Vec<u8> = Vec::with_capacity(entry.size().min(8 * 1024 * 1024) as usize);
+        if let Err(err) = (&mut entry)
+            .take(MAX_FILE_BYTES + 1)
+            .read_to_end(&mut buf)
+        {
+            warnings.push(format!("Не удалось распаковать «{name}»: {err}"));
+            continue;
+        }
+        if buf.len() as u64 > MAX_FILE_BYTES {
+            warnings.push(format!(
+                "Файл «{name}» после распаковки больше {} МБ и пропущен",
+                MAX_FILE_BYTES / 1024 / 1024
+            ));
+            continue;
+        }
+        total = total.saturating_add(buf.len() as u64);
+        if total > MAX_TOTAL_BYTES {
+            return Err(WebifyError::source(
+                "Содержимое архива слишком большое (больше 1 ГБ)",
+            ));
+        }
+        raw_files.insert(name, buf);
+    }
+
+    if raw_files.is_empty() {
+        return Err(WebifyError::source("ZIP-архив пуст или содержит только служебные файлы"));
+    }
+
+    finish_local(SourceKind::Zip, raw_files, warnings, "архиве")
+}
+
+/// Нормализует путь из ZIP и защищает от zip-slip (`../`, абсолютные пути,
+/// диски `C:`). Возвращает `None`, если путь небезопасен.
+fn sanitize_archive_path(raw: &str) -> Option<String> {
+    if raw.starts_with('/') || raw.contains('\0') {
+        return None;
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    for seg in raw.split('/') {
+        if seg.is_empty() || seg == "." {
+            continue;
+        }
+        if seg == ".." || seg.contains(':') {
+            return None;
+        }
+        parts.push(seg);
+    }
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join("/"))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Папка
+// ---------------------------------------------------------------------------
+
+fn extract_folder(root: &Path) -> Result<ExtractedSource> {
+    let meta = std::fs::metadata(root).map_err(|err| {
+        WebifyError::source(format!(
+            "Не удалось открыть папку «{}»: {err}",
+            root.display()
+        ))
+    })?;
+    if !meta.is_dir() {
+        return Err(WebifyError::source(format!(
+            "«{}» — не папка. Для файла выберите тип исходника «html» или «zip»",
+            root.display()
+        )));
+    }
+
+    let mut files: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    let mut warnings: Vec<String> = Vec::new();
+    let mut total: u64 = 0;
+    walk_folder(root, root, &mut files, &mut warnings, &mut total, 0)?;
+
+    if files.is_empty() {
+        return Err(WebifyError::source("В папке не найдено подходящих файлов"));
+    }
+
+    finish_local(SourceKind::Folder, files, warnings, "папке")
+}
+
+fn walk_folder(
+    root: &Path,
+    dir: &Path,
+    files: &mut BTreeMap<String, Vec<u8>>,
+    warnings: &mut Vec<String>,
+    total: &mut u64,
+    depth: usize,
+) -> Result<()> {
+    if depth > 32 {
+        warnings.push(format!(
+            "Слишком глубокая вложенность папок, каталог пропущен: {}",
+            dir.display()
+        ));
+        return Ok(());
+    }
+    let entries = std::fs::read_dir(dir).map_err(|err| {
+        WebifyError::source(format!("Не удалось прочитать папку «{}»: {err}", dir.display()))
+    })?;
+
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let file_type = match entry.file_type() {
+            Ok(t) => t,
+            Err(_) => continue,
+        };
+        if file_type.is_symlink() {
+            // Симлинки пропускаем: они могут вести наружу или зацикливаться.
+            continue;
+        }
+        let path = entry.path();
+        if file_type.is_dir() {
+            if is_skipped_dir(&name) {
+                continue;
+            }
+            walk_folder(root, &path, files, warnings, total, depth + 1)?;
+        } else if file_type.is_file() {
+            if is_skipped_file(&name) {
+                continue;
+            }
+            let Ok(relative) = path.strip_prefix(root) else {
+                continue;
+            };
+            let rel = relative
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy().to_string())
+                .collect::<Vec<_>>()
+                .join("/");
+            if rel.is_empty() || should_skip_path(&rel) {
+                continue;
+            }
+            let meta = match entry.metadata() {
+                Ok(m) => m,
+                Err(_) => continue,
+            };
+            if meta.len() > MAX_FILE_BYTES {
+                warnings.push(format!(
+                    "Файл «{rel}» больше {} МБ и пропущен",
+                    MAX_FILE_BYTES / 1024 / 1024
+                ));
+                continue;
+            }
+            if files.len() >= MAX_FILES {
+                return Err(WebifyError::source(format!(
+                    "В папке больше {MAX_FILES} файлов — это не похоже на веб-приложение"
+                )));
+            }
+            *total = total.saturating_add(meta.len());
+            if *total > MAX_TOTAL_BYTES {
+                return Err(WebifyError::source(
+                    "Содержимое папки слишком большое (больше 1 ГБ)",
+                ));
+            }
+            let data = std::fs::read(&path).map_err(|err| {
+                WebifyError::source(format!("Не удалось прочитать «{rel}»: {err}"))
+            })?;
+            files.insert(rel, data);
+        }
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// Общая логика: выбор корня проекта и точки входа
+// ---------------------------------------------------------------------------
+
+fn is_skipped_dir(name: &str) -> bool {
+    matches!(
+        name,
+        "node_modules"
+            | ".git"
+            | ".svn"
+            | ".hg"
+            | "__MACOSX"
+            | ".idea"
+            | ".vscode"
+            | ".gradle"
+            | ".cache"
+            | "target"
+    )
+}
+
+fn is_skipped_file(name: &str) -> bool {
+    matches!(name, ".DS_Store" | "Thumbs.db" | "desktop.ini" | "Desktop.ini")
+        || name.starts_with("._")
+}
+
+fn should_skip_path(path: &str) -> bool {
+    let mut segments: Vec<&str> = path.split('/').collect();
+    let Some(file_name) = segments.pop() else {
+        return true;
+    };
+    if segments.iter().any(|seg| is_skipped_dir(seg)) {
+        return true;
+    }
+    is_skipped_file(file_name)
+}
+
+/// Выбирает корень проекта: ищет `index.html`/`index.htm` (или, если их нет,
+/// любой html-файл), отдавая предпочтение минимальной глубине, а при равной
+/// глубине — папке с наибольшим числом файлов.
+fn finish_local(
+    kind: SourceKind,
+    files: BTreeMap<String, Vec<u8>>,
+    mut warnings: Vec<String>,
+    where_: &str,
+) -> Result<ExtractedSource> {
+    let mut candidates: Vec<String> = files
+        .keys()
+        .filter(|p| {
+            let lower = p.to_ascii_lowercase();
+            lower.ends_with("/index.html") || lower == "index.html"
+                || lower.ends_with("/index.htm") || lower == "index.htm"
+        })
+        .cloned()
+        .collect();
+
+    if candidates.is_empty() {
+        candidates = files
+            .keys()
+            .filter(|p| {
+                let lower = p.to_ascii_lowercase();
+                lower.ends_with(".html") || lower.ends_with(".htm")
+            })
+            .cloned()
+            .collect();
+        if !candidates.is_empty() {
+            warnings.push(format!(
+                "index.html не найден; точкой входа выбран первый подходящий HTML-файл"
+            ));
+        }
+    }
+
+    if candidates.is_empty() {
+        return Err(WebifyError::source(format!(
+            "В {where_} не найден index.html — соберите проект (например, npm run build) и повторите"
+        )));
+    }
+
+    struct Candidate {
+        path: String,
+        prefix: String,
+        depth: usize,
+        file_count: usize,
+    }
+
+    let mut scored: Vec<Candidate> = candidates
+        .into_iter()
+        .map(|path| {
+            let prefix = match path.rfind('/') {
+                Some(idx) => path[..=idx].to_string(),
+                None => String::new(),
+            };
+            let depth = prefix.matches('/').count();
+            let file_count = files.keys().filter(|k| k.starts_with(&prefix)).count();
+            Candidate {
+                path,
+                prefix,
+                depth,
+                file_count,
+            }
+        })
+        .collect();
+
+    scored.sort_by(|a, b| {
+        a.depth
+            .cmp(&b.depth)
+            .then_with(|| b.file_count.cmp(&a.file_count))
+            .then_with(|| a.path.cmp(&b.path))
+    });
+    let best = scored.remove(0);
+
+    // Если index.html нашёлся глубоко, а рядом в корне есть файлы — сообщим.
+    let root_prefix = best.prefix;
+    let entry = best
+        .path
+        .strip_prefix(&root_prefix)
+        .unwrap_or(&best.path)
+        .to_string();
+
+    let mut result: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    let mut dropped = 0usize;
+    for (path, data) in files {
+        if let Some(rel) = path.strip_prefix(&root_prefix) {
+            if rel.is_empty() {
+                continue;
+            }
+            result.insert(rel.to_string(), data);
+        } else {
+            dropped += 1;
+        }
+    }
+
+    if root_prefix.is_empty() {
+        // Если папок-обёрток нет, но файлов вне корня не бывает — всё на месте.
+    } else if dropped > 0 {
+        warnings.push(format!(
+            "Корень проекта определён как «{}»: файлы вне него ({dropped} шт.) проигнорированы",
+            root_prefix.trim_end_matches('/')
+        ));
+    }
+
+    // Защита от index.html, оказавшегося, например, «foo.htm»: приводим
+    // entry к нормализованному виду (без ведущих слэшей).
+    let entry = sanitize_entry(&entry);
+    if !result.contains_key(&entry) {
+        // На всякий случай: если по какой-то причине файла нет — ошибка.
+        return Err(WebifyError::source(format!(
+            "Не удалось определить точку входа в {where_} (ожидался «{entry}»)"
+        )));
+    }
+
+    Ok(ExtractedSource {
+        kind,
+        launch_mode: "local".to_string(),
+        start_url: String::new(),
+        entry,
+        files: result,
+        warnings,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn archive_paths() {
+        assert_eq!(sanitize_archive_path("./a/./b.js"), Some("a/b.js".to_string()));
+        assert_eq!(sanitize_archive_path("../etc/passwd"), None);
+        assert_eq!(sanitize_archive_path("/abs/path"), None);
+        assert_eq!(sanitize_archive_path("a/../../b"), None);
+        assert_eq!(sanitize_archive_path("C:/x"), None);
+        assert_eq!(sanitize_archive_path("C:\\x"), None);
+    }
+
+    #[test]
+    fn selects_root_with_index() {
+        let mut files = BTreeMap::new();
+        files.insert("wrapper/app/index.html".to_string(), b"ok".to_vec());
+        files.insert("wrapper/app/app.js".to_string(), b"js".to_vec());
+        files.insert("wrapper/README.md".to_string(), b"md".to_vec());
+        files.insert("__MACOSX/wrapper/app/._index.html".to_string(), b"x".to_vec());
+        let extracted = finish_local(SourceKind::Zip, files, Vec::new(), "архиве").unwrap();
+        assert_eq!(extracted.entry, "index.html");
+        assert!(extracted.files.contains_key("app.js"));
+        assert!(!extracted.files.contains_key("README.md"));
+    }
+
+    #[test]
+    fn url_normalization() {
+        let extracted = extract(SourceKind::Url, "example.com/app").unwrap();
+        assert_eq!(extracted.start_url, "https://example.com/app");
+        assert_eq!(extracted.launch_mode, "url");
+        assert!(extracted.files.contains_key("index.html"));
+    }
+
+    #[test]
+    fn inline_html() {
+        let extracted = extract(SourceKind::Html, "<h1>Hi</h1>").unwrap();
+        assert!(extracted.files.contains_key("index.html"));
+    }
+
+    #[test]
+    fn offline_page_replaces_and_escapes_url() {
+        let page = offline_fallback_page("https://example.com/?a=1&b=\"x\"");
+        assert!(!page.contains("{{URL_HREF}}"));
+        assert!(page.contains("https://example.com/?a=1&amp;b=&quot;x&quot;"));
+        assert!(!page.contains("&b=\"x\""));
+        // Два места подстановки: текст адреса и href кнопки «Повторить».
+        assert_eq!(page.matches("https://example.com/?a=1&amp;b=&quot;x&quot;").count(), 2);
+        assert!(page.contains("Material 3 Expressive"));
+        // Вёрстка самодостаточна: без внешних шрифтов, скриптов и картинок.
+        assert!(!page.contains("<script"));
+        assert!(!page.contains("http://fonts."));
+    }
+}

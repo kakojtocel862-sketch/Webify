@@ -1,0 +1,37 @@
+[package]
+name = "webify-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Webify core: turns a URL, a single HTML file or a Google AI Studio ZIP export into native Android / Windows / Linux / macOS apps"
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[lib]
+name = "webify_core"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+# Бинарь uniffi-bindgen нужен CI для генерации Kotlin-биндингов из cdylib.
+cli = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi_bindgen.rs"
+required-features = ["cli"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+zip = { workspace = true }
+url = { workspace = true }
+image = { workspace = true }
+percent-encoding = { workspace = true }
+sha2 = "0.10"
+rcgen = "0.14"
+uniffi = "0.33"

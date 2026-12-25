@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Webify</title>
+  <desc id="desc">Изумрудно-бирюзовый сквиркл с буквой W из двух капсул и лимонной искрой — иконка Webify в стиле Material 3 Expressive.</desc>
+
+  <defs>
+    <!-- Фон: тёмный хвойный → насыщенный бирюзовый → яркий аквамарин -->
+    <linearGradient id="wf-bg" x1="46" y1="20" x2="466" y2="492" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00382F"/>
+      <stop offset="0.48" stop-color="#006A60"/>
+      <stop offset="1" stop-color="#26A69A"/>
+    </linearGradient>
+
+    <!-- Мягкое эспрессивное свечение в левом верхнем углу -->
+    <radialGradient id="wf-glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+                    gradientTransform="translate(132 96) rotate(42) scale(350)">
+      <stop offset="0" stop-color="#9CFFE9" stop-opacity="0.36"/>
+      <stop offset="0.55" stop-color="#4FD1C5" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#4FD1C5" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Бело-мятный градиент капсул буквы W -->
+    <linearGradient id="wf-w" x1="108" y1="150" x2="404" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#E9FFF9"/>
+      <stop offset="1" stop-color="#A9F3E2"/>
+    </linearGradient>
+
+    <!-- Мягкая тень под знаком -->
+    <filter id="wf-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="12" stdDeviation="13" flood-color="#001A16" flood-opacity="0.48"/>
+    </filter>
+
+    <!-- Лёгкое свечение искры -->
+    <filter id="wf-spark-glow" x="-120%" y="-120%" width="340%" height="340%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Сквиркл: квадрат 512×512 с крупным скруглением -->
+    <clipPath id="wf-squircle">
+      <rect x="0" y="0" width="512" height="512" rx="128" ry="128"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#wf-squircle)">
+    <!-- Фон-сквиркл -->
+    <rect x="0" y="0" width="512" height="512" rx="128" ry="128" fill="url(#wf-bg)"/>
+    <rect x="0" y="0" width="512" height="512" rx="128" ry="128" fill="url(#wf-glow)"/>
+
+    <!-- Тонкое полупрозрачное кольцо-орбита — отсылка к вебу -->
+    <circle cx="256" cy="256" r="180" fill="none" stroke="#EAFFFB" stroke-opacity="0.14" stroke-width="3"/>
+    <circle cx="256" cy="256" r="180" fill="none" stroke="#EAFFFB" stroke-opacity="0.30" stroke-width="3"
+            stroke-linecap="round" stroke-dasharray="4 30"/>
+    <circle cx="256" cy="256" r="180" fill="none" stroke="#E8F5A2" stroke-opacity="0.55" stroke-width="4"
+            stroke-linecap="round" stroke-dasharray="20 1110" stroke-dashoffset="-40"/>
+
+    <!-- Центральный знак: W из двух плавно пересекающихся округлых капсул -->
+    <g filter="url(#wf-shadow)" fill="none" stroke="url(#wf-w)" stroke-width="58"
+       stroke-linecap="round" stroke-linejoin="round">
+      <!-- Левая капсула (левая половина W) -->
+      <path d="M 106 166 L 181 341 L 258 244"/>
+      <!-- Правая капсула (правая половина W), плавно пересекается с левой в центре -->
+      <path d="M 254 244 L 331 341 L 406 166"/>
+    </g>
+
+    <!-- Блик на капсулах для «мягкого пластика» Material 3 Expressive -->
+    <g fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round">
+      <path d="M 118 168 L 158 260" transform="translate(0 6)"/>
+      <path d="M 394 168 L 354 260" transform="translate(0 6)"/>
+    </g>
+
+    <!-- Акцент: четырёхлучевая искра мгновенной сборки -->
+    <g filter="url(#wf-spark-glow)">
+      <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z"
+            fill="#E8F5A2"/>
+      <circle cx="446" cy="146" r="6" fill="#E8F5A2" fill-opacity="0.9"/>
+    </g>
+  </g>
+</svg>

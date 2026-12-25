@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "app_name": "Webify Demo",
+  "package_id": "org.webify.demo",
+  "version_name": "1.0.0",
+  "version_code": 1,
+  "source_kind": "folder",
+  "launch_mode": "local",
+  "start_url": "",
+  "entry": "index.html",
+  "theme_color": "#006A60",
+  "background_color": "#F4FBF7",
+  "status_bar_color": "#006A60",
+  "navigation_bar_color": "#00382F",
+  "fullscreen": false,
+  "allow_zoom": false,
+  "pull_to_refresh": true,
+  "allow_devtools": false,
+  "open_external_links_in_browser": true,
+  "pin_code": "",
+  "permissions": {
+    "camera": false,
+    "microphone": false,
+    "geolocation": false,
+    "notifications": false,
+    "clipboard": true,
+    "downloads": true
+  },
+  "android": {
+    "orientation": "auto"
+  },
+  "desktop": {
+    "width": 1280,
+    "height": 800,
+    "min_width": 360,
+    "min_height": 480,
+    "resizable": true,
+    "center": true,
+    "always_on_top": false
+  }
+}

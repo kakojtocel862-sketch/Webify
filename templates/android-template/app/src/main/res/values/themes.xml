@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Базовая платформенная тема без AppCompat/Compose:
+         раннер лёгкий и целиком строится в коде Activity. -->
+    <style name="Theme.Webify" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/webify_background</item>
+        <item name="android:colorPrimary">@color/webify_theme</item>
+        <item name="android:colorPrimaryDark">@color/ic_launcher_background</item>
+        <item name="android:colorAccent">@color/webify_theme</item>
+        <item name="android:statusBarColor">@color/ic_launcher_background</item>
+        <item name="android:navigationBarColor">@color/ic_launcher_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

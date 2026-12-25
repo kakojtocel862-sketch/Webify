@@ -1,0 +1,21 @@
+# Gradle / Android Studio
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# JNI-библиотеки и Kotlin-биндинги UniFFI кладёт сюда CI
+# (артефакты webify-jni-libs и webify-kotlin-bindings).
+app/src/main/jniLibs/
+app/src/main/java/uniffi/
+
+# Подписи и ключи
+*.apk
+*.aab
+*.keystore
+*.jks

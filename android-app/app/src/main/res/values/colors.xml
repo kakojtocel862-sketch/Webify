@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Фирменный цвет Webify (seed #006A60) — фон adaptive-иконки. -->
+    <color name="ic_launcher_background">#006A60</color>
+    <!-- Цвет системного фона окна до первой отрисовки Compose. -->
+    <color name="webify_surface">#F4FBF7</color>
+</resources>

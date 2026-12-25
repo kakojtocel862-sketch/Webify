@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = ["core-rust", "templates/desktop-runner"]
+# Шаблон Android и приложения-оболочки (android-app / desktop-app) собираются
+# своими Gradle/Node toolchain'ами и не входят в Cargo-воркспейс.
+exclude = ["templates/android-template", "android-app", "desktop-app/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.97"
+authors = ["Webify contributors"]
+repository = "https://github.com/webify-app/webify"
+homepage = "https://github.com/webify-app/webify"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+url = "2"
+percent-encoding = "2"
+image = { version = "0.25", default-features = false, features = [
+    "png",
+    "jpeg",
+    "webp",
+    "ico",
+    "bmp",
+    "gif",
+] }
+windows-sys = "0.59"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

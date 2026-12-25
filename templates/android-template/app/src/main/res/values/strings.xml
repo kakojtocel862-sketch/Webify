@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Плейсхолдер: webify-core заменяет эту строку именем приложения
+         прямо в resources.arsc (глобальный пул строк). -->
+    <string name="app_name">__WEBIFY_APP_NAME__</string>
+</resources>

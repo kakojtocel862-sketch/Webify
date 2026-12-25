@@ -1,0 +1,38 @@
+[package]
+name = "webify-runner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Webify desktop runner: a tiny tao + wry shell that serves an embedded ZIP overlay as a native app"
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[[bin]]
+name = "webify-runner"
+path = "src/main.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+zip = { workspace = true }
+url = { workspace = true }
+percent-encoding = { workspace = true }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+# tao 0.38 (окно/цикл событий) + wry 0.58 (WebView2 / WebKitGTK 4.1 / WKWebView).
+# Фича `devtools` позволяет открывать инспектор, если он разрешён в конфиге.
+# Отдельной фичи «статический WebView2Loader» в wry нет: на MSVC
+# `webview2-com-sys` уже линкует WebView2LoaderStatic, поэтому распространять
+# WebView2Loader.dll рядом с EXE не нужно (сам WebView2 Runtime должен быть
+# установлен в системе — раннер проверяет это при старте).
+tao = "0.38"
+wry = { version = "0.58", features = ["devtools", "linux-body"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+] }

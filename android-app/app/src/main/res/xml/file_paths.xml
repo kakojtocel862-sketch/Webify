@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Папка результатов: Android/data/org.webify.builder/files/Webify -->
+    <external-files-path
+        name="webify_external"
+        path="Webify/" />
+    <!-- Запасной путь, если внешнее хранилище недоступно. -->
+    <files-path
+        name="webify_files"
+        path="Webify/" />
+    <!-- Временные копии исходников (маловероятно, но пусть будут доступны). -->
+    <cache-path
+        name="webify_cache"
+        path="." />
+</paths>

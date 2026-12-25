@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Базовая тема до старта Compose: фон совпадает с surface палитры M3E,
+         системные панели прозрачны (edge-to-edge включает MainActivity). -->
+    <style name="Theme.WebifyBuilder" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/webify_surface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">@color/ic_launcher_background</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

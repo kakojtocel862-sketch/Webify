@@ -1,0 +1,610 @@
+name: Build
+
+# Что собирает этот workflow:
+#   1. тесты Rust-ядра            → core-tests
+#   2. Android-шаблон раннера     → base_template.apk  (artifact: base-template)
+#   3. desktop-раннеры            → runner-win.exe / runner-linux / runner-macos
+#   4. Rust-ядро для Android      → jniLibs + Kotlin-биндинги UniFFI
+#   5. приложения-сборщики       → android-app (APK) и desktop-app (Tauri v2:
+#                                    deb/AppImage, NSIS-установщик, dmg)
+#   6. релиз по тегу v*           → GitHub Release со всеми артефактами
+#
+# Теги вида v0.1.0 запускают релиз; push в main/master и pull_request — только
+# сборку и тесты.
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+  ANDROID_COMPILE_SDK: "35"
+  ANDROID_BUILD_TOOLS: "35.0.0"
+  ANDROID_NDK_VERSION: "27.0.12077973"
+  GRADLE_VERSION: "8.11.1"
+
+jobs:
+  # -------------------------------------------------------------------------
+  # 1. Тесты ядра (шаблоны не нужны: build.rs подставит заглушки)
+  # -------------------------------------------------------------------------
+  core-tests:
+    name: webify-core tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo test -p webify-core --lib
+        run: cargo test -p webify-core --lib
+
+  # -------------------------------------------------------------------------
+  # 2. Есть ли в репозитории android-app / desktop-app.
+  #    hashFiles() в job-level if не работает до checkout, поэтому проверяем
+  #    отдельным job'ом и пробрасываем outputs.
+  # -------------------------------------------------------------------------
+  detect-apps:
+    name: Detect optional apps
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.check.outputs.android }}
+      desktop: ${{ steps.check.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: check
+        name: Проверить наличие android-app и desktop-app
+        run: |
+          set -euo pipefail
+          if [ -d android-app ] && [ -n "$(ls -A android-app)" ]; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -d desktop-app ] && [ -n "$(ls -A desktop-app)" ]; then
+            echo "desktop=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "desktop=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # -------------------------------------------------------------------------
+  # 3. Android-шаблон раннера → base_template.apk
+  #    Неподписанный release-APK (подпись v2 накладывает уже webify-core).
+  # -------------------------------------------------------------------------
+  android-template:
+    name: Android template (base_template.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Установить Pillow, CairoSVG и librsvg
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet pillow cairosvg
+
+      - name: Перегенерировать иконки (включая mipmap-* шаблона)
+        run: python3 scripts/gen_icons.py --android-res templates/android-template/app/src/main/res
+
+      - name: Собрать release APK шаблона
+        run: gradle -p templates/android-template assembleRelease --no-daemon --stacktrace
+
+      - name: Забрать base_template.apk
+        run: |
+          set -euo pipefail
+          src="templates/android-template/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$src"
+          mkdir -p dist
+          cp "$src" dist/base_template.apk
+          ls -lh dist/base_template.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base-template
+          path: dist/base_template.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  # -------------------------------------------------------------------------
+  # 4. Desktop-раннеры (tao + wry) для Windows / Linux / macOS.
+  #    macOS собирается под обе архитектуры и склеивается через lipo.
+  # -------------------------------------------------------------------------
+  desktop-runners:
+    name: Desktop runner (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            artifact: runner-windows
+          - name: linux
+            os: ubuntu-22.04
+            artifact: runner-linux
+          - name: macos
+            os: macos-14
+            artifact: runner-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: runner-${{ matrix.name }}
+
+      - name: Зависимости WebKitGTK / GTK (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libssl-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev \
+            libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+
+      - name: Собрать раннер (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release -p webify-runner
+          mkdir -p dist
+          cp target/release/webify-runner.exe dist/runner-win.exe
+          ls -lh dist/runner-win.exe
+
+      - name: Собрать раннер (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          cargo build --release -p webify-runner
+          strip target/release/webify-runner
+          mkdir -p dist
+          cp target/release/webify-runner dist/runner-linux
+          ls -lh dist/runner-linux
+
+      - name: Собрать универсальный раннер (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          cargo build --release -p webify-runner --target x86_64-apple-darwin
+          cargo build --release -p webify-runner --target aarch64-apple-darwin
+          mkdir -p dist
+          lipo -create \
+            target/x86_64-apple-darwin/release/webify-runner \
+            target/aarch64-apple-darwin/release/webify-runner \
+            -output dist/runner-macos
+          lipo -archs dist/runner-macos
+          ls -lh dist/runner-macos
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/runner-*
+          if-no-files-found: error
+          retention-days: 7
+
+  # -------------------------------------------------------------------------
+  # 5. Rust-ядро для Android: шаблоны → в core-rust/templates (build.rs
+  #    вшивает их в cdylib), три ABI в jniLibs + Kotlin-биндинги UniFFI.
+  # -------------------------------------------------------------------------
+  rust-android-libs:
+    name: Rust core (templates + Android .so + Kotlin)
+    needs: [android-template, desktop-runners]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "ndk;${{ env.ANDROID_NDK_VERSION }} platform-tools"
+
+      - name: Задать ANDROID_NDK_HOME
+        run: |
+          set -euo pipefail
+          ndk="$ANDROID_SDK_ROOT/ndk/${{ env.ANDROID_NDK_VERSION }}"
+          test -d "$ndk"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: rust-android-libs
+
+      - name: Установить cargo-ndk
+        run: cargo install cargo-ndk
+
+      - name: Скачать base_template.apk
+        uses: actions/download-artifact@v4
+        with:
+          name: base-template
+          path: core-rust/templates
+
+      - name: Скачать runner-win.exe
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-windows
+          path: core-rust/templates
+
+      - name: Скачать runner-linux
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-linux
+          path: core-rust/templates
+
+      - name: Скачать runner-macos
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-macos
+          path: core-rust/templates
+
+      - name: Проверить, что все шаблоны на месте
+        run: |
+          set -euo pipefail
+          ls -lh core-rust/templates
+          test -s core-rust/templates/base_template.apk
+          test -s core-rust/templates/runner-win.exe
+          test -s core-rust/templates/runner-linux
+          test -s core-rust/templates/runner-macos
+
+      - name: Собрать libwebify_core.so (arm64-v8a, armeabi-v7a, x86_64)
+        run: |
+          set -euo pipefail
+          cargo ndk --platform 24 \
+            --target arm64-v8a --target armeabi-v7a --target x86_64 \
+            --output-dir dist/jniLibs \
+            build --release --package webify-core --lib
+          ls -lh dist/jniLibs/*/libwebify_core.so
+          test -s dist/jniLibs/arm64-v8a/libwebify_core.so
+          test -s dist/jniLibs/armeabi-v7a/libwebify_core.so
+          test -s dist/jniLibs/x86_64/libwebify_core.so
+
+      - name: Сгенерировать Kotlin-биндинги UniFFI
+        run: |
+          set -euo pipefail
+          cargo run --release --package webify-core --features cli --bin uniffi-bindgen -- \
+            generate --library dist/jniLibs/arm64-v8a/libwebify_core.so \
+            --language kotlin --out-dir dist/uniffi-kotlin
+          find dist/uniffi-kotlin -type f -name '*.kt' -print
+          test -n "$(find dist/uniffi-kotlin -type f -name '*.kt' -print -quit)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webify-jni-libs
+          path: dist/jniLibs
+          if-no-files-found: error
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webify-kotlin-bindings
+          path: dist/uniffi-kotlin
+          if-no-files-found: error
+          retention-days: 7
+
+  # -------------------------------------------------------------------------
+  # 6a. Android-приложение-сборщик (android-app, Jetpack Compose):
+  #     job пропускается, только если папки android-app нет или она пуста.
+  #     Ожидает jniLibs → app/src/main/jniLibs и Kotlin-биндинги →
+  #     app/src/main/java. Для подписи release-сборки используются secrets
+  #     WEBIFY_KEYSTORE_BASE64, WEBIFY_KEYSTORE_PASSWORD, WEBIFY_KEY_ALIAS,
+  #     WEBIFY_KEY_PASSWORD (без них APK будет unsigned).
+  # -------------------------------------------------------------------------
+  android-app:
+    name: Android app
+    needs: [detect-apps, rust-android-libs]
+    if: needs.detect-apps.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: JNI-библиотеки ядра → android-app
+        uses: actions/download-artifact@v4
+        with:
+          name: webify-jni-libs
+          path: android-app/app/src/main/jniLibs
+
+      - name: Kotlin-биндинги UniFFI → android-app
+        uses: actions/download-artifact@v4
+        with:
+          name: webify-kotlin-bindings
+          path: android-app/app/src/main/java
+
+      - name: Собрать release APK
+        env:
+          WEBIFY_KEYSTORE_BASE64: ${{ secrets.WEBIFY_KEYSTORE_BASE64 }}
+          WEBIFY_KEYSTORE_PASSWORD: ${{ secrets.WEBIFY_KEYSTORE_PASSWORD }}
+          WEBIFY_KEY_ALIAS: ${{ secrets.WEBIFY_KEY_ALIAS }}
+          WEBIFY_KEY_PASSWORD: ${{ secrets.WEBIFY_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "${WEBIFY_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$WEBIFY_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/webify-release.keystore"
+            echo "WEBIFY_KEYSTORE_PATH=$RUNNER_TEMP/webify-release.keystore" >> "$GITHUB_ENV"
+          fi
+          gradle -p android-app assembleRelease --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-app-release
+          path: |
+            android-app/app/build/outputs/apk/release/*.apk
+            android-app/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  # -------------------------------------------------------------------------
+  # 6b. Desktop-приложение-сборщик (desktop-app, Tauri v2): job пропускается,
+  #     только если папки desktop-app нет или она пуста. Шаблоны раннеров
+  #     кладутся в core-rust/templates, чтобы build.rs вшил их в webify-core.
+  #     Бандлы — по ОС раннера (rpm намеренно не собираем: ему нужен rpmbuild).
+  # -------------------------------------------------------------------------
+  desktop-app:
+    name: Desktop app (${{ matrix.name }})
+    needs: [detect-apps, android-template, desktop-runners]
+    if: needs.detect-apps.outputs.desktop == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            os: ubuntu-22.04
+            bundles: deb,appimage
+          - name: windows
+            os: windows-latest
+            bundles: nsis
+          - name: macos
+            os: macos-14
+            bundles: app,dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: desktop-app-${{ matrix.name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Зависимости Tauri / WebKitGTK (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl file libssl-dev pkg-config librsvg2-dev \
+            libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev \
+            libjavascriptcoregtk-4.1-dev libayatana-appindicator3-dev \
+            libxdo-dev patchelf
+
+      - name: Скачать base_template.apk
+        uses: actions/download-artifact@v4
+        with:
+          name: base-template
+          path: core-rust/templates
+
+      - name: Скачать runner-win.exe
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-windows
+          path: core-rust/templates
+
+      - name: Скачать runner-linux
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-linux
+          path: core-rust/templates
+
+      - name: Скачать runner-macos
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-macos
+          path: core-rust/templates
+
+      - name: Собрать desktop-app (Tauri)
+        shell: bash
+        env:
+          WEBIFY_BUNDLES: ${{ matrix.bundles }}
+        run: |
+          set -euo pipefail
+          cd desktop-app
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run tauri build -- --bundles "$WEBIFY_BUNDLES"
+
+      - name: Забрать бандлы
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/desktop-app
+          find desktop-app/src-tauri/target/release/bundle -type f \
+            \( -name '*.deb' -o -name '*.AppImage' \
+               -o -name '*.exe' -o -name '*.dmg' \) \
+            -exec cp {} dist/desktop-app/ \;
+          ls -lh dist/desktop-app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-app-${{ matrix.name }}
+          path: dist/desktop-app/*
+          if-no-files-found: error
+          retention-days: 7
+
+  # -------------------------------------------------------------------------
+  # 7. Релиз по тегу v*.
+  #    Запускается только если ядро, шаблоны, .so и оба приложения-сборщика
+  #    (android-app, desktop-app) успешно собраны; упавший или отменённый
+  #    job не даёт опубликовать релиз.
+  # -------------------------------------------------------------------------
+  release:
+    name: GitHub Release
+    needs:
+      - core-tests
+      - detect-apps
+      - android-template
+      - desktop-runners
+      - rust-android-libs
+      - android-app
+      - desktop-app
+    if: >-
+      always()
+      && startsWith(github.ref, 'refs/tags/v')
+      && needs.detect-apps.result == 'success'
+      && needs.core-tests.result == 'success'
+      && needs.android-template.result == 'success'
+      && needs.desktop-runners.result == 'success'
+      && needs.rust-android-libs.result == 'success'
+      && needs.android-app.result != 'failure'
+      && needs.android-app.result != 'cancelled'
+      && needs.desktop-app.result != 'failure'
+      && needs.desktop-app.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Скачать base_template.apk
+        uses: actions/download-artifact@v4
+        with:
+          name: base-template
+          path: release-assets/templates
+
+      - name: Скачать runner-win.exe
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-windows
+          path: release-assets/templates
+
+      - name: Скачать runner-linux
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-linux
+          path: release-assets/templates
+
+      - name: Скачать runner-macos
+        uses: actions/download-artifact@v4
+        with:
+          name: runner-macos
+          path: release-assets/templates
+
+      - name: Скачать jniLibs
+        uses: actions/download-artifact@v4
+        with:
+          name: webify-jni-libs
+          path: release-assets/jniLibs
+
+      - name: Скачать Kotlin-биндинги
+        uses: actions/download-artifact@v4
+        with:
+          name: webify-kotlin-bindings
+          path: release-assets/kotlin
+
+      - name: Скачать android-app (если собран)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: android-app-release
+          path: release-assets/apps
+
+      - name: Скачать desktop-app (если собран)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-app-*
+          path: release-assets/apps
+          merge-multiple: true
+
+      - name: Собрать файлы релиза
+        run: |
+          set -euo pipefail
+          mkdir -p release-files/apps
+          (cd release-assets && zip -qr "$GITHUB_WORKSPACE/release-files/webify-core-${GITHUB_REF_NAME}.zip" templates jniLibs kotlin)
+          if [ -d release-assets/apps ]; then
+            find release-assets/apps -type f -exec cp {} release-files/apps/ \;
+          fi
+          ls -lhR release-files
+
+      - name: Опубликовать GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(release-files/webify-core-*.zip release-files/apps/*)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::Нет файлов для релиза"
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" \
+              --title "Webify $GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: release-files
+          if-no-files-found: error
+          retention-days: 14

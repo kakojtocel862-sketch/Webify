@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Webify monochrome">
+  <!-- Монохромный слой для themed icons Android 13+ (белая альфа-маска) -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 106 166 L 181 341 L 258 244"/>
+    <path d="M 254 244 L 331 341 L 406 166"/>
+  </g>
+  <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z"
+        fill="#FFFFFF"/>
+  <circle cx="446" cy="146" r="6" fill="#FFFFFF"/>
+</svg>
