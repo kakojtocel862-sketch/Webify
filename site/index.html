@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0E1513" />
+  <title>Webify — сайт в настоящее приложение</title>
+  <meta name="description" content="Webify — открытый конструктор приложений: вставьте ссылку, HTML, ZIP или папку с сайтом и соберите APK, EXE, ELF или .app прямо на телефоне или компьютере." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Webify — наверх">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 512 512" width="28" height="28" focusable="false">
+            <g fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M 106 166 L 181 341 L 258 244" />
+              <path d="M 254 244 L 331 341 L 406 166" />
+            </g>
+            <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z" fill="#E8F5A2" />
+          </svg>
+        </span>
+        <span class="brand-name">Webify</span>
+      </a>
+
+      <button class="icon-btn nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Открыть меню">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+        </svg>
+      </button>
+
+      <nav class="nav" id="primary-nav" aria-label="Основная навигация">
+        <a href="#features">Возможности</a>
+        <a href="#how">Как это работает</a>
+        <a href="#platforms">Платформы</a>
+        <a href="#faq">Вопросы</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Переключить тему" title="Светлая или тёмная тема">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          </svg>
+        </button>
+        <a class="btn btn-tonal btn-sm" href="https://github.com/kakojtocel862-sketch/Webify" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ======================= HERO ======================= -->
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="spark-dot" aria-hidden="true"></span>Открытый конструктор приложений</p>
+          <h1>Превратите сайт в <span class="squiggle">настоящее приложение<svg viewBox="0 0 300 22" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 14 C 40 2, 70 22, 110 12 S 190 2, 230 13 S 280 18, 296 8" /></svg></span></h1>
+          <p class="lead">Вставьте ссылку, HTML, ZIP или папку с готовым сайтом — Webify соберёт APK для Android, EXE для Windows, ELF для Linux или .app для macOS. Прямо на телефоне или компьютере.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="https://github.com/kakojtocel862-sketch/Webify" target="_blank" rel="noopener">
+              Скачать с GitHub
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /><polyline points="7 10 12 15 17 10" /><path d="M4 21h16" /></svg>
+            </a>
+            <a class="btn btn-tonal btn-lg" href="#how">Как это работает</a>
+          </div>
+          <dl class="hero-stats">
+            <div>
+              <dt>Платформы</dt>
+              <dd>4</dd>
+            </div>
+            <div>
+              <dt>Один файл</dt>
+              <dd>APK · EXE · ELF · APP</dd>
+            </div>
+            <div>
+              <dt>Строк кода</dt>
+              <dd>0</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero-visual">
+          <div class="blob blob-a" aria-hidden="true"></div>
+          <div class="blob blob-b" aria-hidden="true"></div>
+
+          <div class="phone-stage">
+            <div class="phone" id="phone-preview" data-orientation="portrait">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <div class="phone-screen">
+                <div class="mock-status" aria-hidden="true"><span>9:41</span><span class="mock-bars"></span></div>
+                <div class="mock-app">
+                  <div class="mock-icon">
+                    <svg viewBox="0 0 512 512" width="34" height="34" aria-hidden="true" focusable="false">
+                      <g fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M 106 166 L 181 341 L 258 244" />
+                        <path d="M 254 244 L 331 341 L 406 166" />
+                      </g>
+                      <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z" fill="#E8F5A2" />
+                    </svg>
+                  </div>
+                  <p class="mock-name">Max Payne</p>
+                  <p class="mock-package">org.webify.demo</p>
+                  <div class="mock-lines" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                  </div>
+                  <div class="mock-btn">Открыть</div>
+                </div>
+                <p class="mock-caption" id="mock-caption">Портрет · 1080 × 2400</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="orient-demo" role="group" aria-label="Показать ориентацию приложения">
+            <span class="orient-label">Ориентация</span>
+            <div class="segmented" id="orient-buttons">
+              <button type="button" class="seg-btn is-active" data-orient="auto" aria-pressed="true">Авто</button>
+              <button type="button" class="seg-btn" data-orient="portrait" aria-pressed="false">Портрет</button>
+              <button type="button" class="seg-btn" data-orient="landscape" aria-pressed="false">Альбомная</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= FEATURES ======================= -->
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Возможности</p>
+          <h2 id="features-title">Всё, чтобы собрать приложение <span class="accent">без единой настройки SDK</span></h2>
+          <p class="section-lead">Одно Rust-ядро, два сборщика и ноль внешних сервисов: сборка происходит на вашем устройстве.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card feature-card--accent reveal">
+            <span class="icon-seat icon-seat--lemon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3" /><line x1="11" y1="18" x2="13" y2="18" /></svg>
+            </span>
+            <h3>Четыре платформы из одного сайта</h3>
+            <p>Android (APK), Windows (EXE), Linux (ELF) и macOS (.app) собираются из одного и того же исходника — отметьте нужные платформы галочками.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="icon-seat" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg>
+            </span>
+            <h3>Любой источник</h3>
+            <p>Ссылка на сайт, готовая HTML-разметка, ZIP-архив или папка с готовым сайтом — Webify примет всё.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="icon-seat" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            </span>
+            <h3>Живой предпросмотр</h3>
+            <p>Название, package id с транслитом, версия и иконка сразу видны в предпросмотре будущего приложения.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="icon-seat" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" /><line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" /></svg>
+            </span>
+            <h3>Поведение под контроль</h3>
+            <p>Ориентация экрана (авто, портрет, альбомная), полный экран, масштабирование и обновление жестом.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="icon-seat" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+            </span>
+            <h3>Доступы и PIN-код</h3>
+            <p>Камера, микрофон, геолокация и уведомления включаются по желанию. Вход в приложение можно закрыть PIN-кодом.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="icon-seat" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4" /><polyline points="21 3 21 9 15 9" /></svg>
+            </span>
+            <h3>Обновления поверх старой версии</h3>
+            <p>Ключ подписи хранится и переиспользуется, поэтому новая сборка ставится поверх установленного приложения без удаления.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <span class="icon-seat" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+            </span>
+            <h3>Понятная папка для файлов</h3>
+            <p>На Android при первом запуске выбирается обычная папка через SAF (например, Download), на десктопе — системный диалог выбора папки.</p>
+          </article>
+
+          <article class="feature-card feature-card--tonal reveal">
+            <span class="icon-seat icon-seat--outline" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="3" /><rect x="9" y="9" width="6" height="6" rx="1" /><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" /></svg>
+            </span>
+            <h3>Одно ядро — Rust</h3>
+            <p><code>webify-core</code> с UniFFI: одинаковые сборки используют Android-приложение, десктоп-приложение и ваш собственный код на Rust.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= HOW ======================= -->
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Как это работает</p>
+          <h2 id="how-title">Три шага от сайта до <span class="accent">установленного приложения</span></h2>
+        </div>
+
+        <ol class="steps">
+          <li class="step reveal">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>Укажите сайт</h3>
+            <p>Вставьте ссылку, HTML-разметку, ZIP или папку с готовым сайтом. Задайте название, иконку, версию и платформы.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num step-num--lemon" aria-hidden="true">2</span>
+            <h3>Нажмите «Собрать»</h3>
+            <p>Ядро скачает ресурсы, упакует шаблон раннера, подпишет APK и покажет прогресс по этапам.</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num step-num--outline" aria-hidden="true">3</span>
+            <h3>Установите и обновляйте</h3>
+            <p>Готовые файлы сохранятся в выбранную папку и останутся доступными из проводника и файлового менеджера.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ======================= PLATFORMS ======================= -->
+    <section class="section" id="platforms" aria-labelledby="platforms-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Платформы</p>
+          <h2 id="platforms-title">Один сайт — <span class="accent">четыре формата приложений</span></h2>
+        </div>
+
+        <div class="platform-grid">
+          <article class="platform-card reveal">
+            <span class="platform-seat" aria-hidden="true">A</span>
+            <h3>Android</h3>
+            <p class="platform-file">APK · APK Scheme v2</p>
+            <p>WebView-приложение с заставкой, иконкой, PIN-кодом и опциональным полным экраном.</p>
+          </article>
+          <article class="platform-card reveal">
+            <span class="platform-seat platform-seat--blue" aria-hidden="true">W</span>
+            <h3>Windows</h3>
+            <p class="platform-file">EXE · WebView2</p>
+            <p>Нативный раннер на WebView2 с собственной иконкой и ресурсами внутри одного файла.</p>
+          </article>
+          <article class="platform-card reveal">
+            <span class="platform-seat platform-seat--lemon" aria-hidden="true">L</span>
+            <h3>Linux</h3>
+            <p class="platform-file">ELF · WebKitGTK</p>
+            <p>Исполняемый файл для дистрибутивов с WebKitGTK 4.1 — запускается двойным кликом.</p>
+          </article>
+          <article class="platform-card reveal">
+            <span class="platform-seat platform-seat--violet" aria-hidden="true">M</span>
+            <h3>macOS</h3>
+            <p class="platform-file">APP · WKWebView</p>
+            <p>Бандл <code>.app</code> с WKWebView, иконкой и <code>Info.plist</code>, готовый к перетаскиванию в «Программы».</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= WHERE ======================= -->
+    <section class="section" id="where" aria-labelledby="where-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Где собирать</p>
+          <h2 id="where-title">На телефоне или <span class="accent">на компьютере</span></h2>
+        </div>
+
+        <div class="where-grid">
+          <article class="where-card reveal">
+            <span class="where-tag">Android</span>
+            <h3>Сборщик для телефона</h3>
+            <p>Kotlin и Jetpack Compose. Выберите папку для готовых файлов при первом запуске, платформы, ориентацию экрана — и собирайте приложения, не покидая смартфон.</p>
+            <ul class="where-list">
+              <li>Материал Material 3 Expressive и тёмная тема</li>
+              <li>Копирование готовых файлов в выбранную папку</li>
+              <li>Один и тот же ключ подписи между сборками</li>
+            </ul>
+          </article>
+
+          <article class="where-card where-card--tonal reveal">
+            <span class="where-tag where-tag--lemon">Windows · Linux · macOS</span>
+            <h3>Настольное приложение</h3>
+            <p>Tauri v2 и системный WebView. При первом запуске спросит, куда сохранять результаты, и запомнит выбор.</p>
+            <ul class="where-list">
+              <li>Нативные установщики DEB, AppImage, NSIS, DMG</li>
+              <li>Выбор исходников и иконки через диалоги ОС</li>
+              <li>Открытие папки с результатом одной кнопкой</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= FAQ ======================= -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container faq-wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Вопросы</p>
+          <h2 id="faq-title">Частые <span class="accent">вопросы</span></h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item reveal">
+            <summary>Нужен ли интернет для сборки?</summary>
+            <p>Для источника по ссылке нужна сеть, чтобы загрузить сайт и его ресурсы. Для HTML, ZIP и папки сборка идёт полностью локально.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Как установить новую версию приложения поверх старой?</summary>
+            <p>Собирайте приложение с тем же package id в том же месте и тем же ключом подписи. Webify хранит ключ и переиспользует его, а новые APK из CI подписываются постоянным ключом — поэтому установка проходит как обычное обновление, данные сохраняются.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Почему на Android файлы сразу не видны в проводнике?</summary>
+            <p>По умолчанию результаты лежат в служебной папке <code>Android/data/…/files/Webify</code>. При первом запуске Webify предложит выбрать обычную папку (например, Download) через системный выбор папки SAF — после каждой сборки готовые файлы будут копироваться туда.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Можно ли закрепить ориентацию экрана?</summary>
+            <p>Да. Для Android-приложения доступны три режима: «Авто», «Портрет» и «Альбомная». Режим задаётся в обоих сборщиках и передаётся в ядро.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Это открытый проект?</summary>
+            <p>Да, исходный код Webify доступен на GitHub под лицензией MIT. Сборка идёт через GitHub Actions, а шаблоны раннеров можно пересобрать самостоятельно.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= CTA ======================= -->
+    <section class="cta-section" aria-labelledby="cta-title">
+      <div class="container">
+        <div class="cta-card reveal">
+          <div class="cta-spark" aria-hidden="true">
+            <svg viewBox="0 0 100 100" width="56" height="56" focusable="false"><path d="M50 6 C 54 34 66 46 94 50 C 66 54 54 66 50 94 C 46 66 34 54 6 50 C 34 46 46 34 50 6 Z" fill="currentColor" /></svg>
+          </div>
+          <h2 id="cta-title">Готовы собрать своё первое приложение?</h2>
+          <p>Скачайте сборщик, выберите сайт — и получите установочный файл уже через минуту.</p>
+          <div class="cta-actions">
+            <a class="btn btn-on-accent btn-lg" href="https://github.com/kakojtocel862-sketch/Webify" target="_blank" rel="noopener">Открыть Webify на GitHub</a>
+            <a class="btn btn-ghost-on-accent btn-lg" href="https://github.com/kakojtocel862-sketch/Webify/blob/main/README.md" target="_blank" rel="noopener">Читать README</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-mark brand-mark--small" aria-hidden="true">
+          <svg viewBox="0 0 512 512" width="20" height="20" focusable="false">
+            <g fill="none" stroke="#FFFFFF" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M 106 166 L 181 341 L 258 244" />
+              <path d="M 254 244 L 331 341 L 406 166" />
+            </g>
+            <path d="M 406 70 C 409.5 93 416 99.5 439 103 C 416 106.5 409.5 113 406 136 C 402.5 113 396 106.5 373 103 C 396 99.5 402.5 93 406 70 Z" fill="#E8F5A2" />
+          </svg>
+        </span>
+        <span>Webify — открытый конструктор приложений</span>
+      </div>
+      <nav class="footer-links" aria-label="Ссылки в подвале">
+        <a href="https://github.com/kakojtocel862-sketch/Webify" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/kakojtocel862-sketch/Webify/blob/main/README.md" target="_blank" rel="noopener">Документация</a>
+        <a href="https://github.com/kakojtocel862-sketch/Webify/issues" target="_blank" rel="noopener">Сообщить о проблеме</a>
+        <a href="https://github.com/kakojtocel862-sketch/Webify/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

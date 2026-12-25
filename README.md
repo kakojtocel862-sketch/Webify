@@ -14,7 +14,8 @@
 > (`.github/workflows/build.yml`). Приложения-оболочки готовы: `android-app`
 > (Kotlin + Jetpack Compose) и `desktop-app` (Tauri v2 + `ui/index.html`); их job'ы
 > `android-app` и `desktop-app` собирают APK-сборщик и desktop-бандлы под Linux,
-> Windows и macOS.
+> Windows и macOS. Лендинг проекта лежит в `site/` (чистые HTML/CSS/JS, без
+> внешних зависимостей).
 
 ---
 
@@ -75,16 +76,18 @@
 │   ├── android-template/       # Android-раннер (Kotlin, WebView, Gradle)
 │   └── desktop-runner/         # раннер на tao + wry (Windows/Linux/macOS)
 ├── android-app/                # сборщик для Android (Kotlin, Jetpack Compose, UniFFI)
+│   ├── webify-ci.keystore      # постоянный CI-ключ подписи APK (alias webify-ci, пароль android)
 │   ├── app/src/main/java/org/webify/builder/
 │   │   ├── MainActivity.kt     # точка входа Activity
 │   │   ├── Theme.kt            # токены Material 3 Expressive (#006A60), темы
-│   │   ├── Ui.kt               # Compose-интерфейс: форма и экран результата
-│   │   ├── WebifyViewModel.kt  # состояние, импорт файлов, вызов ядра
+│   │   ├── Ui.kt               # Compose-интерфейс: онбординг, форма и экран результата
+│   │   ├── WebifyViewModel.kt  # состояние, импорт файлов, SAF-папка, вызов ядра
 │   │   └── Core.kt             # обёртка над Kotlin-биндингами UniFFI
 │   └── app/src/main/res/       # иконки, темы, FileProvider
 ├── desktop-app/                # сборщик для Windows/Linux/macOS (Tauri v2)
 │   ├── ui/index.html           # самодостаточный M3E-интерфейс (HTML+CSS+JS)
 │   └── src-tauri/              # main.rs (команды), tauri.conf.json, capabilities, иконки
+├── site/                       # сайт-лендинг Webify (index.html, styles.css, script.js)
 ├── scripts/gen_icons.py        # PNG / ICO / ICNS / Android mipmap из SVG
 ├── assets/                     # webify-icon.svg, symbol, monochrome, PNG
 └── .github/workflows/build.yml # сборка шаблонов, .so, биндингов и релизов
@@ -221,9 +224,13 @@ WebView2 Runtime, на macOS — Xcode Command Line Tools. Бандлы появ
 
 Возможности формы: источник `URL`, `HTML` (разметка или файл), `ZIP` и `Папка`
 с готовым сайтом; название, package id с живым предпросмотром (транслит как в
-ядре), версия и код версии, своя иконка, платформы, поведение (полный экран,
-масштаб, обновление жестом, отладка WebView), доступы (камера, микрофон,
-геолокация, уведомления), PIN-код (4–10 цифр), выбор папки результатов.
+ядре), версия и код версии, своя иконка, платформы, поведение (ориентация экрана
+Android-приложения — авто / портрет / альбомная, полный экран, масштаб, обновление
+жестом, отладка WebView), доступы (камера, микрофон, геолокация, уведомления),
+PIN-код (4–10 цифр), выбор папки результатов. При первом запуске поверх формы
+открывается окно «Куда сохранять приложения?»: выбранная папка запоминается в
+`localStorage` (`webify.outputDir`) и подставляется при следующих запусках;
+закрыть окно можно кнопкой «Продолжить» или клавишей Escape.
 Статус встроенных в ядро шаблонов показывается в боковой колонке; если шаблона
 нет, выводится предупреждение, а сборка под эту платформу честно завершится
 ошибкой ядра.
@@ -243,11 +250,28 @@ gradle -p android-app assembleRelease
 
 APK — в `android-app/app/build/outputs/apk/release/`. Для подписанной сборки
 задайте `WEBIFY_KEYSTORE_PATH`, `WEBIFY_KEYSTORE_PASSWORD`, `WEBIFY_KEY_ALIAS`,
-`WEBIFY_KEY_PASSWORD` (иначе APK будет unsigned). На телефоне результаты
-сохраняются в `Android/data/org.webify.builder/files/Webify`; готовым APK можно
-поделиться через системное меню («Поделиться»), остальные артефакты — скопировать
-или отправить. В отличие от desktop, папка-источник здесь не выбирается: SAF не
-даёт ядру читать произвольное дерево как путь (доступны URL, HTML и ZIP).
+`WEBIFY_KEY_PASSWORD`. Если переменных нет, но рядом лежит
+`android-app/webify-ci.keystore` (он в репозитории), APK подписывается этим
+постоянным ключом (alias `webify-ci`, пароль `android`, PKCS12); именно его
+использует CI, когда release-секреты не заданы. Поэтому каждая новая сборка
+ставится поверх предыдущей как обновление. Номер версии в CI берётся из
+`github.run_number` (`WEBIFY_VERSION_CODE`), локально — `1`.
+
+**Первый запуск и папка результатов.** При первом запуске открывается экран
+«Куда сохранять приложения?»: можно выбрать обычную папку через системный выбор
+папки SAF (`ActivityResultContracts.OpenDocumentTree`, например Download) или
+оставить служебную `Android/data/org.webify.builder/files/Webify`. Выбор
+сохраняется в `SharedPreferences` (`webify_prefs`) с
+`takePersistableUriPermission`; после каждой сборки готовые файлы копируются в
+`<выбранная папка>/Webify` (через `androidx.documentfile`), а на экране результата
+видно, куда именно. Поменять или сбросить папку можно в разделе «Куда сохранять»
+формы; ключи подписи при этом остаются в служебной папке.
+
+**Форма.** Помимо общего набора полей, на Android доступны сегмент ориентации
+экрана («Авто» / «Портрет» / «Альбомная») и карточка выбора папки. Поле
+`orientation` уходит в `BuildRequest.orientation` ядра. В отличие от desktop,
+папка-источник здесь не выбирается: SAF не даёт ядру читать произвольное дерево
+как путь (доступны URL, HTML и ZIP).
 
 ---
 
@@ -360,11 +384,33 @@ cargo run --release -p webify-core --features cli --bin uniffi-bindgen -- \
 
 ---
 
+## Сайт Webify (`site/`)
+
+Лендинг проекта — `site/index.html` + `site/styles.css` + `site/script.js`
+(+ `favicon.svg`): статика без сборщика и внешних CDN, поэтому открывается
+двойным кликом по файлу или любым статическим сервером:
+
+```bash
+python3 -m http.server 8080 -d site   # http://localhost:8080
+```
+
+Оформление — Material 3 Expressive в фирменном `#006A60`: тёмная тема по
+умолчанию и переключатель светлой (выбор запоминается в `localStorage`),
+крупная типографика, пилюльные кнопки с морфингом формы, `prefers-reduced-motion`,
+видимые фокус-кольца, мобильное меню и аккордеон FAQ. В hero — интерактивный
+макет телефона с переключателем ориентации («Авто» / «Портрет» / «Альбомная»),
+блоки возможностей, шагов, платформ, FAQ и CTA со ссылками на GitHub.
+
+---
+
 ## Ограничения
 
 - **Android-подпись** — только APK Signature Scheme v2 с самоподписанным ключом,
-  который создаётся в папке результата. AAB, v3/v4 и Play App Signing не
-  поддерживаются.
+  который создаётся в папке результата (`<output_dir>/.webify/keys/<package_id>.p8`
+  и `.crt.der`) и затем переиспользуется: новые версии, собранные в том же
+  `outputDir` с тем же `package_id`, подписываются тем же сертификатом и ставятся
+  поверх старой. Храните эту папку (и ключи) — без неё обновить установленное
+  приложение не получится. AAB, v3/v4 и Play App Signing не поддерживаются.
 - **Шаблоны не в git.** Без CI или ручной сборки шаблонов ядро вернёт
   `WebifyError::Template`. Ветка `Url` работает и без них (заглушка встраивается в
   исходники), но сборка APK/EXE всё равно требует соответствующего шаблона.

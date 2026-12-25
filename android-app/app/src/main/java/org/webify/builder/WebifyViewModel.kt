@@ -1,7 +1,10 @@
 package org.webify.builder
 
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -10,12 +13,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import uniffi.webify_core.BuildArtifact
 import uniffi.webify_core.BuildReport
 import uniffi.webify_core.Platform
 import uniffi.webify_core.SourceKind
@@ -71,6 +76,8 @@ data class FormState(
     val geolocation: Boolean = false,
     val notifications: Boolean = false,
     val pinCode: String = "",
+    /** Ориентация Android-приложения: auto | portrait | landscape. */
+    val orientation: String = "auto",
 )
 
 class WebifyViewModel(application: Application) : AndroidViewModel(application) {
@@ -108,6 +115,68 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
 
     val coreVersion: String = Core.version
     val templates: TemplateStatus? = Core.templates
+
+    private val prefs: SharedPreferences =
+        application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    /** Первый запуск: предлагаем выбрать, куда копировать готовые приложения. */
+    var showLocationSetup by mutableStateOf(!prefs.getBoolean(KEY_SETUP_DONE, false))
+        private set
+
+    /** Постоянное SAF-дерево для копирования артефактов (строка URI) или null. */
+    var saveTreeUri by mutableStateOf(prefs.getString(KEY_TREE_URI, null))
+        private set
+
+    var saveTreeLabel by mutableStateOf(prefs.getString(KEY_TREE_LABEL, null))
+        private set
+
+    /** Куда скопированы файлы последней сборки (если выбрана своя папка). */
+    var copiedTo by mutableStateOf<String?>(null)
+        private set
+
+    /** Описание места сохранения для формы и экрана результата. */
+    fun saveLocationSummary(): String =
+        if (saveTreeUri != null) {
+            "«${saveTreeLabel ?: "Выбранная папка"}/Webify»"
+        } else {
+            "служебная папка приложения (Android/data/…/files/Webify)"
+        }
+
+    /** Запоминает выбранную в SAF папку и продлевает доступ к ней. */
+    fun onLocationTreePicked(uri: Uri?) {
+        if (uri == null) return
+        val app = getApplication<Application>()
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        runCatching { app.contentResolver.takePersistableUriPermission(uri, flags) }
+        val label = DocumentFile.fromTreeUri(app, uri)?.name
+            ?: uri.lastPathSegment?.substringAfterLast('/')
+            ?: "Выбранная папка"
+        saveTreeUri = uri.toString()
+        saveTreeLabel = label
+        prefs.edit()
+            .putString(KEY_TREE_URI, saveTreeUri)
+            .putString(KEY_TREE_LABEL, label)
+            .apply()
+        error = null
+    }
+
+    fun finishLocationSetup() {
+        prefs.edit().putBoolean(KEY_SETUP_DONE, true).apply()
+        showLocationSetup = false
+    }
+
+    /** Оставить служебную папку приложения (выбор SAF-папки сбрасывается). */
+    fun keepDefaultLocation() {
+        saveTreeUri = null
+        saveTreeLabel = null
+        prefs.edit().remove(KEY_TREE_URI).remove(KEY_TREE_LABEL).apply()
+    }
+
+    /** Сбросить выбранную папку из формы — снова копировать некуда, файлы в служебной. */
+    fun resetSaveLocation() {
+        keepDefaultLocation()
+        notify("Готовые файлы будут оставаться в служебной папке приложения")
+    }
 
     fun update(transform: (FormState) -> FormState) {
         form = transform(form)
@@ -330,6 +399,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             pullToRefresh = f.pullToRefresh,
             allowDevtools = f.allowDevtools,
             pinCode = pin,
+            orientation = f.orientation,
             camera = f.camera,
             microphone = f.microphone,
             geolocation = f.geolocation,
@@ -366,6 +436,27 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                     stage = ""
                     notice = null
                     error = null
+                    copiedTo = null
+
+                    val tree = saveTreeUri
+                    if (tree != null) {
+                        val copied = withContext(Dispatchers.IO) {
+                            runCatching {
+                                copyReportToTree(
+                                    context = getApplication(),
+                                    treeUri = Uri.parse(tree),
+                                    artifacts = outcome.report.artifacts,
+                                )
+                            }
+                        }
+                        if (copied.isSuccess) {
+                            copiedTo = copied.getOrDefault("Webify")
+                        } else {
+                            error = "Приложения собраны, но скопировать их в выбранную папку не удалось: " +
+                                (copied.exceptionOrNull()?.message ?: "нет доступа") +
+                                ". Файлы остались в служебной папке приложения."
+                        }
+                    }
                     screen = Screen.RESULT
                 }
 
@@ -377,4 +468,82 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
     }
+
+    private companion object {
+        const val PREFS_NAME = "webify_prefs"
+        const val KEY_SETUP_DONE = "location_setup_done"
+        const val KEY_TREE_URI = "location_tree_uri"
+        const val KEY_TREE_LABEL = "location_tree_label"
+    }
 }
+
+// -------------------------------------------------------------------------
+// Копирование готовых артефактов в выбранную пользователем SAF-папку
+// -------------------------------------------------------------------------
+
+private fun copyReportToTree(
+    context: Context,
+    treeUri: Uri,
+    artifacts: List<BuildArtifact>,
+): String {
+    val resolver = context.contentResolver
+    val root = DocumentFile.fromTreeUri(context, treeUri)
+        ?: throw IOException("Выбранная папка недоступна")
+    if (!root.exists()) throw IOException("Выбранная папка больше не существует")
+    if (!root.canWrite()) throw IOException("Нет прав на запись в выбранную папку")
+    val folder = root.findFile("Webify")?.takeIf { it.isDirectory }
+        ?: root.createDirectory("Webify")
+        ?: throw IOException("Не удалось создать папку Webify")
+    for (artifact in artifacts) {
+        val source = File(artifact.path)
+        if (!source.exists()) continue
+        if (source.isDirectory) {
+            copyDirectoryToDocument(resolver, folder, source)
+        } else {
+            copyFileToDocument(resolver, folder, source)
+        }
+    }
+    val rootName = root.name?.takeIf { it.isNotBlank() } ?: "папка"
+    return "$rootName/Webify"
+}
+
+private fun copyDirectoryToDocument(
+    resolver: ContentResolver,
+    parent: DocumentFile,
+    source: File,
+) {
+    val target = parent.findFile(source.name)?.takeIf { it.isDirectory }
+        ?: parent.createDirectory(source.name)
+        ?: throw IOException("Не удалось создать папку «${source.name}»")
+    source.listFiles()?.forEach { child ->
+        if (child.isDirectory) {
+            copyDirectoryToDocument(resolver, target, child)
+        } else {
+            copyFileToDocument(resolver, target, child)
+        }
+    }
+}
+
+private fun copyFileToDocument(
+    resolver: ContentResolver,
+    parent: DocumentFile,
+    source: File,
+) {
+    parent.findFile(source.name)?.takeIf { it.isFile }?.delete()
+    val target = parent.createFile(mimeTypeForCopy(source.name), source.name)
+        ?: throw IOException("Не удалось создать файл «${source.name}»")
+    val out = resolver.openOutputStream(target.uri, "wt")
+        ?: throw IOException("Не удалось открыть файл «${source.name}» для записи")
+    out.use { sink ->
+        source.inputStream().use { input -> input.copyTo(sink) }
+    }
+}
+
+private fun mimeTypeForCopy(name: String): String =
+    when (name.substringAfterLast('.', "").lowercase()) {
+        "apk" -> "application/vnd.android.package-archive"
+        "zip" -> "application/zip"
+        "exe" -> "application/vnd.microsoft.portable-executable"
+        "png" -> "image/png"
+        else -> "application/octet-stream"
+    }

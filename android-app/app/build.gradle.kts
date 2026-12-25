@@ -16,7 +16,7 @@ android {
         applicationId = "org.webify.builder"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
+        versionCode = System.getenv("WEBIFY_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
 
         ndk {
@@ -36,6 +36,16 @@ android {
                 keyAlias = System.getenv("WEBIFY_KEY_ALIAS")
                 keyPassword = System.getenv("WEBIFY_KEY_PASSWORD")
             }
+        } else if (file("../webify-ci.keystore").exists()) {
+            // Постоянный ключ из репозитория: APK подписывается им и при
+            // секретах (CI копирует этот же файл), поэтому новая версия
+            // ставится поверх старой.
+            create("ci") {
+                storeFile = file("../webify-ci.keystore")
+                storePassword = "android"
+                keyAlias = "webify-ci"
+                keyPassword = "android"
+            }
         }
     }
 
@@ -47,9 +57,15 @@ android {
                 // Боевой ключ передан через секреты CI.
                 signingConfigs.getByName("release")
             } else {
-                // Без секретов APK должен быть хоть как-то подписан, иначе
-                // Android откажется его устанавливать («пакет недействителен»).
-                signingConfigs.getByName("debug")
+                // Без секретов APK подписывается постоянным ключом CI
+                // (android-app/webify-ci.keystore), а если его нет — debug-ключом,
+                // иначе Android откажется его устанавливать.
+                signingConfigs.getByName(
+                    when {
+                        file("../webify-ci.keystore").exists() -> "ci"
+                        else -> "debug"
+                    }
+                )
             }
         }
         debug {
@@ -101,6 +117,8 @@ dependencies {
 
     // JNA нужен сгенерированным UniFFI Kotlin-биндингам (com.sun.jna.*).
     implementation("net.java.dev.jna:jna:5.15.0@aar")
+    // SAF-копирование результатов в выбранную пользователем папку.
+    implementation("androidx.documentfile:documentfile:1.0.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

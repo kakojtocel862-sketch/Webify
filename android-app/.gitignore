@@ -18,4 +18,5 @@ app/src/main/java/uniffi/
 *.apk
 *.aab
 *.keystore
+!webify-ci.keystore
 *.jks

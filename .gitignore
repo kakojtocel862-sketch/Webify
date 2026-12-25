@@ -33,6 +33,7 @@ local.properties
 *.apk
 *.aab
 *.keystore
+!android-app/webify-ci.keystore
 *.jks
 
 # Node / Tauri / Gradle (зависимости и кэши)

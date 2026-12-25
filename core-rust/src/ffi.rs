@@ -56,6 +56,7 @@ pub fn new_build_request(app_name: String) -> BuildRequest {
         pull_to_refresh: config.pull_to_refresh,
         allow_devtools: config.allow_devtools,
         pin_code: config.pin_code,
+        orientation: config.android.orientation,
         camera: config.permissions.camera,
         microphone: config.permissions.microphone,
         geolocation: config.permissions.geolocation,

@@ -345,7 +345,8 @@ jobs:
   #     Ожидает jniLibs → app/src/main/jniLibs и Kotlin-биндинги →
   #     app/src/main/java. Для подписи release-сборки используются secrets
   #     WEBIFY_KEYSTORE_BASE64, WEBIFY_KEYSTORE_PASSWORD, WEBIFY_KEY_ALIAS,
-  #     WEBIFY_KEY_PASSWORD (без них APK подписывается debug-ключом).
+  #     WEBIFY_KEY_PASSWORD (без них APK подписывается постоянным CI-ключом
+  #     android-app/webify-ci.keystore, чтобы обновления ставились поверх).
   # -------------------------------------------------------------------------
   android-app:
     name: Android app
@@ -389,22 +390,21 @@ jobs:
             printf '%s' "$WEBIFY_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/webify-release.keystore"
             echo "WEBIFY_KEYSTORE_PATH=$RUNNER_TEMP/webify-release.keystore" >> "$GITHUB_ENV"
           else
-            # Release-секретов нет — подписываем debug-ключом, чтобы APK
-            # устанавливался на устройство (иначе он остаётся unsigned).
-            keytool -genkeypair -v \
-              -keystore "$RUNNER_TEMP/webify-debug.keystore" \
-              -storepass android -keypass android \
-              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Webify Debug,O=Webify,C=US"
+            # Release-секретов нет — подписываем постоянным CI-ключом из
+            # репозитория (android-app/webify-ci.keystore), чтобы каждая новая
+            # версия APK ставилась поверх предыдущей как обновление.
+            cp android-app/webify-ci.keystore "$RUNNER_TEMP/webify-ci.keystore"
             {
-              echo "WEBIFY_KEYSTORE_PATH=$RUNNER_TEMP/webify-debug.keystore"
+              echo "WEBIFY_KEYSTORE_PATH=$RUNNER_TEMP/webify-ci.keystore"
               echo "WEBIFY_KEYSTORE_PASSWORD=android"
-              echo "WEBIFY_KEY_ALIAS=androiddebugkey"
+              echo "WEBIFY_KEY_ALIAS=webify-ci"
               echo "WEBIFY_KEY_PASSWORD=android"
             } >> "$GITHUB_ENV"
           fi
 
       - name: Собрать release APK
+        env:
+          WEBIFY_VERSION_CODE: ${{ github.run_number }}
         run: gradle -p android-app assembleRelease --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4

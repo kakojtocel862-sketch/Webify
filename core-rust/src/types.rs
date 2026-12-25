@@ -84,6 +84,9 @@ pub struct BuildRequest {
     pub pull_to_refresh: bool,
     pub allow_devtools: bool,
     pub pin_code: String,
+    /// Ориентация Android-приложения: `auto`, `portrait` или `landscape`.
+    #[serde(default)]
+    pub orientation: String,
     pub camera: bool,
     pub microphone: bool,
     pub geolocation: bool,

@@ -119,9 +119,163 @@ import kotlin.math.sin
 fun WebifyApp(vm: WebifyViewModel) {
     val colors = WTheme.colors
     Surface(modifier = Modifier.fillMaxSize(), color = colors.surface) {
-        when (vm.screen) {
-            Screen.FORM -> BuilderScreen(vm)
-            Screen.RESULT -> ResultScreen(vm)
+        if (vm.showLocationSetup) {
+            LocationSetupScreen(vm)
+        } else {
+            when (vm.screen) {
+                Screen.FORM -> BuilderScreen(vm)
+                Screen.RESULT -> ResultScreen(vm)
+            }
+        }
+    }
+}
+
+/**
+ * Первый запуск: выбор папки, куда копировать готовые APK/EXE/ELF/.app.
+ * Служебная Android/data/… доступна приложению, но из проводника туда
+ * трудно добраться, поэтому предлагаем SAF-папку (например, Download).
+ */
+@Composable
+private fun LocationSetupScreen(vm: WebifyViewModel) {
+    val colors = WTheme.colors
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) vm.onLocationTreePicked(uri)
+    }
+    val pickFolder: () -> Unit = {
+        runCatching { folderPicker.launch(null) }
+            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора папки") }
+    }
+    val chosenLabel = vm.saveTreeLabel
+
+    Box(modifier = Modifier.fillMaxSize().background(colors.surface)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().systemBarsPadding(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
+        ) {
+            item(key = "header") { BrandHeader(version = vm.coreVersion) }
+            item(key = "hero") {
+                Spacer(Modifier.height(24.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(36.dp))
+                        .background(colors.primaryContainer)
+                        .padding(24.dp),
+                ) {
+                    Text(
+                        "ПЕРВЫЙ ЗАПУСК",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Куда сохранять приложения?",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = colors.onPrimaryContainer,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Готовые APK, EXE, ELF и .app по умолчанию лежат в служебной папке " +
+                            "Android/data/org.webify.builder/files/Webify — из проводника туда трудно попасть. " +
+                            "Выберите обычную папку (например, Download), и Webify после каждой сборки будет " +
+                            "копировать туда готовые файлы.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onPrimaryContainer.copy(alpha = 0.9f),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Ключи подписи хранятся внутри приложения, поэтому новые версии собранных " +
+                            "приложений ставятся поверх старых.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+                    )
+                }
+            }
+            item(key = "pick") {
+                Spacer(Modifier.height(20.dp))
+                TonalCard {
+                    Text(
+                        "ПАПКА ДЛЯ ГОТОВЫХ ФАЙЛОВ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (chosenLabel != null) {
+                            "«$chosenLabel/Webify» — файлы будут копироваться сюда"
+                        } else {
+                            "Пока не выбрана — файлы останутся в служебной папке приложения"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.onSurface,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    WPrimaryButton(
+                        text = if (chosenLabel != null) "Выбрать другую папку" else "Выбрать папку",
+                        onClick = pickFolder,
+                        leading = {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                    )
+                }
+            }
+            vm.error?.let { message ->
+                item(key = "error") {
+                    Spacer(Modifier.height(12.dp))
+                    NoticeCard(
+                        text = message,
+                        container = colors.errorContainer,
+                        content = colors.onErrorContainer,
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Filled.Warning,
+                                contentDescription = null,
+                                tint = colors.onErrorContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                    )
+                }
+            }
+            item(key = "actions") {
+                Spacer(Modifier.height(16.dp))
+                if (chosenLabel != null) {
+                    WPrimaryButton(
+                        text = "Продолжить",
+                        onClick = vm::finishLocationSetup,
+                        leading = { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    WPillButton(
+                        text = "Оставить служебную папку",
+                        onClick = {
+                            vm.keepDefaultLocation()
+                            vm.finishLocationSetup()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    WPrimaryButton(
+                        text = "Продолжить со служебной папкой",
+                        onClick = vm::finishLocationSetup,
+                        leading = { SparkGlyph(modifier = Modifier.size(20.dp), color = LocalContentColor.current) },
+                    )
+                }
+            }
+            item(key = "note") {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "Папку можно поменять в любой момент на экране сборки.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+            }
         }
     }
 }
@@ -610,6 +764,31 @@ private fun BehaviorSection(vm: WebifyViewModel) {
     val form = vm.form
     Column {
         SectionLabel("Поведение")
+        Column(modifier = Modifier.padding(bottom = 14.dp)) {
+            Text(
+                "Ориентация экрана",
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+                modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
+            )
+            PillSegmented(
+                options = listOf(
+                    "auto" to "Авто",
+                    "portrait" to "Портрет",
+                    "landscape" to "Альбомная",
+                ),
+                selected = form.orientation,
+                onSelect = { value -> vm.update { state -> state.copy(orientation = value) } },
+                modifier = Modifier.fillMaxWidth(),
+                contentDescription = "Ориентация экрана",
+            )
+            Text(
+                "Авто — по датчику и системной настройке; портрет и альбомная — жёстко закреплены.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp),
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val count = 4
             ToggleRow(
@@ -742,6 +921,13 @@ private fun ToggleRow(
 private fun BuildSection(vm: WebifyViewModel) {
     val colors = WTheme.colors
     val templates = vm.templates
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) vm.onLocationTreePicked(uri)
+    }
+    val pickFolder: () -> Unit = {
+        runCatching { folderPicker.launch(null) }
+            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора папки") }
+    }
 
     Column {
         vm.error?.let { message ->
@@ -818,6 +1004,45 @@ private fun BuildSection(vm: WebifyViewModel) {
             }
         }
 
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(colors.surfaceContainerLow)
+                .padding(16.dp),
+        ) {
+            Text(
+                "КУДА СОХРАНЯТЬ",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = vm.saveLocationSummary(),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+            )
+            if (vm.saveTreeUri != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "После каждой сборки готовые файлы копируются в выбранную папку; ключи подписи остаются в приложении.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WPillButton(
+                    text = if (vm.saveTreeUri != null) "Изменить папку" else "Выбрать папку",
+                    onClick = pickFolder,
+                )
+                if (vm.saveTreeUri != null) {
+                    WPillButton(text = "Сбросить", onClick = vm::resetSaveLocation)
+                }
+            }
+        }
+
         WPrimaryButton(
             text = if (vm.building) "Собираем…" else "Собрать приложение",
             onClick = vm::build,
@@ -826,7 +1051,7 @@ private fun BuildSection(vm: WebifyViewModel) {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Готовые файлы сохранятся в ${vm.outputDir}",
+            text = "Служебная копия: ${vm.outputDir}",
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 6.dp),
@@ -919,6 +1144,7 @@ private fun ResultScreen(vm: WebifyViewModel) {
                         artifactCount = artifacts.size,
                         totalBytes = totalBytes,
                         outputDir = vm.outputDir,
+                        savedTo = vm.copiedTo,
                         onAgain = vm::backToForm,
                     )
                 }
@@ -1051,6 +1277,7 @@ private fun ResultHero(
     artifactCount: Int,
     totalBytes: ULong,
     outputDir: String,
+    savedTo: String?,
     onAgain: () -> Unit,
 ) {
     val colors = WTheme.colors
@@ -1097,13 +1324,13 @@ private fun ResultHero(
         )
         Spacer(Modifier.height(14.dp))
         Text(
-            "ПАПКА РЕЗУЛЬТАТА",
+            if (savedTo != null) "СОХРАНЕНО В ВЫБРАННУЮ ПАПКУ" else "ПАПКА РЕЗУЛЬТАТА",
             style = MaterialTheme.typography.labelSmall,
             color = colors.onPrimaryContainer.copy(alpha = 0.72f),
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = outputDir,
+            text = if (savedTo != null) savedTo else outputDir,
             style = MaterialTheme.typography.labelSmall,
             color = colors.onPrimaryContainer,
             modifier = Modifier
@@ -1112,6 +1339,14 @@ private fun ResultHero(
                 .background(colors.onPrimaryContainer.copy(alpha = 0.08f))
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         )
+        if (savedTo != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Служебная копия остаётся в $outputDir — оттуда работают «Поделиться» и обновления.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onPrimaryContainer.copy(alpha = 0.8f),
+            )
+        }
         Spacer(Modifier.height(18.dp))
         WPrimaryButton(
             text = "Собрать ещё раз",

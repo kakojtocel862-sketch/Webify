@@ -829,6 +829,18 @@
   }
   .building-percent { margin: 0; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
 
+  .location-card { width: min(460px, 100%); align-items: stretch; text-align: left; gap: 12px; }
+  .location-card .building-title { margin: 0; }
+  .location-path {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: var(--shape-md);
+    background: var(--surface-container-highest);
+    color: var(--on-surface-variant);
+    word-break: break-all;
+  }
+  .location-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
   /* ---------- Тост ---------- */
   .toast {
     position: fixed;
@@ -899,6 +911,19 @@
     </header>
 
     <div class="notice notice-error env-banner" id="env-banner" role="status" hidden></div>
+
+    <!-- Первый запуск: куда сохранять готовые приложения -->
+    <div class="overlay" id="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-title" hidden>
+      <div class="building-card location-card" tabindex="-1">
+        <h2 class="building-title" id="location-title">Куда сохранять приложения?</h2>
+        <p class="body-medium">Готовые APK, EXE, ELF и .app будут складываться в эту папку. Позже её можно поменять на экране сборки.</p>
+        <p class="data-small location-path" id="location-path">—</p>
+        <div class="location-actions">
+          <button class="btn-tonal" id="location-pick" type="button">Выбрать другую папку</button>
+          <button class="btn-primary" id="location-continue" type="button">Продолжить</button>
+        </div>
+      </div>
+    </div>
 
     <!-- ================= ЭКРАН 1: ФОРМА СБОРКИ ================= -->
     <main class="layout" id="view-builder">
@@ -1087,6 +1112,24 @@
         <!-- Поведение -->
         <section class="block" aria-labelledby="beh-title">
           <h2 class="section-label" id="beh-title">Поведение</h2>
+          <div class="field" style="margin-bottom: 14px;">
+            <span class="field-label" id="orientation-label">Ориентация экрана</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="orientation-label">
+              <div class="seg">
+                <input class="seg-input" type="radio" name="orientation" id="orient-auto" value="auto" checked />
+                <label class="seg-label" for="orient-auto">Авто</label>
+              </div>
+              <div class="seg">
+                <input class="seg-input" type="radio" name="orientation" id="orient-portrait" value="portrait" />
+                <label class="seg-label" for="orient-portrait">Портрет</label>
+              </div>
+              <div class="seg">
+                <input class="seg-input" type="radio" name="orientation" id="orient-landscape" value="landscape" />
+                <label class="seg-label" for="orient-landscape">Альбомная</label>
+              </div>
+            </div>
+            <p class="field-help">Авто — по датчику и системной настройке; портрет и альбомная закрепляются жёстко.</p>
+          </div>
           <div class="group">
             <label class="cell toggle-row">
               <span class="toggle-text"><span class="toggle-title">На весь экран</span><span class="toggle-help">Скрыть системные панели внутри приложения</span></span>
@@ -1338,6 +1381,7 @@
         building: false,
         info: null,
         outputDir: '',
+        locationModalOpen: false,
         htmlPath: '',
         zipPath: '',
         folderPath: '',
@@ -1346,6 +1390,16 @@
         lastFocus: null,
         toastTimer: 0
       };
+
+      var OUTPUT_KEY = 'webify.outputDir';
+      var LOCATION_KEY = 'webify.locationOnboarded';
+
+      function storageGet(key) {
+        try { return window.localStorage.getItem(key) || ''; } catch (e) { return ''; }
+      }
+      function storageSet(key, value) {
+        try { window.localStorage.setItem(key, value); } catch (e) { /* приватный режим */ }
+      }
 
       function $(id) { return document.getElementById(id); }
 
@@ -1612,6 +1666,11 @@
         return result;
       }
 
+      function selectedOrientation() {
+        var el = document.querySelector('input[name="orientation"]:checked');
+        return el ? el.value : 'auto';
+      }
+
       function boolValue(key) {
         var input = document.querySelector('.switch-input[data-bool="' + key + '"]');
         return !!(input && input.checked);
@@ -1834,6 +1893,7 @@
         var dir = state.outputDir;
         setText('output-dir', dir || 'Папка не выбрана');
         setText('result-output', dir || '—');
+        setText('location-path', dir || 'Папка не выбрана');
         var canOpen = !!dir && hasTauri;
         $('open-output').disabled = !canOpen;
         $('result-open').disabled = !canOpen;
@@ -1841,6 +1901,25 @@
           'build-dest',
           dir ? 'Результаты сохранятся в ' + dir : 'Выберите папку для сохранения результата'
         );
+      }
+
+      function showLocationModal() {
+        var modal = $('location-modal');
+        if (!modal) return;
+        state.locationModalOpen = true;
+        setText('location-path', state.outputDir || 'Папка не выбрана');
+        modal.hidden = false;
+        var focusBtn = $('location-continue');
+        if (focusBtn) focusBtn.focus();
+      }
+
+      function hideLocationModal() {
+        var modal = $('location-modal');
+        if (!modal) return;
+        modal.hidden = true;
+        state.locationModalOpen = false;
+        storageSet(LOCATION_KEY, '1');
+        if (state.outputDir) storageSet(OUTPUT_KEY, state.outputDir);
       }
 
       async function openOutputDir() {
@@ -1861,6 +1940,7 @@
           var picked = await invoke('pick_directory', { title: 'Куда сохранить собранные приложения' });
           if (picked) {
             state.outputDir = picked;
+            storageSet(OUTPUT_KEY, picked);
             renderOutput();
           }
         } catch (err) {
@@ -2166,6 +2246,7 @@
           pull_to_refresh: boolValue('pull_to_refresh'),
           allow_devtools: boolValue('allow_devtools'),
           pin_code: pin,
+          orientation: selectedOrientation(),
           camera: boolValue('camera'),
           microphone: boolValue('microphone'),
           geolocation: boolValue('geolocation'),
@@ -2260,6 +2341,19 @@
         $('open-output').addEventListener('click', openOutputDir);
         $('build-btn').addEventListener('click', startBuild);
 
+        $('location-pick').addEventListener('click', async function () {
+          await changeOutputDir();
+          var modal = $('location-modal');
+          if (modal && !modal.hidden) $('location-pick').focus();
+        });
+        $('location-continue').addEventListener('click', hideLocationModal);
+        $('location-modal').addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            hideLocationModal();
+          }
+        });
+
         $('result-back').addEventListener('click', backToForm);
         $('again-btn').addEventListener('click', backToForm);
         $('result-open').addEventListener('click', openOutputDir);
@@ -2288,6 +2382,8 @@
       function init() {
         bindEvents();
         renderHero();
+        var savedOutput = storageGet(OUTPUT_KEY);
+        if (savedOutput) state.outputDir = savedOutput;
         FILE_ROWS.forEach(renderFileRow);
         renderOutput();
         syncSourcePane();
@@ -2308,6 +2404,9 @@
           if (!state.outputDir && info.default_output_dir) {
             state.outputDir = String(info.default_output_dir);
             renderOutput();
+          }
+          if (storageGet(LOCATION_KEY) !== '1') {
+            showLocationModal();
           }
           renderTemplates(info.templates || null);
           warnMissingTemplates(info.templates || null);

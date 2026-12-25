@@ -196,6 +196,7 @@ fn config_from_request(request: &BuildRequest) -> AppConfig {
     config.pull_to_refresh = request.pull_to_refresh;
     config.allow_devtools = request.allow_devtools;
     config.pin_code = request.pin_code.clone();
+    config.android.orientation = request.orientation.clone();
 
     config.permissions.camera = request.camera;
     config.permissions.microphone = request.microphone;
@@ -252,6 +253,7 @@ mod tests {
             pull_to_refresh: true,
             allow_devtools: false,
             pin_code: "1234".into(),
+            orientation: "auto".into(),
             camera: false,
             microphone: false,
             geolocation: false,
@@ -290,8 +292,15 @@ mod tests {
         assert_eq!(config.theme_color, "#006A60");
         assert_eq!(config.status_bar_color, "#006A60");
         assert_eq!(config.pin_code, "1234");
+        assert_eq!(config.android.orientation, "auto");
         assert_eq!(config.desktop.width, 1024);
         assert_eq!(config.desktop.height, 720);
+
+        let mut rotated = sample_request();
+        rotated.orientation = "Landscape".into();
+        let mut config = config_from_request(&rotated);
+        config.normalize();
+        assert_eq!(config.android.orientation, "landscape");
     }
 
     #[test]
