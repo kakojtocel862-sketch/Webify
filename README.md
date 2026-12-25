@@ -87,7 +87,7 @@
 ├── desktop-app/                # сборщик для Windows/Linux/macOS (Tauri v2)
 │   ├── ui/index.html           # самодостаточный M3E-интерфейс (HTML+CSS+JS)
 │   └── src-tauri/              # main.rs (команды), tauri.conf.json, capabilities, иконки
-├── site/                       # сайт-лендинг Webify (index.html, styles.css, script.js)
+├── site/index.html             # лендинг Webify одним файлом (CSS, JS и иконка внутри)
 ├── scripts/gen_icons.py        # PNG / ICO / ICNS / Android mipmap из SVG
 ├── assets/                     # webify-icon.svg, symbol, monochrome, PNG
 └── .github/workflows/build.yml # сборка шаблонов, .so, биндингов и релизов
@@ -386,9 +386,10 @@ cargo run --release -p webify-core --features cli --bin uniffi-bindgen -- \
 
 ## Сайт Webify (`site/`)
 
-Лендинг проекта — `site/index.html` + `site/styles.css` + `site/script.js`
-(+ `favicon.svg`): статика без сборщика и внешних CDN, поэтому открывается
-двойным кликом по файлу или любым статическим сервером:
+Лендинг проекта — один самодостаточный файл `site/index.html`: CSS, JavaScript и
+иконка (data-URI) встроены внутрь, внешних файлов и CDN нет. Поэтому его можно
+открыть двойным кликом, положить на любой хостинг или раздать через GitHub Pages
+как есть.
 
 ```bash
 python3 -m http.server 8080 -d site   # http://localhost:8080
