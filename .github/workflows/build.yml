@@ -154,7 +154,7 @@ jobs:
             os: ubuntu-22.04
             artifact: runner-linux
           - name: macos
-            os: macos-latest
+            os: macos-15-intel
             artifact: runner-macos
     runs-on: ${{ matrix.os }}
     steps:
@@ -291,6 +291,10 @@ jobs:
           test -s core-rust/templates/runner-macos
 
       - name: Собрать libwebify_core.so (arm64-v8a, armeabi-v7a, x86_64)
+        # strip=debuginfo (вместо strip=true из профиля): UniFFI ищет
+        # метаданные в таблице символов .symtab, которую полный strip удаляет.
+        env:
+          CARGO_PROFILE_RELEASE_STRIP: debuginfo
         run: |
           set -euo pipefail
           cargo ndk --platform 24 \
@@ -310,6 +314,16 @@ jobs:
             --language kotlin --out-dir dist/uniffi-kotlin
           find dist/uniffi-kotlin -type f -name '*.kt' -print
           test -n "$(find dist/uniffi-kotlin -type f -name '*.kt' -print -quit)"
+
+      - name: Убрать таблицу символов из .so после генерации биндингов
+        run: |
+          set -euo pipefail
+          strip_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          test -x "$strip_bin"
+          for so in dist/jniLibs/*/libwebify_core.so; do
+            "$strip_bin" --strip-unneeded "$so"
+          done
+          ls -lh dist/jniLibs/*/libwebify_core.so
 
       - uses: actions/upload-artifact@v4
         with:
@@ -410,7 +424,7 @@ jobs:
             os: windows-latest
             bundles: nsis
           - name: macos
-            os: macos-latest
+            os: macos-15-intel
             bundles: app,dmg
             target: universal-apple-darwin
     runs-on: ${{ matrix.os }}
