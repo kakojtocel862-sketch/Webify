@@ -340,6 +340,10 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                 Spacer(Modifier.height(28.dp))
                 AccessSection(vm)
             }
+            item(key = "updates") {
+                Spacer(Modifier.height(28.dp))
+                UpdatesSection(vm)
+            }
             item(key = "build") {
                 Spacer(Modifier.height(28.dp))
                 BuildSection(vm)
@@ -876,6 +880,25 @@ private fun AccessSection(vm: WebifyViewModel) {
                     imeAction = ImeAction.Done,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdatesSection(vm: WebifyViewModel) {
+    val form = vm.form
+    Column {
+        SectionLabel("Обновления")
+        TonalCard {
+            WTextField(
+                value = form.updateUrl,
+                onValueChange = { value -> vm.update { it.copy(updateUrl = value) } },
+                label = "Манифест обновлений",
+                placeholder = "https://example.com/webify-update.json",
+                supporting = "Ссылка на webify-update.json: приложение проверит его при запуске и предложит установить версию с большим кодом. Пусто — проверка выключена.",
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Done,
+            )
         }
     }
 }

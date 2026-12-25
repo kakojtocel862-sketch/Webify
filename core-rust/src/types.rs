@@ -87,6 +87,10 @@ pub struct BuildRequest {
     /// Ориентация Android-приложения: `auto`, `portrait` или `landscape`.
     #[serde(default)]
     pub orientation: String,
+    /// Ссылка на JSON-манифест обновлений собранного приложения.
+    /// Пустая строка — проверка обновлений выключена.
+    #[serde(default)]
+    pub update_url: String,
     pub camera: bool,
     pub microphone: bool,
     pub geolocation: bool,

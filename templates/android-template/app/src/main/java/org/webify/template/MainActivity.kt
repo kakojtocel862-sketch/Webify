@@ -75,6 +75,7 @@ class MainActivity : Activity() {
     private lateinit var progressBar: ProgressBar
     private lateinit var pinLockView: PinLockView
     private lateinit var assetLoader: WebViewAssetLoader
+    private lateinit var updater: Updater
 
     private var locked = false
     private var loadedOnce = false
@@ -149,6 +150,10 @@ class MainActivity : Activity() {
 
         setContentView(root)
         handleStartupPermissions()
+
+        // Проверка обновлений выключена, если update.url пуст.
+        updater = Updater(this, cfg)
+        updater.checkOnStart()
 
         if (cfg.pinCode.isNotEmpty()) {
             locked = true
@@ -612,6 +617,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (!locked) resumeWebIfNeeded()
+        if (::updater.isInitialized) updater.onResume()
     }
 
     override fun onPause() {
@@ -635,6 +641,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (::updater.isInitialized) updater.close()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.loadUrl("about:blank")

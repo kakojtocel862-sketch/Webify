@@ -20,6 +20,8 @@ use std::rc::Rc;
 
 use serde::Deserialize;
 
+mod updater;
+
 const OVERLAY_MAGIC: &[u8; 18] = b"WEBIFY_ZIP_OVERLAY";
 const ICON_MAGIC: &[u8; 4] = b"WICN";
 const FALLBACK_HTML: &str = include_str!("fallback.html");
@@ -84,6 +86,19 @@ impl Default for DesktopOptions {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default)]
+struct UpdateOptions {
+    /// Ссылка на JSON-манифест обновлений; пусто — проверка выключена.
+    url: String,
+}
+
+impl Default for UpdateOptions {
+    fn default() -> Self {
+        Self { url: String::new() }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
 struct Config {
     schema_version: u32,
     app_name: String,
@@ -102,6 +117,7 @@ struct Config {
     open_external_links_in_browser: bool,
     permissions: Permissions,
     desktop: DesktopOptions,
+    update: UpdateOptions,
 }
 
 impl Default for Config {
@@ -124,6 +140,7 @@ impl Default for Config {
             open_external_links_in_browser: true,
             permissions: Permissions::default(),
             desktop: DesktopOptions::default(),
+            update: UpdateOptions::default(),
         }
     }
 }
@@ -153,6 +170,19 @@ impl Config {
         }
         self.desktop.min_width = self.desktop.min_width.min(self.desktop.width).max(200);
         self.desktop.min_height = self.desktop.min_height.min(self.desktop.height).max(160);
+
+        // Проверка обновлений работает только по http(s)-ссылке; пустое
+        // или некорректное значение её выключает.
+        let raw_update = self.update.url.trim();
+        self.update.url = match url::Url::parse(raw_update) {
+            Ok(parsed)
+                if matches!(parsed.scheme(), "http" | "https")
+                    && parsed.host_str().is_some() =>
+            {
+                parsed.to_string()
+            }
+            _ => String::new(),
+        };
     }
 
     fn is_url_mode(&self) -> bool {
@@ -608,6 +638,208 @@ fn ensure_webview2() -> Result<(), String> {
 }
 
 // ---------------------------------------------------------------------------
+// Обновления
+// ---------------------------------------------------------------------------
+
+const UPDATE_INSTALL_PATH: &str = "/__webify_update__/install";
+const UPDATE_DISMISS_PATH: &str = "/__webify_update__/dismiss";
+
+/// События, которые фоновые потоки обновления шлют в цикл событий окна.
+enum UserEvent {
+    /// Проверка нашла новую версию — показать оверлей.
+    ShowUpdate(updater::UpdateInfo),
+    /// Пользователь нажал «Обновить» / «Повторить».
+    Install,
+    /// Пользователь закрыл предложение обновления.
+    Dismiss,
+    /// Статус установки для оверлея (`kind`: `"progress"` или `"error"`).
+    Status { kind: &'static str, message: String },
+    /// Попытка установки не удалась — можно повторить.
+    Failed,
+    /// Установка завершена: перезапустить приложение или выйти.
+    Applied(updater::ApplyAction),
+}
+
+/// Пустой ответ с CORS-заголовком (используется, если оверлей сообщает о
+/// согласии через `app://`, а не через `window.ipc`).
+fn update_protocol_response() -> wry::http::Response<Cow<'static, [u8]>> {
+    wry::http::Response::builder()
+        .status(204)
+        .header("Access-Control-Allow-Origin", "*")
+        .body(Cow::Borrowed(b"" as &'static [u8]))
+        .unwrap_or_else(|_| empty_response(204))
+}
+
+/// JavaScript, который рисует в странице оверлей с предложением обновления
+/// (в shadow DOM, чтобы не зависеть от стилей сайта) и связывается с
+/// раннером через `window.ipc` (запасной путь — `app://`).
+fn overlay_script(info: &updater::UpdateInfo, app_name: &str) -> String {
+    let data = serde_json::json!({
+        "appName": app_name,
+        "versionName": info.version_name,
+        "versionCode": info.version_code,
+        "notes": info.notes,
+    })
+    .to_string();
+
+    let head = r#"(function () {
+  var DATA = "#;
+    let tail = r#";
+  function start() {
+    try {
+      if (window.__webifyUpdateOverlay) return;
+      var host = document.createElement('div');
+      host.id = '__webify_update_host__';
+      host.style.cssText = 'all: initial; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483647;';
+      var root = host;
+      try {
+        if (host.attachShadow) root = host.attachShadow({ mode: 'open' });
+      } catch (e) { root = host; }
+      root.innerHTML = [
+        '<style>',
+        '* { box-sizing: border-box; }',
+        '.wf-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(6, 20, 17, 0.5); font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }',
+        '.wf-card { width: 430px; max-width: 100%; max-height: 100%; overflow: auto; padding: 26px 24px 20px; border-radius: 28px; background: #F4FBF7; color: #0B1C18; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.32); }',
+        '.wf-kicker { display: inline-block; padding: 4px 10px; margin-bottom: 12px; border-radius: 999px; background: #CDEDE3; color: #00382F; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }',
+        '.wf-title { margin: 0 0 6px; font-size: 24px; line-height: 1.2; font-weight: 650; }',
+        '.wf-sub { margin: 0; font-size: 14px; line-height: 1.4; color: rgba(11, 28, 24, 0.72); overflow-wrap: anywhere; }',
+        '.wf-notes { margin: 16px 0 0; padding: 12px 14px; border-radius: 16px; background: #FFFFFF; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }',
+        '.wf-notes[hidden] { display: none; }',
+        '.wf-status { margin: 14px 0 0; font-size: 13px; line-height: 1.4; color: #006A60; overflow-wrap: anywhere; }',
+        '.wf-status.wf-error { color: #B3261E; }',
+        '.wf-status[hidden] { display: none; }',
+        '.wf-busy { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 13px; color: rgba(11, 28, 24, 0.72); }',
+        '.wf-busy[hidden] { display: none; }',
+        '.wf-spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(0, 106, 96, 0.25); border-top-color: #006A60; animation: wf-spin 0.9s linear infinite; }',
+        '@keyframes wf-spin { to { transform: rotate(360deg); } }',
+        '.wf-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; flex-wrap: wrap; }',
+        '.wf-actions[hidden] { display: none; }',
+        '.wf-btn { appearance: none; border: 0; cursor: pointer; padding: 11px 20px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; }',
+        '.wf-ghost { background: transparent; color: #006A60; }',
+        '.wf-ghost:hover { background: rgba(0, 106, 96, 0.08); }',
+        '.wf-primary { background: #006A60; color: #FFFFFF; }',
+        '.wf-primary:hover { background: #00584F; }',
+        '.wf-btn:disabled { opacity: 0.5; cursor: default; }',
+        '</style>',
+        '<div class="wf-backdrop" role="dialog" aria-modal="true" aria-labelledby="wf-title">',
+        '<div class="wf-card">',
+        '<div class="wf-kicker">Webify</div>',
+        '<h2 class="wf-title" id="wf-title">Доступно обновление</h2>',
+        '<p class="wf-sub" id="wf-sub"></p>',
+        '<div class="wf-notes" id="wf-notes" hidden></div>',
+        '<p class="wf-status" id="wf-status" hidden></p>',
+        '<div class="wf-busy" id="wf-busy" hidden><span class="wf-spinner" aria-hidden="true"></span><span>Обновляем приложение…</span></div>',
+        '<div class="wf-actions" id="wf-actions">',
+        '<button type="button" class="wf-btn wf-ghost" id="wf-later">Позже</button>',
+        '<button type="button" class="wf-btn wf-primary" id="wf-update">Обновить</button>',
+        '</div>',
+        '</div>',
+        '</div>'
+      ].join('');
+
+      var sub = root.querySelector('#wf-sub');
+      var notesEl = root.querySelector('#wf-notes');
+      var statusEl = root.querySelector('#wf-status');
+      var actionsEl = root.querySelector('#wf-actions');
+      var busyEl = root.querySelector('#wf-busy');
+      var laterBtn = root.querySelector('#wf-later');
+      var updateBtn = root.querySelector('#wf-update');
+
+      var versionName = String(DATA.versionName || '').trim();
+      var subText = versionName
+        ? 'Версия ' + versionName + ' (сборка ' + DATA.versionCode + ')'
+        : 'Сборка ' + DATA.versionCode;
+      if (DATA.appName) subText = DATA.appName + ' · ' + subText;
+      if (sub) sub.textContent = subText;
+
+      var notes = String(DATA.notes || '').trim();
+      if (notes && notesEl) {
+        notesEl.textContent = notes;
+        notesEl.hidden = false;
+      }
+
+      function send(message) {
+        try {
+          if (window.ipc && typeof window.ipc.postMessage === 'function') {
+            window.ipc.postMessage(message);
+            return;
+          }
+        } catch (e) {}
+        try {
+          var img = new Image();
+          var action = message === 'webify-update:install' ? 'install' : 'dismiss';
+          img.src = 'app://localhost/__webify_update__/' + action + '?t=' + Date.now();
+        } catch (e) {}
+      }
+
+      if (updateBtn) {
+        updateBtn.addEventListener('click', function () {
+          send('webify-update:install');
+          updateBtn.disabled = true;
+          if (laterBtn) laterBtn.disabled = true;
+          if (actionsEl) actionsEl.hidden = true;
+          if (busyEl) busyEl.hidden = false;
+          if (statusEl) {
+            statusEl.hidden = false;
+            statusEl.className = 'wf-status';
+            statusEl.textContent = 'Скачиваем обновление…';
+          }
+        });
+      }
+      if (laterBtn) {
+        laterBtn.addEventListener('click', function () {
+          send('webify-update:dismiss');
+          window.__webifyUpdateOverlay = false;
+          if (host.parentNode) host.parentNode.removeChild(host);
+        });
+      }
+
+      window.__webifyUpdateStatus = function (kind, message) {
+        if (!statusEl) return;
+        statusEl.hidden = false;
+        statusEl.className = 'wf-status' + (kind === 'error' ? ' wf-error' : '');
+        statusEl.textContent = message || '';
+        if (kind === 'error') {
+          if (busyEl) busyEl.hidden = true;
+          if (actionsEl) actionsEl.hidden = false;
+          if (laterBtn) {
+            laterBtn.disabled = false;
+            laterBtn.textContent = 'Закрыть';
+          }
+          if (updateBtn) {
+            updateBtn.disabled = false;
+            updateBtn.textContent = 'Повторить';
+          }
+        }
+      };
+
+      (document.body || document.documentElement).appendChild(host);
+      window.__webifyUpdateOverlay = true;
+    } catch (err) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else {
+    start();
+  }
+})();"#;
+
+    let mut script = String::with_capacity(head.len() + data.len() + tail.len() + 4);
+    script.push_str(head);
+    script.push_str(&data);
+    script.push_str(tail);
+    script
+}
+
+fn update_status_script(kind: &str, message: &str) -> String {
+    let kind_json = serde_json::to_string(kind).unwrap_or_else(|_| "\"progress\"".to_string());
+    let message_json = serde_json::to_string(message).unwrap_or_else(|_| "\"\"".to_string());
+    format!(
+        "if (typeof window.__webifyUpdateStatus === 'function') {{ window.__webifyUpdateStatus({kind_json}, {message_json}); }}"
+    )
+}
+
+// ---------------------------------------------------------------------------
 // Точка входа
 // ---------------------------------------------------------------------------
 
@@ -638,7 +870,12 @@ fn main() {
 
     // Время жизни окна без сохранения его в структуре: tao 0.38 не требует
     // хранить Window, но он должен жить до конца event_loop.
-    let event_loop = tao::event_loop::EventLoop::new();
+    // Цикл типизирован: фоновые потоки обновления шлют сюда UserEvent
+    // через EventLoopProxy.
+    let mut event_loop_builder =
+        tao::event_loop::EventLoopBuilder::<UserEvent>::with_user_event();
+    let event_loop = event_loop_builder.build();
+    let proxy = event_loop.create_proxy();
 
     let mut window_builder = tao::window::WindowBuilder::new()
         .with_title(&config.app_name)
@@ -698,10 +935,33 @@ fn main() {
     let nav_for_handler = nav_policy.clone();
     let nav_for_new_window = nav_policy.clone();
     let slot_for_new_window = Rc::clone(&webview_slot);
+    let proxy_for_protocol = proxy.clone();
+    let proxy_for_ipc = proxy.clone();
 
     let builder = wry::WebViewBuilder::new()
         .with_custom_protocol("app".to_string(), move |_webview_id, request| {
-            serve_request(&site, request.uri().path())
+            match request.uri().path() {
+                UPDATE_INSTALL_PATH => {
+                    let _ = proxy_for_protocol.send_event(UserEvent::Install);
+                    update_protocol_response()
+                }
+                UPDATE_DISMISS_PATH => {
+                    let _ = proxy_for_protocol.send_event(UserEvent::Dismiss);
+                    update_protocol_response()
+                }
+                path => serve_request(&site, path),
+            }
+        })
+        .with_ipc_handler(move |request: wry::http::Request<String>| {
+            match request.body().as_str() {
+                "webify-update:install" => {
+                    let _ = proxy_for_ipc.send_event(UserEvent::Install);
+                }
+                "webify-update:dismiss" => {
+                    let _ = proxy_for_ipc.send_event(UserEvent::Dismiss);
+                }
+                _ => {}
+            }
         })
         .with_navigation_handler(move |url: String| match nav_for_handler.decide(&url) {
             NavAction::InApp => true,
@@ -765,12 +1025,123 @@ fn main() {
     };
     *webview_slot.borrow_mut() = Some(webview);
 
+    // Если в app_config.json задан update.url, проверяем манифест в фоне.
+    let update_url = config.update.url.clone();
+    if !update_url.is_empty() {
+        let proxy_for_check = proxy.clone();
+        let current_version_code = config.version_code;
+        let _ = std::thread::spawn(move || {
+            match updater::check_for_update(&update_url, current_version_code) {
+                Ok(Some(info)) => {
+                    // Даём странице загрузиться, чтобы оверлей точно
+                    // попал в её документ.
+                    std::thread::sleep(std::time::Duration::from_millis(800));
+                    let _ = proxy_for_check.send_event(UserEvent::ShowUpdate(info));
+                }
+                Ok(None) => {}
+                Err(err) => eprintln!("Webify: не удалось проверить обновления: {err}"),
+            }
+        });
+    }
+
+    let app_name = config.app_name.clone();
+    let mut pending_update: Option<updater::UpdateInfo> = None;
+    let mut installing = false;
+    let proxy_for_loop = proxy.clone();
+
     event_loop.run(move |event, _target, control_flow| {
         *control_flow = tao::event_loop::ControlFlow::Wait;
-        if let tao::event::Event::WindowEvent { event, .. } = event {
-            if let tao::event::WindowEvent::CloseRequested = event {
+        match event {
+            tao::event::Event::WindowEvent {
+                event: tao::event::WindowEvent::CloseRequested,
+                ..
+            } => {
                 *control_flow = tao::event_loop::ControlFlow::Exit;
             }
+            tao::event::Event::UserEvent(user_event) => match user_event {
+                UserEvent::ShowUpdate(info) => {
+                    if installing || pending_update.is_some() {
+                        return;
+                    }
+                    let js = overlay_script(&info, &app_name);
+                    if let Some(webview) = webview_slot.borrow().as_ref() {
+                        let _ = webview.evaluate_script(&js);
+                    }
+                    pending_update = Some(info);
+                }
+                UserEvent::Install => {
+                    if installing {
+                        return;
+                    }
+                    let Some(info) = pending_update.clone() else {
+                        return;
+                    };
+                    installing = true;
+                    let proxy_for_install = proxy_for_loop.clone();
+                    let _ = std::thread::spawn(move || {
+                        let status_proxy = proxy_for_install.clone();
+                        let result =
+                            updater::download_and_apply(&info, &mut |kind, message| {
+                                let _ = status_proxy.send_event(UserEvent::Status {
+                                    kind,
+                                    message,
+                                });
+                            });
+                        match result {
+                            Ok(action) => {
+                                let _ =
+                                    proxy_for_install.send_event(UserEvent::Applied(action));
+                            }
+                            Err(message) => {
+                                let _ = proxy_for_install.send_event(UserEvent::Status {
+                                    kind: "error",
+                                    message,
+                                });
+                                let _ = proxy_for_install.send_event(UserEvent::Failed);
+                            }
+                        }
+                    });
+                }
+                UserEvent::Dismiss => {
+                    if !installing {
+                        pending_update = None;
+                    }
+                }
+                UserEvent::Status { kind, message } => {
+                    if let Some(webview) = webview_slot.borrow().as_ref() {
+                        let js = update_status_script(kind, &message);
+                        let _ = webview.evaluate_script(&js);
+                    }
+                }
+                UserEvent::Failed => {
+                    installing = false;
+                }
+                UserEvent::Applied(action) => match action {
+                    updater::ApplyAction::Restart(path) => {
+                        match std::process::Command::new(&path).spawn() {
+                            Ok(_) => {
+                                *control_flow = tao::event_loop::ControlFlow::Exit;
+                            }
+                            Err(err) => {
+                                installing = false;
+                                if let Some(webview) = webview_slot.borrow().as_ref() {
+                                    let js = update_status_script(
+                                        "error",
+                                        &format!(
+                                            "Обновление установлено, но не удалось перезапустить приложение: {err}"
+                                        ),
+                                    );
+                                    let _ = webview.evaluate_script(&js);
+                                }
+                            }
+                        }
+                    }
+                    updater::ApplyAction::Exit => {
+                        *control_flow = tao::event_loop::ControlFlow::Exit;
+                    }
+                },
+            },
+            _ => {}
         }
     });
 }

@@ -22,6 +22,11 @@ data class AndroidOptions(
     val orientation: String = "auto",
 )
 
+data class UpdateOptions(
+    /** Ссылка на JSON-манифест обновлений; пусто — проверка выключена. */
+    val url: String = "",
+)
+
 data class AppConfig(
     val schemaVersion: Int = 1,
     val appName: String = "Webify App",
@@ -44,6 +49,7 @@ data class AppConfig(
     val pinCode: String = "",
     val permissions: PermissionsConfig = PermissionsConfig(),
     val android: AndroidOptions = AndroidOptions(),
+    val update: UpdateOptions = UpdateOptions(),
 ) {
     val isUrlMode: Boolean get() = launchMode == "url" && startUrl.isNotBlank()
 
@@ -70,6 +76,7 @@ data class AppConfig(
                 val j = JSONObject(raw)
                 val p = j.optJSONObject("permissions") ?: JSONObject()
                 val a = j.optJSONObject("android") ?: JSONObject()
+                val u = j.optJSONObject("update") ?: JSONObject()
                 AppConfig(
                     schemaVersion = j.optInt("schema_version", 1),
                     appName = j.optString("app_name", "Webify App"),
@@ -104,6 +111,9 @@ data class AppConfig(
                     ),
                     android = AndroidOptions(
                         orientation = a.optString("orientation", "auto"),
+                    ),
+                    update = UpdateOptions(
+                        url = u.optString("url", "").trim(),
                     ),
                 )
             } catch (_: Exception) {

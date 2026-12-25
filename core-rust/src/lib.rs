@@ -28,6 +28,7 @@ pub mod signing;
 pub mod source;
 pub mod templates;
 pub mod types;
+pub mod update;
 
 pub use builder::build_with_progress;
 pub use config::AppConfig;

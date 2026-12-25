@@ -78,6 +78,8 @@ data class FormState(
     val pinCode: String = "",
     /** Ориентация Android-приложения: auto | portrait | landscape. */
     val orientation: String = "auto",
+    /** Ссылка на JSON-манифест обновлений; пусто — проверка выключена. */
+    val updateUrl: String = "",
 )
 
 class WebifyViewModel(application: Application) : AndroidViewModel(application) {
@@ -339,6 +341,14 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             error = "PIN-код — от 4 до 10 цифр или оставьте поле пустым"
             return
         }
+        val updateUrl = f.updateUrl.trim()
+        if (updateUrl.isNotEmpty() && updateUrl.contains(':') &&
+            !updateUrl.startsWith("http://", ignoreCase = true) &&
+            !updateUrl.startsWith("https://", ignoreCase = true)
+        ) {
+            error = "Ссылка на манифест обновлений должна начинаться с http:// или https://"
+            return
+        }
 
         val kind: SourceKind
         val source: String
@@ -400,6 +410,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             allowDevtools = f.allowDevtools,
             pinCode = pin,
             orientation = f.orientation,
+            updateUrl = updateUrl,
             camera = f.camera,
             microphone = f.microphone,
             geolocation = f.geolocation,

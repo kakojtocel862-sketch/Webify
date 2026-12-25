@@ -54,6 +54,21 @@ impl Default for AndroidConfig {
     }
 }
 
+/// Настройки обновлений собранного приложения.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateConfig {
+    /// Ссылка на JSON-манифест обновлений (`webify-update.json`).
+    /// Пустая строка — проверка обновлений выключена.
+    pub url: String,
+}
+
+impl Default for UpdateConfig {
+    fn default() -> Self {
+        Self { url: String::new() }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DesktopConfig {
@@ -107,6 +122,7 @@ pub struct AppConfig {
     pub permissions: PermissionsConfig,
     pub android: AndroidConfig,
     pub desktop: DesktopConfig,
+    pub update: UpdateConfig,
 }
 
 impl Default for AppConfig {
@@ -134,6 +150,7 @@ impl Default for AppConfig {
             permissions: PermissionsConfig::default(),
             android: AndroidConfig::default(),
             desktop: DesktopConfig::default(),
+            update: UpdateConfig::default(),
         }
     }
 }
@@ -213,6 +230,15 @@ impl AppConfig {
         desktop.min_width = desktop.min_width.clamp(200, desktop.width);
         desktop.min_height = desktop.min_height.clamp(160, desktop.height);
         self.desktop = desktop;
+
+        // Пустая или некорректная ссылка на манифест обновлений
+        // означает, что проверка обновлений выключена.
+        let update_raw = self.update.url.trim();
+        self.update.url = if update_raw.is_empty() {
+            String::new()
+        } else {
+            normalize_url(update_raw).unwrap_or_default()
+        };
     }
 
     pub fn to_json_pretty(&self) -> String {
@@ -573,5 +599,21 @@ mod tests {
         assert_eq!(normalize_url("http://a.b/x").as_deref(), Some("http://a.b/x"));
         assert!(normalize_url("javascript:alert(1)").is_none());
         assert!(normalize_url("").is_none());
+    }
+
+    #[test]
+    fn update_url_is_normalized() {
+        let mut config = AppConfig::default();
+        assert_eq!(config.update.url, "");
+        config.update.url = "example.com/webify-update.json".into();
+        config.normalize();
+        assert_eq!(
+            config.update.url,
+            "https://example.com/webify-update.json"
+        );
+
+        config.update.url = "javascript:alert(1)".into();
+        config.normalize();
+        assert_eq!(config.update.url, "");
     }
 }

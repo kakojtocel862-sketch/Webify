@@ -22,6 +22,7 @@ use crate::icon::{load_icon, IconRgba};
 use crate::overlay::build_overlay_zip;
 use crate::source::{self, ExtractedSource};
 use crate::types::{BuildArtifact, BuildReport, BuildRequest, Platform, SourceKind};
+use crate::update::write_update_manifest;
 
 /// Общие данные для сборщиков одной платформы.
 pub(crate) struct BuildContext<'a> {
@@ -144,6 +145,13 @@ where
         });
     }
 
+    // Если в запросе задана ссылка на манифест обновлений, кладём рядом
+    // заготовку `webify-update.json` с именами файлов и их SHA-256.
+    if !config.update.url.is_empty() {
+        progress("Манифест обновлений", 95);
+        write_update_manifest(output_dir, &config, &artifacts, &slug)?;
+    }
+
     progress("Готово", 100);
     Ok(BuildReport {
         artifacts,
@@ -197,6 +205,7 @@ fn config_from_request(request: &BuildRequest) -> AppConfig {
     config.allow_devtools = request.allow_devtools;
     config.pin_code = request.pin_code.clone();
     config.android.orientation = request.orientation.clone();
+    config.update.url = request.update_url.clone();
 
     config.permissions.camera = request.camera;
     config.permissions.microphone = request.microphone;
@@ -254,6 +263,7 @@ mod tests {
             allow_devtools: false,
             pin_code: "1234".into(),
             orientation: "auto".into(),
+            update_url: String::new(),
             camera: false,
             microphone: false,
             geolocation: false,
@@ -301,6 +311,12 @@ mod tests {
         let mut config = config_from_request(&rotated);
         config.normalize();
         assert_eq!(config.android.orientation, "landscape");
+
+        let mut with_updates = sample_request();
+        with_updates.update_url = "example.com/webify-update.json".into();
+        let mut config = config_from_request(&with_updates);
+        config.normalize();
+        assert_eq!(config.update.url, "https://example.com/webify-update.json");
     }
 
     #[test]

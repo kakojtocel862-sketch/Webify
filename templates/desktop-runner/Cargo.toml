@@ -20,6 +20,10 @@ serde_json = { workspace = true }
 zip = { workspace = true }
 url = { workspace = true }
 percent-encoding = { workspace = true }
+# Проверка обновлений: HTTP(S)-клиент и SHA-256 скачанного файла.
+# `tls` в ureq 2.x — rustls + webpki-roots, без системного OpenSSL.
+sha2 = "0.10"
+ureq = { version = "2", default-features = false, features = ["tls"] }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 # tao 0.38 (окно/цикл событий) + wry 0.58 (WebView2 / WebKitGTK 4.1 / WKWebView).

@@ -1188,6 +1188,16 @@
           </div>
         </section>
 
+        <!-- Обновления -->
+        <section class="block" aria-labelledby="upd-title">
+          <h2 class="section-label" id="upd-title">Обновления</h2>
+          <div class="field" style="margin-bottom: 0;">
+            <label class="field-label" for="update-url">Манифест обновлений</label>
+            <input class="field-input" id="update-url" type="url" inputmode="url" placeholder="https://example.com/webify-update.json" autocomplete="off" spellcheck="false" />
+            <p class="field-help">Ссылка на JSON-манифест (webify-update.json). Собранное приложение проверит его при запуске и предложит установить новую версию, если код версии в манифесте больше текущего. Пусто — проверка выключена. Заготовка манифеста с хешами файлов сохранится в папку результатов.</p>
+          </div>
+        </section>
+
         <!-- Папка результата и сборка -->
         <section class="block" aria-labelledby="out-title">
           <h2 class="section-label" id="out-title">Результат</h2>
@@ -2214,6 +2224,12 @@
           return;
         }
 
+        var updateUrl = $('update-url').value.trim();
+        if (updateUrl && updateUrl.indexOf(':') !== -1 && !/^https?:\/\//i.test(updateUrl)) {
+          showBuilderError('Ссылка на манифест обновлений должна начинаться с http:// или https://', 'update-url');
+          return;
+        }
+
         var outputDir = state.outputDir.trim();
         if (!outputDir) {
           showBuilderError('Выберите папку для сохранения результата', 'change-output');
@@ -2247,6 +2263,7 @@
           allow_devtools: boolValue('allow_devtools'),
           pin_code: pin,
           orientation: selectedOrientation(),
+          update_url: updateUrl,
           camera: boolValue('camera'),
           microphone: boolValue('microphone'),
           geolocation: boolValue('geolocation'),

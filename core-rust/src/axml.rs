@@ -69,6 +69,20 @@ pub fn patch_manifest(xml: &[u8], patch: &ManifestPatch<'_>) -> Result<Vec<u8>> 
                         &mut replacements,
                         &mut version_code_patch,
                     )?;
+                } else if element_name == "provider" {
+                    // FileProvider обновлений: authority должен быть
+                    // привязан к package id, иначе два приложения,
+                    // собранных через Webify, конфликтовали бы.
+                    let authority = format!("{}.webify.update", patch.package_id);
+                    patch_string_attr(
+                        xml,
+                        pos,
+                        chunk_size,
+                        &pool,
+                        "authorities",
+                        &authority,
+                        &mut replacements,
+                    )?;
                 }
             }
         }
@@ -177,6 +191,55 @@ fn patch_manifest_element(
     Ok(())
 }
 
+/// Заменяет строковое значение атрибута `attr_target` у элемента
+/// (например, `authorities` у `<provider>`).
+fn patch_string_attr(
+    xml: &[u8],
+    chunk_pos: usize,
+    chunk_size: usize,
+    pool: &crate::pool::StringPool,
+    attr_target: &str,
+    value: &str,
+    replacements: &mut Vec<(usize, String)>,
+) -> Result<()> {
+    let err = |msg: &str| WebifyError::template(format!("AndroidManifest.xml: {msg}"));
+    let chunk_end = chunk_pos + chunk_size;
+    let attr_start = read_u16(xml, chunk_pos + 24).ok_or_else(|| err("нет attributeStart"))? as usize;
+    let attr_size = read_u16(xml, chunk_pos + 26).ok_or_else(|| err("нет attributeSize"))? as usize;
+    let attr_count = read_u16(xml, chunk_pos + 28).ok_or_else(|| err("нет attributeCount"))? as usize;
+    if attr_size < 20 {
+        return Err(err("attributeSize меньше 20"));
+    }
+    let attrs_base = chunk_pos
+        .checked_add(16)
+        .and_then(|v| v.checked_add(attr_start))
+        .ok_or_else(|| err("переполнение смещения атрибутов"))?;
+
+    for i in 0..attr_count {
+        let attr = attrs_base
+            .checked_add(i * attr_size)
+            .ok_or_else(|| err("переполнение списка атрибутов"))?;
+        if attr + attr_size > chunk_end {
+            return Err(err("атрибут выходит за пределы элемента"));
+        }
+        let name_idx = read_u32(xml, attr + 4).ok_or_else(|| err("нет имени атрибута"))? as usize;
+        let attr_name = pool.strings.get(name_idx).map(String::as_str).unwrap_or("");
+        if attr_name != attr_target {
+            continue;
+        }
+        let raw_value = read_u32(xml, attr + 8).ok_or_else(|| err("нет rawValue"))?;
+        let data_type = *xml.get(attr + 15).ok_or_else(|| err("нет dataType"))?;
+        let data = read_u32(xml, attr + 16).ok_or_else(|| err("нет data"))?;
+        if data_type == TYPE_STRING {
+            replacements.push((data as usize, value.to_string()));
+        }
+        if raw_value != NO_INDEX && raw_value != data {
+            replacements.push((raw_value as usize, value.to_string()));
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,5 +321,88 @@ mod tests {
         let code = read_u32(&patched, attr_off).unwrap();
         assert_eq!(code, 2301);
         assert_eq!(read_u32(&patched, 4).unwrap() as usize, patched.len());
+    }
+
+    #[test]
+    fn patches_provider_authority_with_package() {
+        // manifest (3 атрибута) + provider с authorities.
+        let strings = vec![
+            "package".to_string(),          // 0
+            "versionCode".to_string(),      // 1
+            "versionName".to_string(),      // 2
+            "org.webify.template".to_string(), // 3
+            "1.0.0".to_string(),            // 4
+            "manifest".to_string(),         // 5
+            "provider".to_string(),         // 6
+            "authorities".to_string(),      // 7
+            "org.webify.template.webify.update".to_string(), // 8
+        ];
+        let pool = StringPool {
+            utf8: true,
+            sorted: false,
+            strings,
+            style_count: 0,
+            style_offsets: Vec::new(),
+            styles_data: Vec::new(),
+        };
+        let pool_bytes = pool.build().unwrap();
+
+        let make_element = |name_idx: u32, attrs: &[(u32, u32, u8, u32)]| -> Vec<u8> {
+            let attr_start = 20u16;
+            let chunk_size = 16 + 20 + attrs.len() * 20;
+            let mut element = vec![0u8; chunk_size];
+            element[0..2].copy_from_slice(&RES_XML_START_ELEMENT_TYPE.to_le_bytes());
+            element[2..4].copy_from_slice(&16u16.to_le_bytes());
+            element[4..8].copy_from_slice(&(chunk_size as u32).to_le_bytes());
+            element[16..20].copy_from_slice(&NO_INDEX.to_le_bytes());
+            element[20..24].copy_from_slice(&name_idx.to_le_bytes());
+            element[24..26].copy_from_slice(&attr_start.to_le_bytes());
+            element[26..28].copy_from_slice(&20u16.to_le_bytes());
+            element[28..30].copy_from_slice(&(attrs.len() as u16).to_le_bytes());
+            for (i, (attr_name, raw, dtype, data)) in attrs.iter().enumerate() {
+                let a = 16 + attr_start as usize + i * 20;
+                element[a..a + 4].copy_from_slice(&NO_INDEX.to_le_bytes());
+                element[a + 4..a + 8].copy_from_slice(&attr_name.to_le_bytes());
+                element[a + 8..a + 12].copy_from_slice(&raw.to_le_bytes());
+                element[a + 12..a + 14].copy_from_slice(&8u16.to_le_bytes());
+                element[a + 14] = 0;
+                element[a + 15] = *dtype;
+                element[a + 16..a + 20].copy_from_slice(&data.to_le_bytes());
+            }
+            element
+        };
+
+        let manifest = make_element(
+            5,
+            &[
+                (0, 3, TYPE_STRING, 3),
+                (1, NO_INDEX, TYPE_INT_DEC, 1),
+                (2, 4, TYPE_STRING, 4),
+            ],
+        );
+        let provider = make_element(6, &[(7, 8, TYPE_STRING, 8)]);
+
+        let total = 8 + pool_bytes.len() + manifest.len() + provider.len();
+        let mut xml = Vec::with_capacity(total);
+        xml.extend_from_slice(&RES_XML_TYPE.to_le_bytes());
+        xml.extend_from_slice(&8u16.to_le_bytes());
+        xml.extend_from_slice(&(total as u32).to_le_bytes());
+        xml.extend_from_slice(&pool_bytes);
+        xml.extend_from_slice(&manifest);
+        xml.extend_from_slice(&provider);
+
+        let patched = patch_manifest(
+            &xml,
+            &ManifestPatch {
+                package_id: "com.example.app",
+                version_name: "2.3.1",
+                version_code: 2301,
+            },
+        )
+        .unwrap();
+        let (pool, _) = parse_pool(&patched[8..]).unwrap();
+        assert_eq!(pool.strings[3], "com.example.app");
+        assert_eq!(pool.strings[4], "2.3.1");
+        assert_eq!(pool.strings[8], "com.example.app.webify.update");
     }
 }
