@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.DownloadManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -21,6 +22,7 @@ import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.GeolocationPermissions
+import android.webkit.MimeTypeMap
 import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -39,6 +41,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.WebViewAssetLoader
+import java.io.IOException
 
 /**
  * Универсальный раннер Webify для Android.
@@ -241,14 +244,8 @@ class MainActivity : Activity() {
         // которые встречаются в проектах, экспортированных из Google AI Studio.
         assetLoader = WebViewAssetLoader.Builder()
             .setDomain(AppConfig.ASSET_DOMAIN)
-            .addPathHandler(
-                "/assets/www/",
-                WebViewAssetLoader.AssetsPathHandler(this, "www")
-            )
-            .addPathHandler(
-                "/",
-                WebViewAssetLoader.AssetsPathHandler(this, "www")
-            )
+            .addPathHandler("/assets/www/", WwwAssetsPathHandler(this))
+            .addPathHandler("/", WwwAssetsPathHandler(this))
             .build()
 
         view.webViewClient = object : WebViewClient() {
@@ -666,4 +663,48 @@ class MainActivity : Activity() {
         } catch (_: Exception) {
             fallback
         }
+}
+
+/**
+ * Отдаёт файлы из `assets/www/` через WebViewAssetLoader.
+ *
+ * Штатный `AssetsPathHandler` умеет смотреть только в корень `assets/`, а
+ * раннер хранит страницу в `assets/www/`, поэтому путь дополняется префиксом.
+ * Один и тот же хендлер обслуживает:
+ *   • `/assets/www/...` (основной адрес из [AppConfig.ASSET_BASE_URL]);
+ *   • `/...` (корневые пути вида `/app.js`, которые встречаются в экспортах
+ *     Google AI Studio).
+ */
+private class WwwAssetsPathHandler(context: Context) : WebViewAssetLoader.PathHandler {
+    private val assets = context.applicationContext.assets
+
+    override fun handle(path: String): WebResourceResponse? {
+        val clean = path.trimStart('/')
+        if (clean.isEmpty() || clean.contains("..")) return null
+        val assetPath = "www/$clean"
+        return try {
+            val stream = assets.open(assetPath)
+            val ext = assetPath.substringAfterLast('.', "").lowercase()
+            val mime = when (ext) {
+                "html", "htm" -> "text/html"
+                "js", "mjs" -> "text/javascript"
+                "css" -> "text/css"
+                "json" -> "application/json"
+                "svg" -> "image/svg+xml"
+                "wasm" -> "application/wasm"
+                else -> MimeTypeMap.getSingleton()
+                    .getMimeTypeFromExtension(ext) ?: "application/octet-stream"
+            }
+            val encoding = if (
+                mime.startsWith("text/") ||
+                mime == "application/json" ||
+                mime == "image/svg+xml"
+            ) "utf-8" else null
+            WebResourceResponse(mime, encoding, stream)
+        } catch (_: IOException) {
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
 }

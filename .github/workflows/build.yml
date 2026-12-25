@@ -154,7 +154,7 @@ jobs:
             os: ubuntu-22.04
             artifact: runner-linux
           - name: macos
-            os: macos-14
+            os: macos-latest
             artifact: runner-macos
     runs-on: ${{ matrix.os }}
     steps:
@@ -410,8 +410,9 @@ jobs:
             os: windows-latest
             bundles: nsis
           - name: macos
-            os: macos-14
+            os: macos-latest
             bundles: app,dmg
+            target: universal-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -461,22 +462,31 @@ jobs:
           name: runner-macos
           path: core-rust/templates
 
+      - name: Добавить цели Rust для universal-сборки macOS
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
       - name: Собрать desktop-app (Tauri)
         shell: bash
         env:
           WEBIFY_BUNDLES: ${{ matrix.bundles }}
+          WEBIFY_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
           cd desktop-app
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
-          npm run tauri build -- --bundles "$WEBIFY_BUNDLES"
+          if [ -n "${WEBIFY_TARGET:-}" ]; then
+            npm run tauri build -- --target "$WEBIFY_TARGET" --bundles "$WEBIFY_BUNDLES"
+          else
+            npm run tauri build -- --bundles "$WEBIFY_BUNDLES"
+          fi
 
       - name: Забрать бандлы
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist/desktop-app
-          find desktop-app/src-tauri/target/release/bundle -type f \
+          find desktop-app/src-tauri/target -type f -path '*/release/bundle/*' \
             \( -name '*.deb' -o -name '*.AppImage' \
                -o -name '*.exe' -o -name '*.dmg' \) \
             -exec cp {} dist/desktop-app/ \;
