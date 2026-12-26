@@ -53,22 +53,25 @@
 
 ## Скачать
 
-Готовые сборки Webify **0.1.1** (тег `0.1.1`):
-<https://github.com/kakojtocel862-sketch/Webify/releases/tag/0.1.1>
+Готовые сборки Webify **0.1.2** (тег `0.1.2`):
+<https://github.com/kakojtocel862-sketch/Webify/releases/tag/0.1.2>
 
 | Платформа | Файл в релизе |
 | --- | --- |
-| Android (сборщик) | `android-app-release.zip` |
-| Windows (сборщик) | `desktop-app-windows.zip` |
-| Linux (сборщик) | `desktop-app-linux.zip` |
-| macOS (сборщик) | `desktop-app-macos.zip` |
+| Android (сборщик, universal APK) | `Webify_0.1.2_android_universal.apk` |
+| Windows (установщик) | `Webify_0.1.2_windows_setup.exe` |
+| Linux (AppImage) | `Webify_0.1.2_amd64_Linux.appimage` |
+| Linux (DEB-пакет) | `Webify_0.1.2_amd64_Linux.deb` |
+| macOS (universal DMG) | `Webify_0.1.2_universal_MacOS.dmg` |
 
 В релиз входят приложения-сборщики `android-app` и `desktop-app` (уже с полем
 «Манифест обновлений» для собранных приложений). Сами сборщики обновляются
 вручную — установите новый файл поверх старого. Собранные через Webify
 приложения обновляются изнутри, см. раздел «Обновления собранных приложений».
 
-Предыдущий релиз — **0.1.0** (тег `Beta`),
+Предыдущие релизы: **0.1.1** (тег `0.1.1`),
+<https://github.com/kakojtocel862-sketch/Webify/releases/tag/0.1.1> (zip-архивы
+сборщиков), и **0.1.0** (тег `Beta`),
 <https://github.com/kakojtocel862-sketch/Webify/releases/tag/Beta>:
 `webify_android_universal.apk` (Android), `Webify_0.1.0_x64-setup_windows.exe`
 (Windows), `WebifyLinux.zip` (Linux), `Webify_0.1.0_universal_mac.dmg` (macOS).

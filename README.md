@@ -54,22 +54,25 @@ icons follow the **Material 3 Expressive** style with the brand color `#006A60`.
 
 ## Download
 
-Ready-made Webify **0.1.1** builds (tag `0.1.1`):
-<https://github.com/kakojtocel862-sketch/Webify/releases/tag/0.1.1>
+Ready-made Webify **0.1.2** builds (tag `0.1.2`):
+<https://github.com/kakojtocel862-sketch/Webify/releases/tag/0.1.2>
 
 | Platform | File in the release |
 | --- | --- |
-| Android (builder) | `android-app-release.zip` |
-| Windows (builder) | `desktop-app-windows.zip` |
-| Linux (builder) | `desktop-app-linux.zip` |
-| macOS (builder) | `desktop-app-macos.zip` |
+| Android (builder, universal APK) | `Webify_0.1.2_android_universal.apk` |
+| Windows (installer) | `Webify_0.1.2_windows_setup.exe` |
+| Linux (AppImage) | `Webify_0.1.2_amd64_Linux.appimage` |
+| Linux (DEB package) | `Webify_0.1.2_amd64_Linux.deb` |
+| macOS (universal DMG) | `Webify_0.1.2_universal_MacOS.dmg` |
 
 The release includes the `android-app` and `desktop-app` builder apps (already
 with the “Update manifest” field for built apps). The builders themselves are
 updated manually — install a new file over the old one. Apps built with Webify
 update themselves from the inside; see “Updating built apps”.
 
-Previous release — **0.1.0** (tag `Beta`),
+Previous releases: **0.1.1** (tag `0.1.1`),
+<https://github.com/kakojtocel862-sketch/Webify/releases/tag/0.1.1> (zip archives
+of the builders), and **0.1.0** (tag `Beta`),
 <https://github.com/kakojtocel862-sketch/Webify/releases/tag/Beta>:
 `webify_android_universal.apk` (Android), `Webify_0.1.0_x64-setup_windows.exe`
 (Windows), `WebifyLinux.zip` (Linux), `Webify_0.1.0_universal_mac.dmg` (macOS).
