@@ -24,6 +24,13 @@ name = "uniffi-bindgen"
 path = "src/bin/uniffi_bindgen.rs"
 required-features = ["cli"]
 
+# CLI-обёртка для ИИ-агентов и MCP-сервера (mcp-server/): сборка, список
+# проектов, обновление в один клик и проверка шаблонов. Общается JSON'ом
+# через stdout/stdin, прогресс пишет в stderr.
+[[bin]]
+name = "webify-cli"
+path = "src/bin/webify_cli.rs"
+
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -34,4 +41,5 @@ image = { workspace = true }
 percent-encoding = { workspace = true }
 sha2 = "0.10"
 rcgen = "0.14"
+getrandom = "0.4"
 uniffi = "0.33"

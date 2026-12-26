@@ -25,7 +25,7 @@ use serde::{Deserialize, Serialize};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
-use crate::config::sanitize_package_id;
+use crate::config::{resolve_package_id, sanitize_package_id};
 use crate::error::{Result, WebifyError};
 use crate::icon::IconRgba;
 use crate::signing::{file_stem, key_store_dir, write_private_file};
@@ -286,7 +286,11 @@ fn resolve_icon_path(storage_dir: &Path, project: &SavedProject) -> Option<Strin
 /// package id и ключ подписи остаются прежними.
 pub fn prepare_update_request(project: &SavedProject) -> BuildRequest {
     let mut request = project.request.clone();
-    request.package_id = sanitize_package_id(request.package_id.trim(), &request.app_name);
+    // Валидный package id из сохранённого проекта остаётся неизменным —
+    // обновление подписывается тем же ключом и ставится поверх старой
+    // версии. Уникальный суффикс, выданный при создании проекта, тоже
+    // сохраняется. Новый id генерируется только если в проекте он пуст.
+    request.package_id = resolve_package_id(request.package_id.trim(), &request.app_name);
     request.version_code = request.version_code.saturating_add(1).max(1);
     request.version_name = bump_version_name(&request.version_name);
 
@@ -940,6 +944,37 @@ mod tests {
         fs::remove_file(saved.icon_path.as_ref().unwrap()).unwrap();
         let update_missing = prepare_update_request(&saved);
         assert_eq!(update_missing.icon_path, None);
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn prepare_update_preserves_generated_unique_package_id() {
+        let tmp = temp_dir("update-unique");
+        let icon = load_icon(None).unwrap();
+        // Проект с уникальным суффиксом, выданным при создании.
+        let package = "org.webify.moeprilozhenie.k3f9q2";
+        let request = sample_request(package, "1.0.0", 1);
+        load_or_create_identity(&tmp, package, &request.app_name).unwrap();
+        let saved = save_project(&tmp, &request, &[], &icon).unwrap();
+
+        for _ in 0..3 {
+            let update = prepare_update_request(&saved);
+            assert_eq!(update.package_id, package, "обновление не должно менять package id");
+        }
+        assert_eq!(prepare_update_request(&saved).version_code, 2);
+
+        // Два новых проекта с одинаковым именем и пустым package id
+        // получают разные package id (и разные ключи при сборке).
+        let mut fresh_a = request.clone();
+        fresh_a.package_id.clear();
+        let mut fresh_b = request.clone();
+        fresh_b.package_id.clear();
+        let id_a = resolve_package_id(&fresh_a.package_id, &fresh_a.app_name);
+        let id_b = resolve_package_id(&fresh_b.package_id, &fresh_b.app_name);
+        assert_ne!(id_a, id_b);
+        assert!(id_a.starts_with("org.webify.moeprilozhenie."));
+        assert!(id_b.starts_with("org.webify.moeprilozhenie."));
 
         let _ = fs::remove_dir_all(&tmp);
     }

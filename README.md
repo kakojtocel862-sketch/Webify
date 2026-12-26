@@ -1,172 +1,260 @@
 # Webify
 
-**Webify** — открытая кроссплатформенная утилита, которая упаковывает ссылку на сайт,
-одиночный HTML-файл или ZIP-экспорт из Google AI Studio в нативные приложения для
-**Android, Windows, Linux и macOS**.
+[Русская версия](README.ru.md)
 
-Ядро написано на Rust (`core-rust`, крейт `webify-core`), наружу отдаёт единый
-`app_config.json` и API для Android через UniFFI. Оформление демо-страниц и иконок —
-в стиле **Material 3 Expressive** с фирменным цветом `#006A60`.
+**Webify** is an open-source cross-platform tool that wraps a website URL, a
+single HTML file or a ZIP export from Google AI Studio into native apps for
+**Android, Windows, Linux and macOS**.
 
-> **Статус проекта.** Ядро `webify-core` собирается и проходит unit-тесты (35 тестов).
-> Шаблоны раннеров (`base_template.apk`, `runner-win.exe`, `runner-linux`,
-> `runner-macos`) в репозиторий не входят — их собирает CI
-> (`.github/workflows/build.yml`). Приложения-оболочки готовы: `android-app`
-> (Kotlin + Jetpack Compose) и `desktop-app` (Tauri v2 + `ui/index.html`); их job'ы
-> `android-app` и `desktop-app` собирают APK-сборщик и desktop-бандлы под Linux,
-> Windows и macOS. Первый релиз **0.1.0** опубликован в GitHub Releases (тег
-> `Beta`) — см. раздел «Скачать». Текущая версия в репозитории — **0.1.1**:
-> «Мои проекты» и обновление собранных приложений в один клик. Лендинг проекта
-> лежит в `site/` (чистые HTML/CSS/JS, без внешних зависимостей).
+The core is written in Rust (`core-rust`, the `webify-core` crate) and exposes a
+single `app_config.json` plus an API for Android through UniFFI. Demo pages and
+icons follow the **Material 3 Expressive** style with the brand color `#006A60`.
+
+> **Project status.** The `webify-core` core builds and passes its unit tests
+> (43 tests). Runner templates (`base_template.apk`, `runner-win.exe`,
+> `runner-linux`, `runner-macos`) are not kept in the repository — CI builds them
+> (`.github/workflows/build.yml`). The wrapper apps are ready: `android-app`
+> (Kotlin + Jetpack Compose) and `desktop-app` (Tauri v2 + `ui/index.html`);
+> their `android-app` and `desktop-app` jobs build the APK builder and desktop
+> bundles for Linux, Windows and macOS. Releases **0.1.0** (tag `Beta`) and
+> **0.1.1** (tag `0.1.1`) are published in GitHub Releases — see “Download”. The
+> current version in the repository is **0.1.2**: “My Projects” and one-click
+> updates for built apps,
+> unique `package_id`s and signing keys per app, English and Russian UI. For AI
+> agents there is an MCP server (`mcp-server/`) and the `webify-cli` CLI. The
+> project landing page lives in `site/` (plain HTML/CSS/JS, no external
+> dependencies).
 
 ---
 
-## Скачать
+## Contents
 
-Готовые сборки Webify **0.1.1** (тег `0.1.1`):
+- [Download](#download)
+- [Quick start](#quick-start)
+- [What it can do](#what-it-can-do)
+- [Repository structure](#repository-structure)
+- [Building and testing the core](#building-and-testing-the-core)
+  - [Building templates manually](#building-templates-manually)
+- [CI: `.github/workflows/build.yml`](#ci-githubworkflowsbuildyml)
+- [Builder apps](#builder-apps)
+  - [`desktop-app` — Windows / Linux / macOS (Tauri v2)](#desktop-app--windows--linux--macos-tauri-v2)
+  - [`android-app` — builder for Android (Kotlin + Jetpack Compose)](#android-app--builder-for-android-kotlin--jetpack-compose)
+  - [“My Projects” and one-click updates](#my-projects-and-one-click-updates)
+- [MCP server and `webify-cli`](#mcp-server-and-webify-cli)
+- [Using the core from Rust](#using-the-core-from-rust)
+  - [Android / Kotlin via UniFFI](#android--kotlin-via-uniffi)
+- [`app_config.json`](#app_configjson)
+- [Updating built apps](#updating-built-apps)
+- [Webify website (`site/`)](#webify-website-site)
+- [Limitations](#limitations)
+- [Icons and Material 3 Expressive](#icons-and-material-3-expressive)
+- [License](#license)
+
+---
+
+## Download
+
+Ready-made Webify **0.1.1** builds (tag `0.1.1`):
 <https://github.com/kakojtocel862-sketch/Webify/releases/tag/0.1.1>
 
-| Платформа | Файл в релизе |
+| Platform | File in the release |
 | --- | --- |
-| Android (сборщик, universal APK) | `webify_android_universal.apk` |
-| Windows (установщик) | `Webify_0.1.0_x64-setup_windows.exe` |
-| Linux (архив) | `WebifyLinux.zip` |
-| macOS (universal DMG) | `Webify_0.1.0_universal_mac.dmg` |
+| Android (builder) | `android-app-release.zip` |
+| Windows (builder) | `desktop-app-windows.zip` |
+| Linux (builder) | `desktop-app-linux.zip` |
+| macOS (builder) | `desktop-app-macos.zip` |
 
-В релиз входят приложения-сборщики `android-app` и `desktop-app` (уже с полем
-«Манифест обновлений» для собранных приложений). Сами сборщики обновляются
-вручную — установите новый файл поверх старого. Собранные через Webify
-приложения обновляются изнутри, см. раздел «Обновления собранных приложений».
+The release includes the `android-app` and `desktop-app` builder apps (already
+with the “Update manifest” field for built apps). The builders themselves are
+updated manually — install a new file over the old one. Apps built with Webify
+update themselves from the inside; see “Updating built apps”.
+
+Previous release — **0.1.0** (tag `Beta`),
+<https://github.com/kakojtocel862-sketch/Webify/releases/tag/Beta>:
+`webify_android_universal.apk` (Android), `Webify_0.1.0_x64-setup_windows.exe`
+(Windows), `WebifyLinux.zip` (Linux), `Webify_0.1.0_universal_mac.dmg` (macOS).
 
 > [!WARNING]
-> **Если система предупреждает об опасности — это ложная тревога.**
-> Webify — открытая утилита, которую вы собираете и ставите сами; сборки не
-> подписаны платными сертификатами магазинов, поэтому системы защиты могут
-> показывать предупреждения.
+> **If your system warns you about a danger, it is a false positive.**
+> Webify is an open-source tool you build and install yourself; the builds are
+> not signed with paid store certificates, so security systems may show
+> warnings.
 >
-> - **Android / Google Play Protect** («Google Play считает это приложение
->   опасным»): просто проигнорируйте, нажмите **«Ещё»** → **«Всё равно
->   установить»**.
-> - **Windows SmartScreen** («Windows защитила ваш компьютер»): нажмите
->   **«Подробнее»** → **«Запустить в любом случае»**.
+> - **Android / Google Play Protect** (“Google Play thinks this app is
+>   dangerous”): just ignore it and tap **“More”** → **“Install anyway”**.
+> - **Windows SmartScreen** (“Windows protected your PC”): click **“More
+>   info”** → **“Run anyway”**.
 
 ---
 
-## Что умеет
+## Quick start
 
-| Источник (`SourceKind`) | Как обрабатывается |
+1. Install the Webify builder for your platform from “Download” (the Android APK
+   or the desktop bundle for Windows / Linux / macOS), or build it from source —
+   see “Builder apps”.
+2. On the Build tab pick a source: a website URL, HTML markup or file, a ZIP
+   archive (for example, a Google AI Studio export) or a folder with a ready site
+   (folders are available in the desktop app).
+3. Enter the app name. You can leave the package id empty — the core generates a
+   unique `org.webify.<slug>.xxxxxx` and a separate signing key for it.
+4. Select platforms (Android, Windows, Linux, macOS) and optionally set the icon,
+   version, orientation, permissions, PIN code and update manifest.
+5. Press “Build app”. The output files appear in the chosen folder: on desktop it
+   is `<Downloads>/Webify` (or `~/Webify` if the downloads folder is unavailable);
+   on Android — the SAF folder you picked or
+   `Android/data/org.webify.builder/files/Webify`.
+6. To ship an update, open “My Projects” → “Update”: the version name and version
+   code are bumped, while the `package_id` and signing key stay the same.
+7. To work from an AI agent, build `webify-cli` and connect the MCP server from
+   `mcp-server/` — see “MCP server and `webify-cli`”.
+
+---
+
+## What it can do
+
+| Source (`SourceKind`) | How it is processed |
 | --- | --- |
-| `Url` — ссылка на сайт | Приложение открывает адрес из `start_url`; в APK/раннер вшивается локальная заглушка «Нет связи с сайтом» с кнопкой «Повторить» (работает без JS) |
-| `Html` — одиночный HTML-файл или строка с разметкой | Сохраняется как `index.html`; относительные запросы к `/` обслуживаются из `assets/www/` |
-| `Zip` — ZIP-архив (Google AI Studio, статическая сборка) | Ищет `index.html`, выбирает корень проекта, отбрасывает `__MACOSX`, `.git`, `node_modules` и прочий мусор, нормализует пути |
-| `Folder` — папка с готовым сайтом | Обходит папку с теми же правилами (лимиты: 20 000 файлов, 256 МБ на файл, 1 ГБ всего) |
+| `Url` — website link | The app opens the address from `start_url`; a local “No connection to the site” stub with a “Retry” button is embedded into the APK/runner (works without JS) |
+| `Html` — single HTML file or markup string | Saved as `index.html`; relative requests to `/` are served from `assets/www/` |
+| `Zip` — ZIP archive (Google AI Studio, static site build) | Finds `index.html`, picks the project root, drops `__MACOSX`, `.git`, `node_modules` and other junk, normalizes paths |
+| `Folder` — folder with a ready site | Walks the folder with the same rules (limits: 20 000 files, 256 MB per file, 1 GB total) |
 
-| Платформа | Что делает `webify-core` | Итоговый файл |
+| Platform | What `webify-core` does | Output file |
 | --- | --- | --- |
-| **Android** | Перепаковывает встроенный `base_template.apk`: патчит бинарный `AndroidManifest.xml` (package, versionName, versionCode) и `resources.arsc` (название и пакет), подменяет PNG-иконки `mipmap-*`, кладёт `assets/app_config.json` и `assets/www/*`, удаляет старую подпись и подписывает **APK Signature Scheme v2** | `<slug>.apk` |
-| **Windows** | Патчит ресурсы PE (`RT_ICON`/`RT_GROUP_ICON`, секция `.rsrc2`) своей иконкой и дописывает ZIP-оверлей в конец EXE | `<slug>.exe` |
-| **Linux** | Дописывает ZIP-оверлей в конец ELF-раннера и выставляет права `0755` | `<slug>-linux-x86_64` |
-| **macOS** | Собирает бандл `.app`: `Contents/Info.plist`, `Contents/Resources/icon.icns`, исполняемый файл (раннер + ZIP-оверлей) в `Contents/MacOS/` | `<slug>.app` |
+| **Android** | Repacks the embedded `base_template.apk`: patches the binary `AndroidManifest.xml` (package, versionName, versionCode) and `resources.arsc` (name and package), replaces `mipmap-*` PNG icons, puts `assets/app_config.json` and `assets/www/*` in place, removes the old signature and signs with **APK Signature Scheme v2** | `<slug>.apk` |
+| **Windows** | Patches PE resources (`RT_ICON`/`RT_GROUP_ICON`, the `.rsrc2` section) with the app icon and appends a ZIP overlay to the end of the EXE | `<slug>.exe` |
+| **Linux** | Appends a ZIP overlay to the end of the ELF runner and sets `0755` permissions | `<slug>-linux-x86_64` |
+| **macOS** | Assembles a `.app` bundle: `Contents/Info.plist`, `Contents/Resources/icon.icns`, the executable (runner + ZIP overlay) in `Contents/MacOS/` | `<slug>.app` |
 
-Формат оверлея desktop-раннеров:
+Desktop runner overlay format:
 
 ```text
-[ ZIP-байты ][ zip_len: u64 LE ][ "WEBIFY_ZIP_OVERLAY" ]
+[ ZIP bytes ][ zip_len: u64 LE ][ "WEBIFY_ZIP_OVERLAY" ]
 ```
 
-Внутри ZIP: `app_config.json`, файлы сайта в `www/<путь>` и (необязательно) `icon.rgba`.
-Если оверлея нет, «голый» раннер показывает встроенную демо-страницу.
+Inside the ZIP: `app_config.json`, site files under `www/<path>` and (optionally)
+`icon.rgba`. Without an overlay, a “bare” runner shows the built-in demo page.
 
-`<slug>` получается транслитерацией названия приложения в ASCII (до 64 символов).
+`<slug>` is the app name transliterated to ASCII (up to 64 characters).
+
+**Unique `package_id`s and signing keys.** If `package_id` is not set manually
+(the field is empty) or is invalid, the core generates a unique id
+`org.webify.<slug>.<suffix>` — for example, `org.webify.myapp.k3f9q2`. The suffix
+is 6 characters: the first is a letter `a-z`, the other five are base36
+(`0-9a-z`), so the segment is valid for Android and two different apps with the
+same name never collide. A valid manually entered `package_id` is kept as is
+(2–8 dot-separated segments, each starting with `a-z`, followed by `a-z0-9_`, up
+to 40 characters). When an update is built, the saved `package_id` stays the
+same.
+
+Every unique `package_id` gets its own **ECDSA P-256** key and self-signed
+certificate: Subject `CN=<package_id>`, `O=Webify`,
+`OU=Webify self-signed APK signing`, a random serial number (16 random bytes with
+the top bit cleared so the DER INTEGER is positive), validity 2020–2099,
+`KeyUsage = DigitalSignature`. The key and certificate are stored in
+`<output_dir>/.webify/keys/<package_id>.p8` and `.crt.der` (the file name is
+cleaned to `[A-Za-z0-9._-]`). When the same project is rebuilt, the pair is
+reused from storage; if either file is missing or corrupted, the whole pair is
+generated anew.
 
 ---
 
-## Структура репозитория
+## Repository structure
 
 ```text
 .
 ├── Cargo.toml                  # workspace: core-rust + templates/desktop-runner
 ├── Cargo.lock
 ├── core-rust/
-│   ├── build.rs                # готовит встроенные шаблоны (или заглушки)
+│   ├── build.rs                # prepares embedded templates (or placeholders)
 │   ├── assets/default-icon.png
 │   ├── src/
-│   │   ├── lib.rs              # публичный API крейта
-│   │   ├── ffi.rs              # UniFFI-обёртки для Kotlin
+│   │   ├── lib.rs              # public API of the crate
+│   │   ├── ffi.rs              # UniFFI wrappers for Kotlin
 │   │   ├── types.rs            # BuildRequest, BuildReport, Platform, SourceKind
-│   │   ├── config.rs           # AppConfig, app_config.json, цвета, id, slug
-│   │   ├── update.rs           # манифест обновлений webify-update.json
-│   │   ├── source.rs           # извлечение URL / HTML / ZIP / папки
-│   │   ├── icon.rs             # иконка → PNG по плотностям Android
-│   │   ├── overlay.rs          # ZIP-оверлей для десктопа
-│   │   ├── signing.rs          # самоподписанный ключ + подпись APK v2
-│   │   ├── axml.rs, arsc.rs, pool.rs   # патч бинарных ресурсов Android
-│   │   ├── pe.rs               # патч иконок PE (Windows EXE)
-│   │   ├── templates.rs        # встроенные шаблоны и TemplateStatus
+│   │   ├── config.rs           # AppConfig, app_config.json, colors, unique package id, slug
+│   │   ├── update.rs           # webify-update.json update manifest
+│   │   ├── source.rs           # URL / HTML / ZIP / folder extraction
+│   │   ├── icon.rs             # icon → PNG per Android density
+│   │   ├── overlay.rs          # ZIP overlay for desktop
+│   │   ├── signing.rs          # ECDSA P-256 key + cert (CN=<package_id>) and APK v2 signing
+│   │   ├── axml.rs, arsc.rs, pool.rs   # Android binary resource patching
+│   │   ├── pe.rs               # PE icon patching (Windows EXE)
+│   │   ├── templates.rs        # embedded templates and TemplateStatus
 │   │   ├── builder/            # android.rs, windows.rs, linux.rs, macos.rs, mod.rs
-│   │   └── bin/uniffi_bindgen.rs
-│   └── templates/              # сюда CI кладёт шаблоны (в .gitignore)
+│   │   └── bin/
+│   │       ├── uniffi_bindgen.rs   # Kotlin bindings generation (feature cli)
+│   │       └── webify_cli.rs       # webify-cli: build / list / update / templates (JSON)
+│   └── templates/              # CI puts templates here (in .gitignore)
 ├── templates/
-│   ├── android-template/       # Android-раннер (Kotlin, WebView, Gradle)
-│   └── desktop-runner/         # раннер на tao + wry (Windows/Linux/macOS)
-├── android-app/                # сборщик для Android (Kotlin, Jetpack Compose, UniFFI)
-│   ├── webify-ci.keystore      # постоянный CI-ключ подписи APK (alias webify-ci, пароль android)
+│   ├── android-template/       # Android runner (Kotlin, WebView, Gradle)
+│   └── desktop-runner/         # runner on tao + wry (Windows/Linux/macOS)
+├── android-app/                # builder for Android (Kotlin, Jetpack Compose, UniFFI)
+│   ├── webify-ci.keystore      # permanent CI APK signing key (alias webify-ci, password android)
 │   ├── app/src/main/java/org/webify/builder/
-│   │   ├── MainActivity.kt     # точка входа Activity
-│   │   ├── Theme.kt            # токены Material 3 Expressive (#006A60), темы
-│   │   ├── Ui.kt               # Compose-интерфейс: онбординг, форма и экран результата
-│   │   ├── WebifyViewModel.kt  # состояние, импорт файлов, SAF-папка, вызов ядра
-│   │   └── Core.kt             # обёртка над Kotlin-биндингами UniFFI
-│   └── app/src/main/res/       # иконки, темы, FileProvider
-├── desktop-app/                # сборщик для Windows/Linux/macOS (Tauri v2)
-│   ├── ui/index.html           # самодостаточный M3E-интерфейс (HTML+CSS+JS)
-│   └── src-tauri/              # main.rs (команды), tauri.conf.json, capabilities, иконки
-├── site/index.html             # лендинг Webify одним файлом (CSS, JS и иконка внутри)
-├── scripts/gen_icons.py        # PNG / ICO / ICNS / Android mipmap из SVG
+│   │   ├── MainActivity.kt     # Activity entry point, applies the selected language
+│   │   ├── AppLocale.kt        # language choice: system / English / Russian
+│   │   ├── Theme.kt            # Material 3 Expressive tokens (#006A60), themes
+│   │   ├── Ui.kt               # Compose UI: onboarding, form, settings and result screen
+│   │   ├── WebifyViewModel.kt  # state, file import, SAF folder, core calls
+│   │   └── Core.kt             # wrapper over UniFFI Kotlin bindings
+│   └── app/src/main/res/       # icons, themes, FileProvider; values/strings.xml (EN) and values-ru/strings.xml (RU)
+├── desktop-app/                # builder for Windows/Linux/macOS (Tauri v2)
+│   ├── ui/index.html           # self-contained M3E UI (HTML+CSS+JS) with an EN/RU switch
+│   └── src-tauri/              # main.rs (commands), tauri.conf.json, capabilities, icons
+├── mcp-server/                 # Python MCP server (FastMCP) for AI agents
+│   ├── server.py               # tools: webify_build_app / list_projects / update_project / check_templates
+│   ├── pyproject.toml          # webify-mcp package, fastmcp dependency
+│   └── README.md               # setup for OpenCode, Claude Desktop, Cursor
+├── site/index.html             # Webify landing page in one file (CSS, JS and icon inside)
+├── scripts/gen_icons.py        # PNG / ICO / ICNS / Android mipmap from SVG
 ├── assets/                     # webify-icon.svg, symbol, monochrome, PNG
-└── .github/workflows/build.yml # сборка шаблонов, .so, биндингов и релизов
+└── .github/workflows/build.yml # builds templates, .so, bindings and releases
 ```
 
 ---
 
-## Сборка и тесты ядра
+## Building and testing the core
 
-Нужен Rust **1.97+** (`rust-version` в `Cargo.toml`).
+Requires Rust **1.97+** (`rust-version` in `Cargo.toml`).
 
 ```bash
-cargo test -p webify-core --lib      # 35 unit-тестов ядра
+cargo test -p webify-core --lib            # 43 core unit tests
 cargo check -p webify-core --lib
 cargo build --release -p webify-core --lib
+cargo build --release -p webify-core --bin webify-cli   # CLI for MCP and scripts
 ```
 
-Шаблоны раннеров лежат в `core-rust/templates/` и не коммитятся:
+Runner templates live in `core-rust/templates/` and are not committed:
 
-| Файл | Откуда берётся |
+| File | Where it comes from |
 | --- | --- |
 | `base_template.apk` | `templates/android-template` → `assembleRelease` |
-| `runner-win.exe` | `cargo build --release -p webify-runner` на Windows |
-| `runner-linux` | `cargo build --release -p webify-runner` на Linux (x86_64) |
-| `runner-macos` | `lipo -create` из сборок под `x86_64-apple-darwin` и `aarch64-apple-darwin` |
-| `default-icon.png` | необязательно; есть запасной `core-rust/assets/default-icon.png` |
+| `runner-win.exe` | `cargo build --release -p webify-runner` on Windows |
+| `runner-linux` | `cargo build --release -p webify-runner` on Linux (x86_64) |
+| `runner-macos` | `lipo -create` from `x86_64-apple-darwin` and `aarch64-apple-darwin` builds |
+| `default-icon.png` | optional; `core-rust/assets/default-icon.png` is the fallback |
 
-Если какого-то файла нет, `build.rs` подставляет заглушку
-`WEBIFY_TEMPLATE_PLACEHOLDER:<имя>`. Ядро при этом компилируется и проходит тесты,
-`templates_status()` честно сообщает, каких шаблонов нет, а `build_app(...)` /
-`build_with_progress(...)` возвращают `WebifyError::Template` с подсказкой.
+If a file is missing, `build.rs` substitutes the placeholder
+`WEBIFY_TEMPLATE_PLACEHOLDER:<name>`. The core still compiles and passes its
+tests, `templates_status()` honestly reports which templates are missing, and
+`build_app(...)` / `build_with_progress(...)` return `WebifyError::Template`
+with a hint.
 
-### Сборка шаблонов вручную
+### Building templates manually
 
-**Android-шаблон** (JDK 17, Android SDK Platform 35, Build-Tools 35.0.0, Gradle 8.11.1):
+**Android template** (JDK 17, Android SDK Platform 35, Build-Tools 35.0.0,
+Gradle 8.11.1):
 
 ```bash
-python3 -m pip install pillow cairosvg      # или apt install librsvg2-bin
+python3 -m pip install pillow cairosvg      # or apt install librsvg2-bin
 python3 scripts/gen_icons.py --android-res templates/android-template/app/src/main/res
 gradle -p templates/android-template assembleRelease
 cp templates/android-template/app/build/outputs/apk/release/app-release-unsigned.apk \
    core-rust/templates/base_template.apk
 ```
 
-**Desktop-раннеры:**
+**Desktop runners:**
 
 ```bash
 # Linux: libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev
@@ -179,7 +267,7 @@ cp target/release/webify-runner core-rust/templates/runner-linux
 cargo build --release -p webify-runner
 Copy-Item target/release/webify-runner.exe core-rust/templates/runner-win.exe
 
-# macOS (универсальный бинарник)
+# macOS (universal binary)
 rustup target add x86_64-apple-darwin aarch64-apple-darwin
 cargo build --release -p webify-runner --target x86_64-apple-darwin
 cargo build --release -p webify-runner --target aarch64-apple-darwin
@@ -188,211 +276,288 @@ lipo -create target/x86_64-apple-darwin/release/webify-runner \
             -output core-rust/templates/runner-macos
 ```
 
-После этого пересоберите ядро — шаблоны будут вшиты в `libwebify_core` / демо-приложения.
-`gen_icons.py` без аргументов создаёт `assets/generated/` (PNG-набор, `icon.ico`,
-`icon.icns`, Android-ресурсы); `--android-res <res>` дополнительно заполняет `mipmap-*`
-в шаблоне Android.
+Then rebuild the core — the templates are embedded into `libwebify_core` / the
+demo apps. `gen_icons.py` without arguments creates `assets/generated/` (PNG set,
+`icon.ico`, `icon.icns`, Android resources); with `--android-res <res>` it also
+fills `mipmap-*` in the Android template.
 
 ---
 
 ## CI: `.github/workflows/build.yml`
 
-Workflow запускается на push в `main`/`master`, pull request, `workflow_dispatch` и
-на теги `v*`.
+The workflow runs on pushes to `main`/`master`, pull requests,
+`workflow_dispatch` and tags `v*`.
 
-| Job | Что делает | Артефакт |
+| Job | What it does | Artifact |
 | --- | --- | --- |
 | `core-tests` | `cargo test -p webify-core --lib` | — |
-| `detect-apps` | Проверяет, есть ли в репозитории `android-app` / `desktop-app` | outputs `android`, `desktop` |
-| `android-template` | Перегенерирует иконки, собирает `app-release-unsigned.apk` шаблона | `base-template` |
-| `desktop-runners` | Матрица Windows / Ubuntu 22.04 / macOS 14, universal-раннер через `lipo` | `runner-windows`, `runner-linux`, `runner-macos` |
-| `rust-android-libs` | Скачивает шаблоны в `core-rust/templates/`, собирает `libwebify_core.so` под `arm64-v8a`, `armeabi-v7a`, `x86_64` (NDK `27.0.12077973`, `cargo-ndk`, API 24) и генерирует Kotlin-биндинги UniFFI | `webify-jni-libs`, `webify-kotlin-bindings` |
-| `android-app` | Собирает APK-сборщик Webify: Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, Compose; jniLibs и Kotlin-биндинги UniFFI кладутся в `app/src/main/` | `android-app-release` (APK, AAB) |
-| `desktop-app` | Матрица Linux / Windows / macOS: `npm run tauri build -- --bundles deb,appimage` / `nsis` / `app,dmg`; шаблоны раннеров кладутся в `core-rust/templates` | `desktop-app-linux`, `desktop-app-windows`, `desktop-app-macos` |
-| `release` | По тегу `v*` (когда обязательные job'ы успешны) собирает архив `webify-core-<тег>.zip`, APK и desktop-бандлы и публикует GitHub Release через `gh` | `release-files` |
+| `detect-apps` | Checks whether `android-app` / `desktop-app` exist in the repository | outputs `android`, `desktop` |
+| `android-template` | Regenerates icons and builds the template's `app-release-unsigned.apk` | `base-template` |
+| `desktop-runners` | Windows / Ubuntu 22.04 / macOS 14 matrix, universal runner via `lipo` | `runner-windows`, `runner-linux`, `runner-macos` |
+| `rust-android-libs` | Downloads the templates into `core-rust/templates/`, builds `libwebify_core.so` for `arm64-v8a`, `armeabi-v7a`, `x86_64` (NDK `27.0.12077973`, `cargo-ndk`, API 24) and generates UniFFI Kotlin bindings | `webify-jni-libs`, `webify-kotlin-bindings` |
+| `android-app` | Builds the Webify APK builder: Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, Compose; jniLibs and UniFFI Kotlin bindings are copied into `app/src/main/` | `android-app-release` (APK, AAB) |
+| `desktop-app` | Linux / Windows / macOS matrix: `npm run tauri build -- --bundles deb,appimage` / `nsis` / `app,dmg`; runner templates are placed into `core-rust/templates` | `desktop-app-linux`, `desktop-app-windows`, `desktop-app-macos` |
+| `release` | On a `v*` tag (when required jobs succeed), assembles the `webify-core-<tag>.zip` archive, APK and desktop bundles and publishes a GitHub Release via `gh` | `release-files` |
 
-Что ожидают job'ы приложений:
+What the app jobs expect:
 
-- `android-app` — Gradle-проект с модулем `app` (`gradle -p android-app assembleRelease`);
-  JNI-библиотеки скачиваются в `android-app/app/src/main/jniLibs`, Kotlin-биндинги
-  UniFFI — в `android-app/app/src/main/java`. Для подписи release-сборки
-  используются secrets: `WEBIFY_KEYSTORE_BASE64` (keystore в base64),
-  `WEBIFY_KEYSTORE_PASSWORD`, `WEBIFY_KEY_ALIAS`, `WEBIFY_KEY_PASSWORD` (keystore
-  раскладывается в `WEBIFY_KEYSTORE_PATH`); без них собирается unsigned APK.
-- `desktop-app` — проект Tauri v2 (`npm run tauri build`, бандлы в
-  `desktop-app/src-tauri/target/release/bundle`); шаблоны раннеров перед сборкой
-  кладутся в `core-rust/templates`. `rpm` намеренно не собирается (нужен `rpmbuild`).
+- `android-app` — a Gradle project with an `app` module (`gradle -p android-app assembleRelease`);
+  JNI libraries are downloaded into `android-app/app/src/main/jniLibs`, UniFFI
+  Kotlin bindings go into `android-app/app/src/main/java`. Release signing uses
+  the secrets `WEBIFY_KEYSTORE_BASE64` (base64-encoded keystore),
+  `WEBIFY_KEYSTORE_PASSWORD`, `WEBIFY_KEY_ALIAS`, `WEBIFY_KEY_PASSWORD` (the
+  keystore is unpacked to `WEBIFY_KEYSTORE_PATH`); without them an unsigned APK
+  is built.
+- `desktop-app` — a Tauri v2 project (`npm run tauri build`, bundles in
+  `desktop-app/src-tauri/target/release/bundle`); runner templates are placed
+  into `core-rust/templates` before the build. `rpm` is intentionally not built
+  (it needs `rpmbuild`).
 
-`release` не публикуется, если упал или отменён любой из job'ов, включая приложения.
+`release` is not published if any job, including the app jobs, failed or was
+cancelled.
 
-Релиз **0.1.0** (тег `Beta`) был опубликован вручную из артефактов CI; job
-`release` для следующих версий по-прежнему запускается по тегам `v*`.
+Releases **0.1.0** (tag `Beta`) and **0.1.1** (tag `0.1.1`) were published from
+CI artifacts; the `release` job for future versions runs on `v*` tags.
 
 ---
 
-## Приложения-сборщики
+## Builder apps
 
-Оба приложения оформлены в стиле **Material 3 Expressive** (токены света/тёмной
-темы, один герой на экран, пилюльные сегменты и кнопки с морфингом формы,
-пружины, поддержка `reduced motion`, доступность с клавиатуры и для скринридера):
-форма сборки и экран результата с артефактами, предупреждениями и итоговым
-`app_config.json`. Сборка идёт локально, без сети.
+Both apps follow the **Material 3 Expressive** style (light/dark theme tokens,
+one hero per screen, pill segments and shape-morphing buttons, springs,
+`reduced motion` support, keyboard and screen reader accessibility): the build
+form and the result screen with artifacts, warnings and the final
+`app_config.json`. The build runs locally, offline.
+
+**UI language: English / Russian.**
+
+- `desktop-app`: an **EN / RU** switch in the window top bar. All strings live in
+  the `I18N` dictionary (`en` and `ru`); on first launch the language is detected
+  from `navigator.language` (`ru*` → Russian, otherwise English), and the user's
+  choice is stored in `localStorage` (`webify.lang`).
+- `android-app`: the gear button in the header opens the “Settings” dialog →
+  “Interface language”: “System default” (default), English or Russian. The
+  choice is stored in `SharedPreferences` (`webify_prefs`, key `ui_language`) and
+  applied immediately via `AppLocale.kt` and Activity recreation. Strings live in
+  `res/values/strings.xml` (English, the default locale) and
+  `res/values-ru/strings.xml` (Russian).
 
 ### `desktop-app` — Windows / Linux / macOS (Tauri v2)
 
-Окно загружает самодостаточный `desktop-app/ui/index.html` (без сборщика и
-внешних CDN). Rust-команды в `src-tauri/src/main.rs` вызывают `webify-core`
-напрямую и шлют прогресс событием `webify-progress` (`{ stage, percent }`).
+The window loads the self-contained `desktop-app/ui/index.html` (no bundler and
+no external CDNs). Rust commands in `src-tauri/src/main.rs` call `webify-core`
+directly and report progress via the `webify-progress` event
+(`{ stage, percent }`).
 
 ```bash
 cd desktop-app
 npm install
-npm run tauri dev                                  # окно Webify в dev-режиме
+npm run tauri dev                                  # Webify window in dev mode
 npm run tauri build -- --bundles deb,appimage      # Linux
 npm run tauri build -- --bundles nsis              # Windows
 npm run tauri build -- --bundles app,dmg           # macOS
 ```
 
-Нужны Node 20+, Rust stable и системные зависимости Tauri: на Linux —
+Requires Node 20+, Rust stable and Tauri system dependencies: on Linux —
 `libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
-librsvg2-dev libayatana-appindicator3-dev libxdo-dev patchelf`; на Windows —
-WebView2 Runtime, на macOS — Xcode Command Line Tools. Бандлы появляются в
+librsvg2-dev libayatana-appindicator3-dev libxdo-dev patchelf`; on Windows —
+WebView2 Runtime; on macOS — Xcode Command Line Tools. Bundles appear in
 `desktop-app/src-tauri/target/release/bundle/`.
 
-Возможности формы: источник `URL`, `HTML` (разметка или файл), `ZIP` и `Папка`
-с готовым сайтом; название, package id с живым предпросмотром (транслит как в
-ядре), версия и код версии, своя иконка, платформы, поведение (ориентация экрана
-Android-приложения — авто / портрет / альбомная, полный экран, масштаб, обновление
-жестом, отладка WebView), доступы (камера, микрофон, геолокация, уведомления),
-PIN-код (4–10 цифр), ссылка на манифест обновлений (`update_url`), выбор папки
-результатов. При первом запуске поверх формы
-открывается окно «Куда сохранять приложения?»: выбранная папка запоминается в
-`localStorage` (`webify.outputDir`) и подставляется при следующих запусках;
-закрыть окно можно кнопкой «Продолжить» или клавишей Escape.
-Статус встроенных в ядро шаблонов показывается в боковой колонке; если шаблона
-нет, выводится предупреждение, а сборка под эту платформу честно завершится
-ошибкой ядра.
+Form features: source `URL`, `HTML` (markup or file), `ZIP` and `Folder` with a
+ready site; name, package id with a live preview (empty field — the core
+generates a unique id like `org.webify.<slug>.xxxxxx`; transliteration matches
+the core), version and version code, custom icon, platforms, behaviour (Android
+screen orientation — auto / portrait / landscape, fullscreen, zoom, pull to
+refresh, WebView debugging), permissions (camera, microphone, geolocation,
+notifications), PIN code (4–10 digits), update manifest link (`update_url`),
+output folder picker. On first launch a “Where should apps be saved?” dialog
+opens over the form: the selected folder is remembered in `localStorage`
+(`webify.outputDir`) and reused on later launches; the dialog can be closed with
+the “Continue” button or the Escape key. The status of templates embedded into
+the core is shown in the side column; if a template is missing, a warning is
+displayed and a build for that platform fails honestly with a core error.
 
-### `android-app` — сборщик для Android (Kotlin + Jetpack Compose)
+### `android-app` — builder for Android (Kotlin + Jetpack Compose)
 
-Тот же сценарий для Android: Compose-интерфейс (`Ui.kt`), состояние и импорт
-выбранных файлов через SAF во внутренний кэш (`WebifyViewModel.kt`), тонкая
-обёртка над сгенерированными Kotlin-биндингами UniFFI (`Core.kt`). Нужны JDK 17,
-Android SDK Platform 35, Build-Tools 35.0.0, Gradle 8.11.1 и встроенные в
-`app/src/main/` jniLibs + Kotlin-биндинги (их готовят job'ы `rust-android-libs`
-и `android-app`).
+The same scenario for Android: Compose UI (`Ui.kt`), state and import of picked
+files through SAF into the internal cache (`WebifyViewModel.kt`), a thin wrapper
+over the generated UniFFI Kotlin bindings (`Core.kt`). Requires JDK 17, Android
+SDK Platform 35, Build-Tools 35.0.0, Gradle 8.11.1 and jniLibs + Kotlin bindings
+embedded into `app/src/main/` (prepared by the `rust-android-libs` and
+`android-app` jobs).
 
 ```bash
 gradle -p android-app assembleRelease
 ```
 
-APK — в `android-app/app/build/outputs/apk/release/`. Для подписанной сборки
-задайте `WEBIFY_KEYSTORE_PATH`, `WEBIFY_KEYSTORE_PASSWORD`, `WEBIFY_KEY_ALIAS`,
-`WEBIFY_KEY_PASSWORD`. Если переменных нет, но рядом лежит
-`android-app/webify-ci.keystore` (он в репозитории), APK подписывается этим
-постоянным ключом (alias `webify-ci`, пароль `android`, PKCS12); именно его
-использует CI, когда release-секреты не заданы. Поэтому каждая новая сборка
-ставится поверх предыдущей как обновление. Номер версии в CI берётся из
-`github.run_number` (`WEBIFY_VERSION_CODE`), локально — `1`.
+The APK goes to `android-app/app/build/outputs/apk/release/`. For a signed build,
+set `WEBIFY_KEYSTORE_PATH`, `WEBIFY_KEYSTORE_PASSWORD`, `WEBIFY_KEY_ALIAS`,
+`WEBIFY_KEY_PASSWORD`. If the variables are not set but
+`android-app/webify-ci.keystore` is present (it is in the repository), the APK is
+signed with this permanent key (alias `webify-ci`, password `android`, PKCS12);
+that is exactly what CI uses when release secrets are not provided. So every new
+build installs over the previous one as an update. In CI the version code comes
+from `github.run_number` (`WEBIFY_VERSION_CODE`), locally it is `1`.
 
-**Первый запуск и папка результатов.** При первом запуске открывается экран
-«Куда сохранять приложения?»: можно выбрать обычную папку через системный выбор
-папки SAF (`ActivityResultContracts.OpenDocumentTree`, например Download) или
-оставить служебную `Android/data/org.webify.builder/files/Webify`. Выбор
-сохраняется в `SharedPreferences` (`webify_prefs`) с
-`takePersistableUriPermission`; после каждой сборки готовые файлы копируются в
-`<выбранная папка>/Webify` (через `androidx.documentfile`), а на экране результата
-видно, куда именно. Поменять или сбросить папку можно в разделе «Куда сохранять»
-формы; ключи подписи при этом остаются в служебной папке.
+**First launch and output folder.** On first launch the “Where should apps be
+saved?” screen opens: you can pick a regular folder through the system SAF folder
+picker (`ActivityResultContracts.OpenDocumentTree`, e.g. Download) or keep the
+service folder `Android/data/org.webify.builder/files/Webify`. The choice is saved
+in `SharedPreferences` (`webify_prefs`) with `takePersistableUriPermission`; after
+every build the finished files are copied to `<selected folder>/Webify` (via
+`androidx.documentfile`), and the result screen shows exactly where. The folder
+can be changed or reset in the “Where to save” section of the form; signing keys
+stay in the service folder.
 
-**Форма.** Помимо общего набора полей, на Android доступны сегмент ориентации
-экрана («Авто» / «Портрет» / «Альбомная»), раздел «Обновления» (ссылка на
-манифест обновлений) и карточка выбора папки. Поле
-`orientation` уходит в `BuildRequest.orientation` ядра, `updateUrl` — в
-`BuildRequest.updateUrl`. В отличие от desktop,
-папка-источник здесь не выбирается: SAF не даёт ядру читать произвольное дерево
-как путь (доступны URL, HTML и ZIP).
+**Form.** Besides the common set of fields, Android has a screen orientation
+segment (“Auto” / “Portrait” / “Landscape”), an “Updates” section (update
+manifest link) and a folder picker card. The `orientation` field goes to the
+core's `BuildRequest.orientation`, `updateUrl` to `BuildRequest.updateUrl`.
+Unlike desktop, a source folder cannot be picked here: SAF does not let the core
+read an arbitrary tree as a path (URL, HTML and ZIP are available).
 
-### «Мои проекты» и обновление в один клик
+### “My Projects” and one-click updates
 
-После каждой успешной сборки `webify-core` сохраняет проект в
-`<папка результатов>/.webify/projects/<package_id>.json` и копирует туда иконку
-(`<package_id>.png`). Рядом, в `.webify/keys/<package_id>.p8` (+ `.crt.der`),
-лежит ключ подписи — если он на месте, обновление Android-приложения встаёт
-поверх старой версии.
+After every successful build, `webify-core` saves the project to
+`<output folder>/.webify/projects/<package_id>.json` and copies the icon there
+(`<package_id>.png`). Next to it, in `.webify/keys/<package_id>.p8`
+(+ `.crt.der`), lies the signing key and certificate of this app. The key and
+certificate (ECDSA P-256, `CN=<package_id>`, random serial number) are created
+per unique `package_id`, so different apps are signed with different keys; when
+the key is in place, an Android app update installs over the old version.
 
-- **Ядро** (`core-rust/src/projects.rs`, экспорт в `ffi.rs`):
-  `list_saved_projects`, `prepare_update_request` (`version_code + 1`, патч-версия
-  `version_name`: `1.0.0 → 1.0.1`), `delete_saved_project`,
-  `export_project_bundle` / `import_project_bundle` (архив `.webify-proj` с
-  настройками, иконкой и ключами подписи).
-- **desktop-app**: вкладка «Мои проекты» с карточками (иконка, название,
-  package id, версия, бейдж «Ключ подписи сохранён»), кнопки «Обновить»,
-  «Экспорт», «Удалить» и «Импорт .webify-proj». «Обновить» подставляет
-  настройки, увеличивает версию, подсвечивает режим обновления и блокирует
-  Package ID замком с подсказкой «Зафиксировано для установки поверх старой
-  версии».
-- **android-app**: вкладки «Сборка» / «Проекты»; «Обновить» подставляет
-  параметры и сразу собирает обновление для URL либо открывает форму с баннером
-  обновления для выбора нового ZIP/HTML. После сборки на экране результата
-  появляется кнопка «Установить обновление» — APK ставится поверх старой версии
-  с сохранением данных. Бандлы `.webify-proj` можно экспортировать и
-  импортировать через SAF.
+- **Core** (`core-rust/src/projects.rs`, exported in `ffi.rs`):
+  `list_saved_projects`, `prepare_update_request` (`version_code + 1`, patch
+  version in `version_name`: `1.0.0 → 1.0.1`), `delete_saved_project`,
+  `export_project_bundle` / `import_project_bundle` (a `.webify-proj` archive
+  with settings, icon and signing keys).
+- **desktop-app**: “My Projects” tab with cards (icon, name, package id,
+  version, “Signing key saved” badge), buttons “Update”, “Export”, “Delete” and
+  “Import .webify-proj”. “Update” fills in the settings, bumps the version,
+  highlights update mode and locks the Package ID with a lock and the hint
+  “Locked to install over the previous version”.
+- **android-app**: “Build” / “Projects” tabs; “Update” fills in the parameters
+  and immediately builds an update for a URL, or opens the form with an update
+  banner to pick a new ZIP/HTML. After the build, the result screen shows an
+  “Install update” button — the APK installs over the old version keeping the
+  data. `.webify-proj` bundles can be exported and imported via SAF.
 
 ---
 
-## Использование ядра из Rust
+## MCP server and `webify-cli`
+
+`mcp-server/` contains a Python MCP server ([FastMCP](https://gofastmcp.com)):
+it gives AI agents (Claude Desktop, Cursor, OpenCode, etc.) tools to work with
+Webify. The server is a thin layer; every tool calls the `webify-cli` binary
+from `core-rust` (JSON over stdin/stdout, progress goes to stderr).
+
+```bash
+cargo build --release -p webify-core --bin webify-cli   # target/release/webify-cli
+uv pip install -e ./mcp-server      # or: python3 -m pip install -e ./mcp-server
+```
+
+| Tool | What it does |
+| --- | --- |
+| `webify_build_app` | Builds an app from a URL, HTML, ZIP or folder for Android / Windows / Linux / macOS: name, icon, PIN, orientation, permissions, theme, window |
+| `webify_list_projects` | Lists saved projects: settings, versions, artifacts, whether the signing key is stored |
+| `webify_update_project` | Updates a project in one click: `version_code + 1`, patch version, the same `package_id` and the same signing key |
+| `webify_check_templates` | Checks which templates (`base_template.apk`, `runner-win.exe`, `runner-linux`, `runner-macos`) are compiled into the core |
+
+Environment variables: `WEBIFY_CLI` — path to the binary, `WEBIFY_OUTPUT_DIR` —
+default build folder (`~/Webify`), `WEBIFY_STORAGE_DIR` — where
+`.webify/projects` and `.webify/keys` live. Client configs and example prompts
+are in [mcp-server/README.md](mcp-server/README.md).
+
+`webify-cli` can also be used without MCP, for example in scripts:
+
+| Command | Purpose |
+| --- | --- |
+| `webify-cli version` | Core version (`app_version()`); aliases `--version`, `-V` |
+| `webify-cli templates` | Which templates are embedded: `templates`, `complete`, `missing`, `files`, `message`; aliases `check-templates`, `check_templates` |
+| `webify-cli defaults [--app-name <name>]` | A JSON `BuildRequest` skeleton with default values (`{"ok": true, "request": {…}}`); alias `new-request` |
+| `webify-cli build --output <dir> [--request <file\|->]` | Builds from a JSON request on stdin or in a file; returns `package_id`, `app_name`, `version_name`, `version_code`, `output_dir`, `artifacts`, `warnings`, `config`, `project` |
+| `webify-cli list --storage <dir>` | Saved projects from `<storage>/.webify/projects`: `storage_dir`, `count`, `projects` (each project has `has_signing_key`); alias `projects` |
+| `webify-cli update --storage <dir> --package-id <id> [--output <dir>] [--platforms android,windows,…] [--version-name X]` | Updates a project: `version_code + 1`, patch version, the same `package_id` and key; keys are synced from `<storage>/.webify/keys` into the output folder (explicit `--output`, else the project's last output folder, else `<storage>`). Returns the same fields as `build` plus `updated`, `previous_version_code`, `previous_version_name` |
+| `webify-cli help` | Usage help (`USAGE`); aliases `--help`, `-h` |
+
+In a `build` JSON request only `app_name` and `source` are required (a URL, an
+HTML string, a path to a ZIP or a folder); `source_kind` (`url` / `html` / `zip` /
+`folder`) can be omitted — it is detected automatically. All other fields are
+optional: `platforms`, `package_id`, `icon_path`, `pin_code`, `orientation`,
+`version_name`, `version_code`, `camera`, `microphone`, `geolocation`,
+`notifications`, `fullscreen`, `allow_zoom`, `pull_to_refresh`, `allow_devtools`,
+`theme_color`, `background_color`, `update_url`, `window_width`,
+`window_height`, `window_resizable`. The response is one JSON object on stdout:
+`{"ok": true, ...}` or `{"ok": false, "error": "…"}` with exit code 1; build
+progress goes to stderr.
+
+```bash
+echo '{"app_name":"Demo","source":"https://example.com","platforms":["android"]}' \
+  | webify-cli build --output ~/Webify
+webify-cli list --storage ~/Webify
+webify-cli update --storage ~/Webify --package-id org.webify.demo.k3f9q2 \
+  --platforms android --version-name 1.0.2
+webify-cli templates
+```
+
+---
+
+## Using the core from Rust
 
 ```rust
 use std::path::Path;
 use webify_core::{build_with_progress, Platform, SourceKind};
 
 fn main() -> webify_core::Result<()> {
-    // Значения по умолчанию: package id и версия выводятся из названия,
-    // тема #006A60, окно 1280×800, включены все платформы.
-    let mut request = webify_core::ffi::new_build_request("Моё приложение".into());
+    // Defaults: the package id is generated uniquely
+    // (org.webify.<slug>.<random suffix>), version 1.0.0,
+    // theme #006A60, window 1280×800, all platforms enabled.
+    let mut request = webify_core::ffi::new_build_request("My App".into());
     request.source_kind = SourceKind::Zip;
     request.source = "export-from-ai-studio.zip".into();
     request.icon_path = Some("my-icon.png".into());
     request.platforms = vec![Platform::Android, Platform::Windows, Platform::Linux, Platform::MacOs];
 
-    // progress(этап, процент) вызывается по ходу сборки.
+    // progress(stage, percent) is called during the build.
     let report = build_with_progress(&request, Path::new("out"), |stage, percent| {
         eprintln!("{stage}: {percent}%");
     })?;
 
     for artifact in &report.artifacts {
-        println!("{} — {} байт", artifact.path, artifact.size_bytes);
+        println!("{} — {} bytes", artifact.path, artifact.size_bytes);
     }
     Ok(())
 }
 ```
 
-Полезные модули:
+Useful modules:
 
-- `webify_core::config::AppConfig` — конфигурация и `to_json_pretty()`;
-- `webify_core::source::{extract, offline_fallback_page}` — извлечение исходников;
+- `webify_core::config::AppConfig` — configuration and `to_json_pretty()`;
+- `webify_core::source::{extract, offline_fallback_page}` — source extraction;
 - `webify_core::templates::{templates_status, base_template_apk, runner_linux, ...}`;
-- `webify_core::signing::load_or_create_identity` — самоподписанный ключ приложения
-  (создаётся в папке результата и переиспользуется для обновлений APK).
+- `webify_core::signing::load_or_create_identity` — the app's self-signed ECDSA
+  P-256 key and certificate (created per unique `package_id` in the output folder
+  and reused for APK updates).
 
-### Android / Kotlin через UniFFI
+### Android / Kotlin via UniFFI
 
-Экспортированные функции (`core-rust/src/ffi.rs`):
+Exported functions (`core-rust/src/ffi.rs`):
 
 - `app_version(): String`
-- `templates_status(): TemplateStatus` — какие шаблоны встроены в эту сборку `.so`
-- `new_build_request(app_name: String): BuildRequest` — запрос со значениями по умолчанию
-- `build_app(request: BuildRequest, output_dir: String): BuildReport` — сборка
-- `list_saved_projects(storage_dir: String): Vec<SavedProject>` — сохранённые проекты
-- `prepare_update_request(project: SavedProject): BuildRequest` — запрос на обновление
+- `templates_status(): TemplateStatus` — which templates are embedded into this `.so` build
+- `new_build_request(app_name: String): BuildRequest` — request with default values
+- `build_app(request: BuildRequest, output_dir: String): BuildReport` — build
+- `list_saved_projects(storage_dir: String): Vec<SavedProject>` — saved projects
+- `prepare_update_request(project: SavedProject): BuildRequest` — update request
 - `delete_saved_project(storage_dir: String, package_id: String, delete_keys: bool)`
 - `export_project_bundle(storage_dir: String, package_id: String, bundle_path: String): String`
 - `import_project_bundle(storage_dir: String, bundle_path: String): SavedProject`
 
-Типы `BuildRequest`, `BuildReport`, `BuildArtifact`, `SavedProject`, `TemplateStatus`, перечисления
-`SourceKind`, `Platform` и ошибка `WebifyError` экспортируются в Kotlin как records,
-enums и flat error. Биндинги генерируются командой:
+The types `BuildRequest`, `BuildReport`, `BuildArtifact`, `SavedProject`,
+`TemplateStatus`, the `SourceKind`, `Platform` enums and the `WebifyError` error
+are exported to Kotlin as records, enums and a flat error. Bindings are generated
+with:
 
 ```bash
 cargo run --release -p webify-core --features cli --bin uniffi-bindgen -- \
@@ -400,22 +565,22 @@ cargo run --release -p webify-core --features cli --bin uniffi-bindgen -- \
   --language kotlin --out-dir dist/uniffi-kotlin
 ```
 
-В CI это делает job `rust-android-libs` (артефакты `webify-kotlin-bindings` и
-`webify-jni-libs`). Для работы сгенерированного Kotlin-кода на Android нужна
-зависимость JNA (`net.java.dev.jna:jna`).
+In CI this is done by the `rust-android-libs` job (artifacts
+`webify-kotlin-bindings` and `webify-jni-libs`). Running the generated Kotlin
+code on Android requires the JNA dependency (`net.java.dev.jna:jna`).
 
 ---
 
 ## `app_config.json`
 
-Один и тот же файл пишется в APK (`assets/app_config.json`) и в ZIP-оверлей десктопа
-(`app_config.json`). Схема версии 1:
+The same file is written into the APK (`assets/app_config.json`) and into the
+desktop ZIP overlay (`app_config.json`). Schema version 1:
 
 ```json
 {
   "schema_version": 1,
-  "app_name": "Моё приложение",
-  "package_id": "org.webify.moeprilozhenie",
+  "app_name": "My App",
+  "package_id": "org.webify.myapp.k3f9q2",
   "version_name": "1.0.0",
   "version_code": 1,
   "source_kind": "zip",
@@ -450,34 +615,34 @@ cargo run --release -p webify-core --features cli --bin uniffi-bindgen -- \
 }
 ```
 
-`launch_mode`: `url` (открывать `start_url`, если сайт недоступен — локальная
-заглушка) или `local` (файлы из `assets/www/` / `www/` внутри оверлея).
+`launch_mode`: `url` (open `start_url`; if the site is unreachable, show the
+local stub) or `local` (files from `assets/www/` / `www/` inside the overlay).
 `android.orientation`: `auto` | `portrait` | `landscape` | `sensor`.
-`update.url`: ссылка на JSON-манифест обновлений (`http`/`https`; пусто —
-проверка обновлений выключена), см. следующий раздел.
+`update.url`: link to the JSON update manifest (`http`/`https`; empty disables
+update checks), see the next section.
 
 ---
 
-## Обновления собранных приложений
+## Updating built apps
 
-Если в `BuildRequest.update_url` (в сборщиках — поле «Манифест обновлений», в
-`app_config.json` — `update.url`) указана ссылка на JSON-манифест, собранное
-приложение при запуске проверяет его и предлагает установить версию с большим
-`version_code`. Пустая строка — проверка выключена.
+If `BuildRequest.update_url` (in the builders — the “Update manifest” field, in
+`app_config.json` — `update.url`) points to a JSON manifest, the built app checks
+it on launch and offers to install a version with a higher `version_code`. An
+empty string disables the check.
 
-Когда `update_url` задан, ядро пишет в папку результатов заготовку
-`webify-update.json` с реальными SHA-256 файлов; для macOS рядом собирается
-`<slug>-macos.zip` с `.app`-бандлом (его SHA-256 тоже уже в манифесте). Перед
-публикацией замените имена файлов в `url` на прямые ссылки хостинга
-(относительные ссылки разрешаются от адреса манифеста), при желании заполните
-`notes` и выложите манифест по адресу `update.url`:
+When `update_url` is set, the core writes a draft `webify-update.json` with real
+file SHA-256 hashes into the output folder; for macOS it also builds
+`<slug>-macos.zip` with the `.app` bundle next to it (its SHA-256 is already in
+the manifest). Before publishing, replace the file names in `url` with direct
+hosting links (relative links are resolved against the manifest URL), optionally
+fill in `notes`, and host the manifest at `update.url`:
 
 ```json
 {
   "schema_version": 1,
   "version_name": "1.2.0",
   "version_code": 12,
-  "notes": "Что нового в этой версии",
+  "notes": "What's new in this version",
   "platforms": {
     "android": { "url": "https://example.com/app-1.2.0.apk", "sha256": "…" },
     "windows": { "url": "https://example.com/App.exe", "sha256": "…" },
@@ -487,101 +652,109 @@ cargo run --release -p webify-core --features cli --bin uniffi-bindgen -- \
 }
 ```
 
-- `version_code` должен быть больше установленного, иначе предложение не появится;
-- `sha256` (hex, регистр не важен) необязателен, но если задан, скачанный файл
-  сверяется с ним до установки;
-- приложение берёт только запись своей платформы: `android`, `windows`, `linux`
-  или `macos`.
+- `version_code` must be greater than the installed one, otherwise no prompt
+  appears;
+- `sha256` (hex, case-insensitive) is optional, but if set, the downloaded file
+  is verified against it before installation;
+- the app only takes the entry for its own platform: `android`, `windows`,
+  `linux` or `macos`.
 
-Как ставится обновление:
+How updates are installed:
 
-- **Android** — диалог «Доступно обновление»; после согласия APK скачивается в
-  кэш, проверяется SHA-256 и package id, затем отдаётся системному установщику
-  через `FileProvider` (`<package_id>.webify.update`). На Android 8+ приложение
-  один раз попросит разрешение «Установка неизвестных приложений» (разрешение
-  `REQUEST_INSTALL_PACKAGES` уже добавлено в шаблон). Обновление ставится поверх
-  только с тем же package id и тем же ключом подписи: ключи ядро хранит в
-  `<output_dir>/.webify/keys/<package_id>.*`, поэтому следующую версию собирайте
-  в ту же папку результатов.
-- **Windows** — оверлей с версией и заметками; после согласия EXE скачивается,
-  проверяется и подменяется `.cmd`-скриптом после выхода приложения, которое
-  затем запускается заново.
-- **Linux** — исполняемый файл (или AppImage, если задана переменная `APPIMAGE`)
-  атомарно заменяется на месте, приложение перезапускается; папка с файлом
-  должна быть доступна на запись.
-- **macOS** — скачивается `<slug>-macos.zip`, распаковывается; скрипт
-  дожидается выхода приложения, заменяет `.app`, снимает quarantine
-  (`xattr -dr com.apple.quarantine`) и открывает обновлённый бандл. Если `.app`
-  лежит в недоступной для записи папке, замена не удастся.
+- **Android** — an “Update available” dialog; after consent the APK is downloaded
+  into the cache, its SHA-256 and package id are verified, then it is handed to
+  the system installer via `FileProvider` (`<package_id>.webify.update`). On
+  Android 8+ the app asks once for the “Install unknown apps” permission
+  (`REQUEST_INSTALL_PACKAGES` is already in the template). An update installs
+  over the old version only with the same package id and the same signing key:
+  the core stores keys in `<output_dir>/.webify/keys/<package_id>.*`, so build
+  the next version into the same output folder.
+- **Windows** — an overlay with the version and notes; after consent the EXE is
+  downloaded, verified and replaced by a `.cmd` script after the app exits, then
+  restarted.
+- **Linux** — the executable (or an AppImage, if the `APPIMAGE` variable is set)
+  is atomically replaced in place and the app restarts; the folder must be
+  writable.
+- **macOS** — `<slug>-macos.zip` is downloaded and unpacked; a script waits for
+  the app to exit, replaces the `.app`, clears quarantine
+  (`xattr -dr com.apple.quarantine`) and opens the updated bundle. If the `.app`
+  is in a read-only folder, replacement fails.
 
 ---
 
-## Сайт Webify (`site/`)
+## Webify website (`site/`)
 
-Лендинг проекта — один самодостаточный файл `site/index.html`: CSS, JavaScript и
-иконка (data-URI) встроены внутрь, внешних файлов и CDN нет. Поэтому его можно
-открыть двойным кликом, положить на любой хостинг или раздать через GitHub Pages
-как есть.
+The project landing page is one self-contained file `site/index.html`: CSS,
+JavaScript and the icon (data URI) are inlined, with no external files or CDNs.
+So it can be opened with a double click, put on any hosting or served via GitHub
+Pages as is.
 
 ```bash
 python3 -m http.server 8080 -d site   # http://localhost:8080
 ```
 
-Оформление — Material 3 Expressive в фирменном `#006A60`: тёмная тема по
-умолчанию и переключатель светлой (выбор запоминается в `localStorage`),
-крупная типографика, пилюльные кнопки с морфингом формы, `prefers-reduced-motion`,
-видимые фокус-кольца, мобильное меню и аккордеон FAQ. В hero — интерактивный
-макет телефона с переключателем ориентации («Авто» / «Портрет» / «Альбомная»),
-блоки возможностей, шагов, платформ, FAQ и CTA со ссылками на GitHub.
+Design — Material 3 Expressive in the brand `#006A60`: dark theme by default with
+a light theme switch (the choice is remembered in `localStorage`), large
+typography, shape-morphing pill buttons, `prefers-reduced-motion`, visible focus
+rings, a mobile menu and an FAQ accordion. The hero has an interactive phone
+mockup with an orientation switch (“Auto” / “Portrait” / “Landscape”), plus
+features, steps, platforms, FAQ and a CTA with GitHub links.
 
 ---
 
-## Ограничения
+## Limitations
 
-- **Android-подпись** — только APK Signature Scheme v2 с самоподписанным ключом,
-  который создаётся в папке результата (`<output_dir>/.webify/keys/<package_id>.p8`
-  и `.crt.der`) и затем переиспользуется: новые версии, собранные в том же
-  `outputDir` с тем же `package_id`, подписываются тем же сертификатом и ставятся
-  поверх старой. Храните эту папку (и ключи) — без неё обновить установленное
-  приложение не получится. AAB, v3/v4 и Play App Signing не поддерживаются.
-- **Шаблоны не в git.** Без CI или ручной сборки шаблонов ядро вернёт
-  `WebifyError::Template`. Ветка `Url` работает и без них (заглушка встраивается в
-  исходники), но сборка APK/EXE всё равно требует соответствующего шаблона.
-- **URL-режим** не скачивает сайт: страница открывается в WebView по сети, поэтому
-  офлайн не работает (кроме локальной заглушки). Некоторые сайты могут ограничивать
-  открытие во встроенном браузере.
-- **Windows** требует установленный WebView2 Runtime (есть в Windows 10/11 по
-  умолчанию); «голый» раннер может не иметь иконки, пока ядро не запатчит ресурсы.
-- **Linux** требует системные библиотеки WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`);
-  раннер собран на Ubuntu 22.04 (glibc ≥ 2.35), для более старых дистрибутивов
-  пересоберите его.
-- **macOS**: бандл не подписан и не нотаризован — при первом запуске может
-  понадобиться «Открыть» через контекстное меню или снять карантин
+- **Android signing** — APK Signature Scheme v2 only, with an ECDSA P-256
+  self-signed key created in the output folder for every unique `package_id`
+  (`<output_dir>/.webify/keys/<package_id>.p8` and `.crt.der`, Subject
+  `CN=<package_id>`, random serial number) and then reused: new versions built
+  into the same `outputDir` with the same `package_id` are signed with the same
+  certificate and install over the old one. Keep this folder (and the keys) —
+  without them you cannot update an installed app. AAB, v3/v4 and Play App
+  Signing are not supported.
+- **Templates are not in git.** Without CI or a manual template build, the core
+  returns `WebifyError::Template`. The `Url` branch works without them (the stub
+  is compiled into the sources), but building an APK/EXE still needs the
+  corresponding template.
+- **URL mode** does not download the site: the page opens in a WebView over the
+  network, so it does not work offline (except for the local stub). Some sites
+  may restrict opening in an embedded browser.
+- **Windows** requires the WebView2 Runtime (present by default on Windows
+  10/11); a “bare” runner may lack an icon until the core patches the resources.
+- **Linux** requires the WebKitGTK 4.1 system libraries
+  (`libwebkit2gtk-4.1-0`); the runner is built on Ubuntu 22.04 (glibc ≥ 2.35),
+  rebuild it for older distributions.
+- **macOS**: the bundle is not signed or notarized — on first launch you may
+  need to open it via the context menu or clear quarantine
   (`xattr -dr com.apple.quarantine MyApp.app`).
-- **`desktop-app`** требует системный WebView2/WebKitGTK/WKWebView (как и раннеры
-  выше); крейт `tauri` и плагин диалогов на момент написания не компилировались в
-  этом окружении (нет GTK/WebKitGTK), проверка — статическая и через CI.
-- **`android-app`** без jniLibs и сгенерированных Kotlin-биндингов UniFFI не
-  компилируется (их кладёт CI); для работы Kotlin-кода нужна библиотека JNA.
-  При отсутствии нативной библиотеки приложение не падает, а показывает понятную
-  ошибку в интерфейсе.
+- **`desktop-app`** requires the system WebView2/WebKitGTK/WKWebView (like the
+  runners above); at the time of writing the `tauri` crate and the dialog plugin
+  were not compiled in this environment (no GTK/WebKitGTK), so verification is
+  static and via CI.
+- **`android-app`** does not compile without jniLibs and generated UniFFI Kotlin
+  bindings (CI provides them); running the Kotlin code needs the JNA library.
+  If the native library is missing, the app does not crash and shows a clear
+  error in the UI. The UI is localized into English and Russian; error messages
+  coming from the core or from `Core.kt` when the native library is missing may
+  remain in Russian.
 
 ---
 
-## Иконки и Material 3 Expressive
+## Icons and Material 3 Expressive
 
-- Фирменный стиль: тёмно-хвойный `#00382F` → `#006A60` → `#26A69A`, искра `#E8F5A2`,
-  squircle `rx=128`, орбита и знак W из двух капсул (`assets/webify-icon.svg`).
-- `scripts/gen_icons.py` генерирует PNG 16–1024, `icon.ico`, `icon.icns` и Android
-  `mipmap-*` (legacy, round, adaptive foreground, monochrome) из SVG. Нужны Pillow и
-  один из рендереров: CairoSVG, `rsvg-convert` или Inkscape.
-- Демо-страницы шаблонов (Android `assets/www/index.html`, desktop
-  `fallback.html` и локальная заглушка `offline_fallback_page` в `source.rs`)
-  самодостаточны (без внешних шрифтов, скриптов и картинок), поддерживают светлую и
-  тёмную темы, `prefers-reduced-motion: reduce`, фокус-кольца и `aria-live`.
-- Справочник по токенам, форме и motion-рецептам — локальный скилл
-  Material 3 Expressive (`.opencode/skills/`, в репозиторий не входит).
+- Brand style: dark pine `#00382F` → `#006A60` → `#26A69A`, spark `#E8F5A2`,
+  squircle `rx=128`, an orbit and a W mark made of two capsules
+  (`assets/webify-icon.svg`).
+- `scripts/gen_icons.py` generates PNG 16–1024, `icon.ico`, `icon.icns` and
+  Android `mipmap-*` (legacy, round, adaptive foreground, monochrome) from SVG.
+  Requires Pillow and one of the renderers: CairoSVG, `rsvg-convert` or Inkscape.
+- Template demo pages (Android `assets/www/index.html`, desktop `fallback.html`
+  and the local stub `offline_fallback_page` in `source.rs`) are self-contained
+  (no external fonts, scripts or images), support light and dark themes,
+  `prefers-reduced-motion: reduce`, focus rings and `aria-live`.
+- Token, shape and motion recipe reference — the local Material 3 Expressive
+  skill (`.opencode/skills/`, not in the repository).
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

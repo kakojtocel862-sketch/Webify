@@ -62,6 +62,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -69,6 +70,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -98,6 +100,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -153,9 +156,10 @@ private fun LocationSetupScreen(vm: WebifyViewModel) {
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) vm.onLocationTreePicked(uri)
     }
+    val noFolderPicker = stringResource(R.string.err_no_folder_picker)
     val pickFolder: () -> Unit = {
         runCatching { folderPicker.launch(null) }
-            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора папки") }
+            .onFailure { vm.reportError(noFolderPicker) }
     }
     val chosenLabel = vm.saveTreeLabel
 
@@ -175,30 +179,26 @@ private fun LocationSetupScreen(vm: WebifyViewModel) {
                         .padding(24.dp),
                 ) {
                     Text(
-                        "ПЕРВЫЙ ЗАПУСК",
+                        stringResource(R.string.onboarding_eyebrow),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onPrimaryContainer.copy(alpha = 0.78f),
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Куда сохранять приложения?",
+                        stringResource(R.string.onboarding_title),
                         style = MaterialTheme.typography.headlineMedium,
                         color = colors.onPrimaryContainer,
                         modifier = Modifier.semantics { heading() },
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        "Готовые APK, EXE, ELF и .app по умолчанию лежат в служебной папке " +
-                            "Android/data/org.webify.builder/files/Webify — из проводника туда трудно попасть. " +
-                            "Выберите обычную папку (например, Download), и Webify после каждой сборки будет " +
-                            "копировать туда готовые файлы.",
+                        stringResource(R.string.onboarding_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onPrimaryContainer.copy(alpha = 0.9f),
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Ключи подписи хранятся внутри приложения, поэтому новые версии собранных " +
-                            "приложений ставятся поверх старых.",
+                        stringResource(R.string.onboarding_keys_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onPrimaryContainer.copy(alpha = 0.78f),
                     )
@@ -208,23 +208,24 @@ private fun LocationSetupScreen(vm: WebifyViewModel) {
                 Spacer(Modifier.height(20.dp))
                 TonalCard {
                     Text(
-                        "ПАПКА ДЛЯ ГОТОВЫХ ФАЙЛОВ",
+                        stringResource(R.string.onboarding_folder_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = if (chosenLabel != null) {
-                            "«$chosenLabel/Webify» — файлы будут копироваться сюда"
+                            stringResource(R.string.onboarding_folder_chosen, chosenLabel)
                         } else {
-                            "Пока не выбрана — файлы останутся в служебной папке приложения"
+                            stringResource(R.string.onboarding_folder_default)
                         },
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.onSurface,
                     )
                     Spacer(Modifier.height(14.dp))
                     WPrimaryButton(
-                        text = if (chosenLabel != null) "Выбрать другую папку" else "Выбрать папку",
+                        text = if (chosenLabel != null) stringResource(R.string.action_choose_other_folder)
+                        else stringResource(R.string.action_choose_folder),
                         onClick = pickFolder,
                         leading = {
                             Icon(
@@ -258,13 +259,13 @@ private fun LocationSetupScreen(vm: WebifyViewModel) {
                 Spacer(Modifier.height(16.dp))
                 if (chosenLabel != null) {
                     WPrimaryButton(
-                        text = "Продолжить",
+                        text = stringResource(R.string.action_continue),
                         onClick = vm::finishLocationSetup,
                         leading = { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(20.dp)) },
                     )
                     Spacer(Modifier.height(10.dp))
                     WPillButton(
-                        text = "Оставить служебную папку",
+                        text = stringResource(R.string.onboarding_keep_default),
                         onClick = {
                             vm.keepDefaultLocation()
                             vm.finishLocationSetup()
@@ -273,7 +274,7 @@ private fun LocationSetupScreen(vm: WebifyViewModel) {
                     )
                 } else {
                     WPrimaryButton(
-                        text = "Продолжить со служебной папкой",
+                        text = stringResource(R.string.onboarding_continue_default),
                         onClick = vm::finishLocationSetup,
                         leading = { SparkGlyph(modifier = Modifier.size(20.dp), color = LocalContentColor.current) },
                     )
@@ -282,7 +283,7 @@ private fun LocationSetupScreen(vm: WebifyViewModel) {
             item(key = "note") {
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Папку можно поменять в любой момент на экране сборки.",
+                    stringResource(R.string.onboarding_change_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp),
@@ -309,17 +310,20 @@ private fun BuilderScreen(vm: WebifyViewModel) {
     val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) vm.importIcon(uri)
     }
+    val noFilePicker = stringResource(R.string.err_no_file_picker)
+    val noImagePicker = stringResource(R.string.err_no_image_picker)
+    val noSavePicker = stringResource(R.string.err_no_save_picker)
     val pickHtml: () -> Unit = {
         runCatching { htmlPicker.launch("*/*") }
-            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора файлов") }
+            .onFailure { vm.reportError(noFilePicker) }
     }
     val pickZip: () -> Unit = {
         runCatching { zipPicker.launch("*/*") }
-            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора файлов") }
+            .onFailure { vm.reportError(noFilePicker) }
     }
     val pickIcon: () -> Unit = {
         runCatching { iconPicker.launch("image/*") }
-            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора изображений") }
+            .onFailure { vm.reportError(noImagePicker) }
     }
 
     var exportTarget by remember { mutableStateOf<SavedProject?>(null) }
@@ -335,7 +339,7 @@ private fun BuilderScreen(vm: WebifyViewModel) {
     }
     val pickImport: () -> Unit = {
         runCatching { importBundle.launch("*/*") }
-            .onFailure { vm.reportProjectsError("На устройстве не нашлось приложения для выбора файлов") }
+            .onFailure { vm.reportProjectsError(noFilePicker) }
     }
     val pickExport: (SavedProject) -> Unit = { project ->
         exportTarget = project
@@ -345,7 +349,7 @@ private fun BuilderScreen(vm: WebifyViewModel) {
         runCatching { exportBundle.launch(suggested) }
             .onFailure {
                 exportTarget = null
-                vm.reportProjectsError("На устройстве не нашлось приложения для сохранения файла")
+                vm.reportProjectsError(noSavePicker)
             }
     }
 
@@ -364,13 +368,13 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                 Spacer(Modifier.height(18.dp))
                 PillSegmented(
                     options = listOf(
-                        BuilderTab.BUILD to BuilderTab.BUILD.label,
-                        BuilderTab.PROJECTS to BuilderTab.PROJECTS.label,
+                        BuilderTab.BUILD to stringResource(BuilderTab.BUILD.labelRes),
+                        BuilderTab.PROJECTS to stringResource(BuilderTab.PROJECTS.labelRes),
                     ),
                     selected = vm.tab,
                     onSelect = vm::selectTab,
                     modifier = Modifier.fillMaxWidth(),
-                    contentDescription = "Раздел Webify",
+                    contentDescription = stringResource(R.string.tabs_content_description),
                 )
             }
 
@@ -463,7 +467,7 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                         Spacer(Modifier.height(16.dp))
                         TonalCard {
                             Text(
-                                "Читаем сохранённые проекты…",
+                                stringResource(R.string.projects_loading),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurfaceVariant,
                             )
@@ -474,14 +478,13 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                         Spacer(Modifier.height(16.dp))
                         TonalCard {
                             Text(
-                                "ПОКА ПУСТО",
+                                stringResource(R.string.projects_empty_eyebrow),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant,
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "Соберите приложение на вкладке «Сборка» — оно появится здесь автоматически. " +
-                                    "Или импортируйте бандл .webify-proj с другого устройства.",
+                                stringResource(R.string.projects_empty_body),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = colors.onSurface,
                             )
@@ -490,7 +493,7 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                 } else {
                     item(key = "projects-label") {
                         Spacer(Modifier.height(22.dp))
-                        SectionLabel("Сохранённые приложения")
+                        SectionLabel(stringResource(R.string.projects_saved_label))
                     }
                     items(
                         items = vm.projects,
@@ -510,7 +513,7 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                 item(key = "projects-note") {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text = "Проекты хранятся в ${vm.outputDir}/.webify/projects, ключи подписи — в .webify/keys.",
+                        text = stringResource(R.string.projects_storage_note, vm.outputDir),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 6.dp),
@@ -534,23 +537,21 @@ private fun BuilderScreen(vm: WebifyViewModel) {
             onDismissRequest = { pendingDelete = null },
             title = {
                 Text(
-                    "Удалить проект?",
+                    stringResource(R.string.delete_dialog_title),
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.onSurface,
                 )
             },
             text = {
                 Text(
-                    "Проект «${project.request.appName}» исчезнет из списка. Ключ подписи останется " +
-                        "в папке результатов — обновления с тем же Package ID продолжат " +
-                        "устанавливаться поверх старой версии.",
+                    stringResource(R.string.delete_dialog_body, project.request.appName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
             },
             confirmButton = {
                 WPillButton(
-                    text = "Удалить",
+                    text = stringResource(R.string.action_delete),
                     filled = true,
                     onClick = {
                         vm.deleteProject(project)
@@ -559,7 +560,7 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                 )
             },
             dismissButton = {
-                WPillButton(text = "Отмена", onClick = { pendingDelete = null })
+                WPillButton(text = stringResource(R.string.action_cancel), onClick = { pendingDelete = null })
             },
             containerColor = colors.surfaceContainerHigh,
         )
@@ -569,6 +570,8 @@ private fun BuilderScreen(vm: WebifyViewModel) {
 @Composable
 private fun BrandHeader(version: String) {
     val colors = WTheme.colors
+    val context = LocalContext.current
+    var showSettings by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -577,17 +580,123 @@ private fun BrandHeader(version: String) {
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text("WEBIFY", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-            Text("Сборщик приложений", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+            Text(
+                stringResource(R.string.brand_tagline),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.onSurface,
+            )
         }
-        Text("ядро $version", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        Text(
+            text = stringResource(R.string.core_chip, version),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(4.dp))
+        IconButton(
+            onClick = { showSettings = true },
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Settings,
+                contentDescription = stringResource(R.string.action_settings),
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
     }
+
+    if (showSettings) {
+        LanguageSettingsDialog(
+            current = AppLocale.selected(context),
+            onDismiss = { showSettings = false },
+            onSelected = { choice ->
+                showSettings = false
+                if (choice != AppLocale.selected(context)) {
+                    AppLocale.set(context, choice)
+                    context.findActivity()?.recreate()
+                }
+            },
+        )
+    }
+}
+
+/** Диалог настроек: выбор языка интерфейса (системный / English / Русский). */
+@Composable
+private fun LanguageSettingsDialog(
+    current: String,
+    onDismiss: () -> Unit,
+    onSelected: (String) -> Unit,
+) {
+    val colors = WTheme.colors
+    val options = listOf(
+        AppLocale.SYSTEM to stringResource(R.string.language_system),
+        AppLocale.ENGLISH to stringResource(R.string.language_english),
+        AppLocale.RUSSIAN to stringResource(R.string.language_russian),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onSurface,
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(R.string.settings_language),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                options.forEach { (value, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .selectable(
+                                selected = current == value,
+                                role = Role.RadioButton,
+                                onClick = { onSelected(value) },
+                            )
+                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = current == value,
+                            onClick = null,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onSurface,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            WPillButton(
+                text = stringResource(R.string.action_done),
+                filled = true,
+                onClick = onDismiss,
+            )
+        },
+        containerColor = colors.surfaceContainerHigh,
+    )
 }
 
 /** Один герой на экран: живой предпросмотр будущего приложения. */
 @Composable
 private fun HeroPreview(form: FormState, icon: ImageBitmap?) {
     val colors = WTheme.colors
-    val packagePreview = sanitizePackagePreview(form.packageId, form.appName)
+    val packagePreview = if (form.packageId.trim().isEmpty()) {
+        sanitizePackagePreview("", form.appName) + ".xxxxxx"
+    } else {
+        sanitizePackagePreview(form.packageId, form.appName)
+    }
     val chosen = PLATFORM_ORDER.filter { it in form.platforms }
 
     Column(
@@ -602,13 +711,13 @@ private fun HeroPreview(form: FormState, icon: ImageBitmap?) {
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "БУДУЩЕЕ ПРИЛОЖЕНИЕ",
+                    stringResource(R.string.hero_eyebrow),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onPrimaryContainer.copy(alpha = 0.78f),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = form.appName.trim().ifEmpty { "Без названия" },
+                    text = form.appName.trim().ifEmpty { stringResource(R.string.untitled) },
                     style = MaterialTheme.typography.headlineMedium,
                     color = colors.onPrimaryContainer,
                     maxLines = 2,
@@ -634,7 +743,7 @@ private fun HeroPreview(form: FormState, icon: ImageBitmap?) {
         Spacer(Modifier.height(14.dp))
         if (chosen.isEmpty()) {
             Text(
-                "Платформы не выбраны",
+                stringResource(R.string.platforms_not_selected),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.error,
             )
@@ -675,14 +784,14 @@ private fun BuildingOverlay(stage: String) {
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                "Собираем приложение",
+                stringResource(R.string.building_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = colors.onSurface,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = stage.ifBlank { "Готовим сборку…" },
+                text = stage.ifBlank { stringResource(R.string.building_preparing) },
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -736,13 +845,18 @@ private fun UpdateBanner(target: UpdateTarget, onCancel: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "РЕЖИМ ОБНОВЛЕНИЯ",
+                    stringResource(R.string.update_mode_label),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSecondaryContainer.copy(alpha = 0.78f),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Обновление для ${prepared.packageId} · $shownVersion (build ${prepared.versionCode})",
+                    text = stringResource(
+                        R.string.update_banner_title,
+                        prepared.packageId,
+                        shownVersion,
+                        prepared.versionCode.toString(),
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSecondaryContainer,
                     modifier = Modifier.semantics { heading() },
@@ -750,11 +864,9 @@ private fun UpdateBanner(target: UpdateTarget, onCancel: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = if (hasKey) {
-                        "Ключ подписи сохранён: APK встанет поверх установленной версии. " +
-                            "Package ID зафиксирован."
+                        stringResource(R.string.update_banner_key_saved)
                     } else {
-                        "Ключ подписи для этого Package ID не найден — Android может попросить " +
-                            "удалить старую версию перед установкой."
+                        stringResource(R.string.update_banner_key_missing)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSecondaryContainer.copy(alpha = 0.86f),
@@ -763,7 +875,7 @@ private fun UpdateBanner(target: UpdateTarget, onCancel: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         WPillButton(
-            text = "Выйти из режима обновления",
+            text = stringResource(R.string.update_exit),
             onClick = onCancel,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -782,28 +894,26 @@ private fun ProjectsHero(vm: WebifyViewModel, onImport: () -> Unit, onRefresh: (
             .padding(24.dp),
     ) {
         Text(
-            "СОХРАНЁННЫЕ ПРИЛОЖЕНИЯ",
+            stringResource(R.string.projects_hero_eyebrow),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onPrimaryContainer.copy(alpha = 0.78f),
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Мои проекты",
+            stringResource(R.string.projects_title),
             style = MaterialTheme.typography.headlineMedium,
             color = colors.onPrimaryContainer,
             modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            "Каждая сборка сохраняется здесь автоматически. «Обновить» загрузит настройки, " +
-                "увеличит код версии и патч-версию, а ключ подписи останется прежним — новая " +
-                "сборка встанет поверх старой.",
+            stringResource(R.string.projects_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onPrimaryContainer.copy(alpha = 0.9f),
         )
         Spacer(Modifier.height(16.dp))
         WPillButton(
-            text = "Импорт .webify-proj",
+            text = stringResource(R.string.action_import_bundle),
             onClick = onImport,
             modifier = Modifier.fillMaxWidth(),
             enabled = !vm.building,
@@ -811,7 +921,8 @@ private fun ProjectsHero(vm: WebifyViewModel, onImport: () -> Unit, onRefresh: (
         )
         Spacer(Modifier.height(8.dp))
         WPillButton(
-            text = if (vm.projectsLoading) "Обновляем…" else "Обновить список",
+            text = if (vm.projectsLoading) stringResource(R.string.projects_refreshing)
+            else stringResource(R.string.action_refresh_list),
             onClick = onRefresh,
             modifier = Modifier.fillMaxWidth(),
             enabled = !vm.projectsLoading && !vm.building,
@@ -854,7 +965,7 @@ private fun ProjectCard(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = request.appName.trim().ifEmpty { "Без названия" },
+                    text = request.appName.trim().ifEmpty { stringResource(R.string.untitled) },
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSurface,
                     maxLines = 2,
@@ -891,7 +1002,7 @@ private fun ProjectCard(
         }
         Spacer(Modifier.height(6.dp))
         ProjectBadge(
-            text = if (saved.hasSigningKey) "Ключ подписи сохранён" else "Ключ подписи не найден",
+            text = if (saved.hasSigningKey) stringResource(R.string.key_saved) else stringResource(R.string.key_missing),
             container = if (saved.hasSigningKey) colors.primaryContainer else colors.errorContainer,
             content = if (saved.hasSigningKey) colors.onPrimaryContainer else colors.onErrorContainer,
             icon = if (saved.hasSigningKey) {
@@ -903,14 +1014,14 @@ private fun ProjectCard(
         if (highlighted) {
             Spacer(Modifier.height(8.dp))
             Text(
-                "Проект загружен в режим обновления",
+                stringResource(R.string.project_in_update_mode),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.primary,
             )
         }
         Spacer(Modifier.height(14.dp))
         WPillButton(
-            text = "Обновить",
+            text = stringResource(R.string.action_update),
             onClick = onUpdate,
             filled = true,
             enabled = !busy,
@@ -920,14 +1031,14 @@ private fun ProjectCard(
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             WPillButton(
-                text = "Экспорт",
+                text = stringResource(R.string.action_export),
                 onClick = onExport,
                 enabled = !busy,
                 modifier = Modifier.weight(1f),
                 leading = { Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
             WPillButton(
-                text = "Удалить",
+                text = stringResource(R.string.action_delete),
                 onClick = onDelete,
                 enabled = !busy,
                 modifier = Modifier.weight(1f),
@@ -967,7 +1078,7 @@ private fun ProjectBadge(
 private fun formatBuiltAt(seconds: Long): String? {
     if (seconds <= 0L) return null
     return runCatching {
-        SimpleDateFormat("d MMM yyyy, HH:mm", Locale.forLanguageTag("ru-RU"))
+        SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault())
             .format(Date(seconds * 1000L))
     }.getOrNull()
 }
@@ -980,7 +1091,7 @@ private fun formatBuiltAt(seconds: Long): String? {
 private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: () -> Unit) {
     val form = vm.form
     Column {
-        SectionLabel("Источник")
+        SectionLabel(stringResource(R.string.section_source))
         PillSegmented(
             options = listOf(
                 SourceType.URL to "URL",
@@ -990,7 +1101,7 @@ private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: ()
             selected = form.sourceType,
             onSelect = { type -> vm.update { it.copy(sourceType = type) } },
             modifier = Modifier.fillMaxWidth(),
-            contentDescription = "Тип исходника",
+            contentDescription = stringResource(R.string.source_type_cd),
         )
         Spacer(Modifier.height(10.dp))
         TonalCard {
@@ -999,9 +1110,9 @@ private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: ()
                     WTextField(
                         value = form.url,
                         onValueChange = { value -> vm.update { it.copy(url = value) } },
-                        label = "Адрес сайта",
+                        label = stringResource(R.string.field_url),
                         placeholder = "https://example.com",
-                        supporting = "Приложение откроет сайт во встроенном WebView, а без сети покажет страницу-заглушку.",
+                        supporting = stringResource(R.string.field_url_help),
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Go,
                     )
@@ -1010,22 +1121,22 @@ private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: ()
                 SourceType.HTML -> {
                     PillSegmented(
                         options = listOf(
-                            HtmlMode.TEXT to "Разметка",
-                            HtmlMode.FILE to "Файл",
+                            HtmlMode.TEXT to stringResource(HtmlMode.TEXT.labelRes),
+                            HtmlMode.FILE to stringResource(HtmlMode.FILE.labelRes),
                         ),
                         selected = form.htmlMode,
                         onSelect = { mode -> vm.update { it.copy(htmlMode = mode) } },
                         modifier = Modifier.fillMaxWidth(),
-                        contentDescription = "Способ задать HTML",
+                        contentDescription = stringResource(R.string.html_mode_cd),
                     )
                     Spacer(Modifier.height(14.dp))
                     if (form.htmlMode == HtmlMode.TEXT) {
                         WTextField(
                             value = form.htmlText,
                             onValueChange = { value -> vm.update { it.copy(htmlText = value) } },
-                            label = "HTML-разметка",
+                            label = stringResource(R.string.field_html_label),
                             placeholder = "<!DOCTYPE html>\n<html>…</html>",
-                            supporting = "Одиночная страница: скрипты и стили сохранятся как есть.",
+                            supporting = stringResource(R.string.field_html_help),
                             singleLine = false,
                             minLines = 4,
                             maxLines = 8,
@@ -1035,13 +1146,14 @@ private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: ()
                     } else {
                         FilePickRow(
                             badge = "HTML",
-                            title = form.htmlFileName ?: "Файл не выбран",
+                            title = form.htmlFileName ?: stringResource(R.string.file_not_chosen),
                             supporting = if (form.htmlFileName != null) {
-                                "Страница вшивается внутрь как index.html"
+                                stringResource(R.string.html_file_chosen_help)
                             } else {
-                                "Одиночный .html или .htm файл"
+                                stringResource(R.string.html_file_help)
                             },
-                            actionLabel = if (form.htmlFileName != null) "Заменить" else "Выбрать файл",
+                            actionLabel = if (form.htmlFileName != null) stringResource(R.string.action_replace)
+                            else stringResource(R.string.action_choose_file),
                             onAction = pickHtml,
                             onClear = if (form.htmlFileName != null) vm::clearHtmlFile else null,
                         )
@@ -1051,13 +1163,14 @@ private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: ()
                 SourceType.ZIP -> {
                     FilePickRow(
                         badge = "ZIP",
-                        title = form.zipFileName ?: "Архив не выбран",
+                        title = form.zipFileName ?: stringResource(R.string.archive_not_chosen),
                         supporting = if (form.zipFileName != null) {
-                            "Ищем index.html и отбрасываем лишнее"
+                            stringResource(R.string.zip_file_chosen_help)
                         } else {
-                            "Экспорт Google AI Studio или статическая сборка сайта"
+                            stringResource(R.string.zip_file_help)
                         },
-                        actionLabel = if (form.zipFileName != null) "Заменить" else "Выбрать ZIP",
+                        actionLabel = if (form.zipFileName != null) stringResource(R.string.action_replace)
+                        else stringResource(R.string.action_choose_zip),
                         onAction = pickZip,
                         onClear = if (form.zipFileName != null) vm::clearZip else null,
                     )
@@ -1072,14 +1185,14 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
     val colors = WTheme.colors
     val form = vm.form
     Column {
-        SectionLabel("Приложение")
+        SectionLabel(stringResource(R.string.section_app))
         TonalCard {
             WTextField(
                 value = form.appName,
                 onValueChange = { value -> vm.update { it.copy(appName = value) } },
-                label = "Название",
-                placeholder = "Моё приложение",
-                supporting = "Показывается на домашнем экране и в заголовке окна",
+                label = stringResource(R.string.field_name),
+                placeholder = stringResource(R.string.default_app_name),
+                supporting = stringResource(R.string.field_name_help),
                 imeAction = ImeAction.Next,
             )
             Spacer(Modifier.height(16.dp))
@@ -1090,11 +1203,11 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                     if (!packageLocked) vm.update { it.copy(packageId = value) }
                 },
                 label = "Package ID",
-                placeholder = previewPackageId(form.appName),
+                placeholder = previewPackageId(form.appName) + ".xxxxxx",
                 supporting = if (packageLocked) {
-                    "Зафиксировано для установки поверх старой версии"
+                    stringResource(R.string.package_locked)
                 } else {
-                    "Оставьте пустым — соберём из названия (org.webify.…)"
+                    stringResource(R.string.package_help)
                 },
                 supportingColor = if (packageLocked) colors.primary else null,
                 keyboardType = KeyboardType.Uri,
@@ -1104,7 +1217,7 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                     {
                         Icon(
                             imageVector = Icons.Filled.Lock,
-                            contentDescription = "Зафиксировано для установки поверх старой версии",
+                            contentDescription = stringResource(R.string.package_locked),
                             tint = colors.primary,
                             modifier = Modifier.size(20.dp),
                         )
@@ -1118,7 +1231,7 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                 WTextField(
                     value = form.versionName,
                     onValueChange = { value -> vm.update { it.copy(versionName = value) } },
-                    label = "Версия",
+                    label = stringResource(R.string.field_version),
                     placeholder = "1.0.0",
                     modifier = Modifier.weight(1f),
                     imeAction = ImeAction.Next,
@@ -1128,7 +1241,7 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                     onValueChange = { value ->
                         vm.update { it.copy(versionCode = value.filter(Char::isDigit).take(10)) }
                     },
-                    label = "Код версии",
+                    label = stringResource(R.string.field_version_code),
                     placeholder = "1",
                     modifier = Modifier.weight(1f),
                     keyboardType = KeyboardType.Number,
@@ -1143,7 +1256,7 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = form.iconName ?: "Иконка по умолчанию",
+                        text = form.iconName ?: stringResource(R.string.icon_default),
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.onSurface,
                         maxLines = 1,
@@ -1152,9 +1265,9 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (form.iconName != null) {
-                            "PNG, JPG, WebP, ICO, BMP или GIF"
+                            stringResource(R.string.icon_formats_short)
                         } else {
-                            "Сгенерируем фирменную иконку Webify"
+                            stringResource(R.string.icon_default_help)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
@@ -1169,12 +1282,13 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                 modifier = Modifier.padding(start = 60.dp),
             ) {
                 WPillButton(
-                    text = if (form.iconName != null) "Заменить" else "Выбрать иконку",
+                    text = if (form.iconName != null) stringResource(R.string.action_replace)
+                    else stringResource(R.string.action_choose_icon),
                     onClick = pickIcon,
                     leading = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
                 if (form.iconName != null) {
-                    WPillButton(text = "Убрать", onClick = vm::removeIcon)
+                    WPillButton(text = stringResource(R.string.action_remove), onClick = vm::removeIcon)
                 }
             }
         }
@@ -1185,13 +1299,13 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
 private fun PlatformsSection(vm: WebifyViewModel) {
     val form = vm.form
     Column {
-        SectionLabel("Платформы")
+        SectionLabel(stringResource(R.string.section_platforms))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PlatformRow(listOf(Platform.ANDROID, Platform.WINDOWS), form, vm)
             PlatformRow(listOf(Platform.LINUX, Platform.MAC_OS), form, vm)
         }
         Text(
-            text = "Desktop-сборки появятся в папке результатов рядом с APK; macOS сохраняется как .app-бандл.",
+            text = stringResource(R.string.platforms_note),
             style = MaterialTheme.typography.bodySmall,
             color = WTheme.colors.onSurfaceVariant,
             modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 10.dp),
@@ -1272,27 +1386,27 @@ private fun BehaviorSection(vm: WebifyViewModel) {
     val colors = WTheme.colors
     val form = vm.form
     Column {
-        SectionLabel("Поведение")
+        SectionLabel(stringResource(R.string.section_behavior))
         Column(modifier = Modifier.padding(bottom = 14.dp)) {
             Text(
-                "Ориентация экрана",
+                stringResource(R.string.field_orientation),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.onSurface,
                 modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
             )
             PillSegmented(
                 options = listOf(
-                    "auto" to "Авто",
-                    "portrait" to "Портрет",
-                    "landscape" to "Альбомная",
+                    "auto" to stringResource(R.string.orient_auto),
+                    "portrait" to stringResource(R.string.orient_portrait),
+                    "landscape" to stringResource(R.string.orient_landscape),
                 ),
                 selected = form.orientation,
                 onSelect = { value -> vm.update { state -> state.copy(orientation = value) } },
                 modifier = Modifier.fillMaxWidth(),
-                contentDescription = "Ориентация экрана",
+                contentDescription = stringResource(R.string.field_orientation),
             )
             Text(
-                "Авто — по датчику и системной настройке; портрет и альбомная — жёстко закреплены.",
+                stringResource(R.string.orient_help),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(start = 6.dp, top = 6.dp),
@@ -1301,29 +1415,29 @@ private fun BehaviorSection(vm: WebifyViewModel) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val count = 4
             ToggleRow(
-                title = "На весь экран",
-                supporting = "Скрыть системные панели внутри приложения",
+                title = stringResource(R.string.fullscreen_title),
+                supporting = stringResource(R.string.fullscreen_help),
                 checked = form.fullscreen,
                 onCheckedChange = { value -> vm.update { state -> state.copy(fullscreen = value) } },
                 modifier = Modifier.grouped(0, count, colors.surfaceContainerLow),
             )
             ToggleRow(
-                title = "Масштабирование",
-                supporting = "Разрешить щипковое масштабирование страниц",
+                title = stringResource(R.string.zoom_title),
+                supporting = stringResource(R.string.zoom_help),
                 checked = form.allowZoom,
                 onCheckedChange = { value -> vm.update { state -> state.copy(allowZoom = value) } },
                 modifier = Modifier.grouped(1, count, colors.surfaceContainerLow),
             )
             ToggleRow(
-                title = "Обновление жестом",
-                supporting = "Потянуть страницу вниз, чтобы перезагрузить её",
+                title = stringResource(R.string.pull_refresh_title),
+                supporting = stringResource(R.string.pull_refresh_help),
                 checked = form.pullToRefresh,
                 onCheckedChange = { value -> vm.update { state -> state.copy(pullToRefresh = value) } },
                 modifier = Modifier.grouped(2, count, colors.surfaceContainerLow),
             )
             ToggleRow(
-                title = "Отладка WebView",
-                supporting = "Разрешить инспектор страниц (для разработки)",
+                title = stringResource(R.string.devtools_title),
+                supporting = stringResource(R.string.devtools_help),
                 checked = form.allowDevtools,
                 onCheckedChange = { value -> vm.update { state -> state.copy(allowDevtools = value) } },
                 modifier = Modifier.grouped(3, count, colors.surfaceContainerLow),
@@ -1337,33 +1451,33 @@ private fun AccessSection(vm: WebifyViewModel) {
     val colors = WTheme.colors
     val form = vm.form
     Column {
-        SectionLabel("Доступы и защита")
+        SectionLabel(stringResource(R.string.section_access))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val count = 5
             ToggleRow(
-                title = "Камера",
-                supporting = "Съёмка и QR-коды внутри приложения",
+                title = stringResource(R.string.camera_title),
+                supporting = stringResource(R.string.camera_help),
                 checked = form.camera,
                 onCheckedChange = { value -> vm.update { state -> state.copy(camera = value) } },
                 modifier = Modifier.grouped(0, count, colors.surfaceContainerLow),
             )
             ToggleRow(
-                title = "Микрофон",
-                supporting = "Запись звука и голосовой ввод",
+                title = stringResource(R.string.mic_title),
+                supporting = stringResource(R.string.mic_help),
                 checked = form.microphone,
                 onCheckedChange = { value -> vm.update { state -> state.copy(microphone = value) } },
                 modifier = Modifier.grouped(1, count, colors.surfaceContainerLow),
             )
             ToggleRow(
-                title = "Геолокация",
-                supporting = "Определение местоположения",
+                title = stringResource(R.string.geo_title),
+                supporting = stringResource(R.string.geo_help),
                 checked = form.geolocation,
                 onCheckedChange = { value -> vm.update { state -> state.copy(geolocation = value) } },
                 modifier = Modifier.grouped(2, count, colors.surfaceContainerLow),
             )
             ToggleRow(
-                title = "Уведомления",
-                supporting = "Запрос права на push-уведомления",
+                title = stringResource(R.string.notif_title),
+                supporting = stringResource(R.string.notif_help),
                 checked = form.notifications,
                 onCheckedChange = { value -> vm.update { state -> state.copy(notifications = value) } },
                 modifier = Modifier.grouped(3, count, colors.surfaceContainerLow),
@@ -1378,9 +1492,9 @@ private fun AccessSection(vm: WebifyViewModel) {
                     onValueChange = { value ->
                         vm.update { state -> state.copy(pinCode = value.filter(Char::isDigit).take(10)) }
                     },
-                    label = "PIN-код при запуске",
-                    placeholder = "Не задан",
-                    supporting = "4–10 цифр; пустое поле — без блокировки",
+                    label = stringResource(R.string.pin_label),
+                    placeholder = stringResource(R.string.pin_placeholder),
+                    supporting = stringResource(R.string.pin_help),
                     keyboardType = KeyboardType.NumberPassword,
                     imeAction = ImeAction.Done,
                 )
@@ -1393,14 +1507,14 @@ private fun AccessSection(vm: WebifyViewModel) {
 private fun UpdatesSection(vm: WebifyViewModel) {
     val form = vm.form
     Column {
-        SectionLabel("Обновления")
+        SectionLabel(stringResource(R.string.section_updates))
         TonalCard {
             WTextField(
                 value = form.updateUrl,
                 onValueChange = { value -> vm.update { it.copy(updateUrl = value) } },
-                label = "Манифест обновлений",
+                label = stringResource(R.string.field_update_url),
                 placeholder = "https://example.com/webify-update.json",
-                supporting = "Ссылка на webify-update.json: приложение проверит его при запуске и предложит установить версию с большим кодом. Пусто — проверка выключена.",
+                supporting = stringResource(R.string.update_url_help),
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Done,
             )
@@ -1452,9 +1566,10 @@ private fun BuildSection(vm: WebifyViewModel) {
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) vm.onLocationTreePicked(uri)
     }
+    val noFolderPicker = stringResource(R.string.err_no_folder_picker)
     val pickFolder: () -> Unit = {
         runCatching { folderPicker.launch(null) }
-            .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора папки") }
+            .onFailure { vm.reportError(noFolderPicker) }
     }
 
     Column {
@@ -1493,7 +1608,7 @@ private fun BuildSection(vm: WebifyViewModel) {
 
         if (templates == null) {
             NoticeCard(
-                text = "Ядро webify-core не загрузилось. Проверьте, что в APK упакованы jniLibs и сгенерированные Kotlin-биндинги UniFFI.",
+                text = stringResource(R.string.core_not_loaded),
                 container = colors.errorContainer,
                 content = colors.onErrorContainer,
                 icon = {
@@ -1515,8 +1630,7 @@ private fun BuildSection(vm: WebifyViewModel) {
             }
             if (missing.isNotEmpty()) {
                 NoticeCard(
-                    text = "В это ядро не встроены шаблоны раннеров: ${missing.joinToString(", ")}. " +
-                        "Сборка этих платформ вернёт ошибку «шаблон не встроен» — пересоберите ядро через CI.",
+                    text = stringResource(R.string.templates_missing, missing.joinToString(", ")),
                     container = colors.surfaceContainerHigh,
                     content = colors.onSurface,
                     icon = {
@@ -1541,7 +1655,7 @@ private fun BuildSection(vm: WebifyViewModel) {
                 .padding(16.dp),
         ) {
             Text(
-                "КУДА СОХРАНЯТЬ",
+                stringResource(R.string.save_location_label),
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.onSurfaceVariant,
             )
@@ -1554,7 +1668,7 @@ private fun BuildSection(vm: WebifyViewModel) {
             if (vm.saveTreeUri != null) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "После каждой сборки готовые файлы копируются в выбранную папку; ключи подписи остаются в приложении.",
+                    stringResource(R.string.save_location_help),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
@@ -1562,11 +1676,12 @@ private fun BuildSection(vm: WebifyViewModel) {
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WPillButton(
-                    text = if (vm.saveTreeUri != null) "Изменить папку" else "Выбрать папку",
+                    text = if (vm.saveTreeUri != null) stringResource(R.string.action_change_folder)
+                    else stringResource(R.string.action_choose_folder),
                     onClick = pickFolder,
                 )
                 if (vm.saveTreeUri != null) {
-                    WPillButton(text = "Сбросить", onClick = vm::resetSaveLocation)
+                    WPillButton(text = stringResource(R.string.action_reset), onClick = vm::resetSaveLocation)
                 }
             }
         }
@@ -1574,9 +1689,9 @@ private fun BuildSection(vm: WebifyViewModel) {
         val updating = vm.updateTarget != null
         WPrimaryButton(
             text = when {
-                vm.building -> "Собираем…"
-                updating -> "Собрать обновление"
-                else -> "Собрать приложение"
+                vm.building -> stringResource(R.string.build_in_progress)
+                updating -> stringResource(R.string.build_update)
+                else -> stringResource(R.string.build_app)
             },
             onClick = vm::build,
             enabled = !vm.building,
@@ -1595,8 +1710,7 @@ private fun BuildSection(vm: WebifyViewModel) {
         if (updating) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Package ID и ключ подписи остаются прежними; код версии и патч-версия уже увеличены. " +
-                    "Для ZIP/HTML можно выбрать новый файл или оставить прежний.",
+                text = stringResource(R.string.build_update_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 6.dp),
@@ -1604,7 +1718,7 @@ private fun BuildSection(vm: WebifyViewModel) {
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Служебная копия: ${vm.outputDir}",
+            text = stringResource(R.string.service_copy, vm.outputDir),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 6.dp),
@@ -1623,7 +1737,7 @@ private fun FooterNote() {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            "Сборка идёт прямо на устройстве, без сети. Исходники и готовые файлы никуда не отправляются.",
+            stringResource(R.string.footer_note),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
@@ -1638,6 +1752,7 @@ private fun FooterNote() {
 private fun ResultScreen(vm: WebifyViewModel) {
     val colors = WTheme.colors
     val context = LocalContext.current
+    val pathCopied = stringResource(R.string.path_copied_toast)
     val report = vm.report
     var configExpanded by remember { mutableStateOf(false) }
 
@@ -1657,19 +1772,19 @@ private fun ResultScreen(vm: WebifyViewModel) {
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Вернуться к форме",
+                            contentDescription = stringResource(R.string.back_to_form_cd),
                             tint = colors.onSurface,
                         )
                     }
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "РЕЗУЛЬТАТ СБОРКИ",
+                        text = stringResource(R.string.result_eyebrow),
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = "ядро ${vm.coreVersion}",
+                        text = stringResource(R.string.core_chip, vm.coreVersion),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onSurfaceVariant,
                     )
@@ -1681,7 +1796,7 @@ private fun ResultScreen(vm: WebifyViewModel) {
                     Spacer(Modifier.height(24.dp))
                     TonalCard {
                         Text(
-                            "Пока ничего не собрано.",
+                            stringResource(R.string.result_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
                         )
@@ -1760,7 +1875,7 @@ private fun ResultScreen(vm: WebifyViewModel) {
 
                 item(key = "artifacts-label") {
                     Spacer(Modifier.height(28.dp))
-                    SectionLabel("Артефакты")
+                    SectionLabel(stringResource(R.string.section_artifacts))
                 }
 
                 items(items = artifacts, key = { it.path }) { artifact ->
@@ -1776,7 +1891,7 @@ private fun ResultScreen(vm: WebifyViewModel) {
                         },
                         onCopyPath = {
                             copyText(context, artifact.path)
-                            vm.notify("Путь скопирован в буфер обмена")
+                            vm.notify(pathCopied)
                         },
                     )
                     Spacer(Modifier.height(10.dp))
@@ -1785,7 +1900,7 @@ private fun ResultScreen(vm: WebifyViewModel) {
                 if (report.warnings.isNotEmpty()) {
                     item(key = "warnings") {
                         Spacer(Modifier.height(14.dp))
-                        SectionLabel("Предупреждения")
+                        SectionLabel(stringResource(R.string.section_warnings))
                         TonalCard(color = colors.surfaceContainerHigh, corner = 24.dp) {
                             report.warnings.forEach { warning ->
                                 Row(
@@ -1813,7 +1928,7 @@ private fun ResultScreen(vm: WebifyViewModel) {
 
                 item(key = "config") {
                     Spacer(Modifier.height(20.dp))
-                    SectionLabel("Итоговый app_config.json")
+                    SectionLabel(stringResource(R.string.section_config))
                     TonalCard(color = colors.surfaceContainerLow, corner = 24.dp) {
                         Text(
                             text = report.configJson,
@@ -1827,7 +1942,8 @@ private fun ResultScreen(vm: WebifyViewModel) {
                         )
                         Spacer(Modifier.height(10.dp))
                         WPillButton(
-                            text = if (configExpanded) "Свернуть" else "Показать полностью",
+                            text = if (configExpanded) stringResource(R.string.action_collapse)
+                            else stringResource(R.string.action_show_full),
                             onClick = { configExpanded = !configExpanded },
                         )
                     }
@@ -1867,13 +1983,13 @@ private fun ResultHero(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "СБОРКА ЗАВЕРШЕНА",
+                    stringResource(R.string.result_done_eyebrow),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onPrimaryContainer.copy(alpha = 0.78f),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Готово",
+                    stringResource(R.string.result_done_title),
                     style = MaterialTheme.typography.displaySmall,
                     color = colors.onPrimaryContainer,
                     modifier = Modifier.semantics { heading() },
@@ -1888,13 +2004,14 @@ private fun ResultHero(
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "APK можно установить сразу, остальные сборки лежат рядом в папке Webify.",
+            stringResource(R.string.result_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onPrimaryContainer.copy(alpha = 0.88f),
         )
         Spacer(Modifier.height(14.dp))
         Text(
-            if (savedTo != null) "СОХРАНЕНО В ВЫБРАННУЮ ПАПКУ" else "ПАПКА РЕЗУЛЬТАТА",
+            if (savedTo != null) stringResource(R.string.saved_to_chosen)
+            else stringResource(R.string.result_folder),
             style = MaterialTheme.typography.labelSmall,
             color = colors.onPrimaryContainer.copy(alpha = 0.72f),
         )
@@ -1912,14 +2029,14 @@ private fun ResultHero(
         if (savedTo != null) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Служебная копия остаётся в $outputDir — оттуда работают «Поделиться» и обновления.",
+                text = stringResource(R.string.service_copy_note, outputDir),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onPrimaryContainer.copy(alpha = 0.8f),
             )
         }
         Spacer(Modifier.height(18.dp))
         WPrimaryButton(
-            text = "Собрать ещё раз",
+            text = stringResource(R.string.action_build_again),
             onClick = onAgain,
             leading = { SparkGlyph(modifier = Modifier.size(20.dp), color = LocalContentColor.current) },
         )
@@ -1949,13 +2066,13 @@ private fun InstallUpdateCard(apkPath: String, onInstall: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "ОБНОВЛЕНИЕ ГОТОВО",
+                    stringResource(R.string.update_ready_eyebrow),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.onSecondaryContainer.copy(alpha = 0.78f),
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "Установить поверх старой версии",
+                    stringResource(R.string.install_over_old),
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.onSecondaryContainer,
                 )
@@ -1963,8 +2080,7 @@ private fun InstallUpdateCard(apkPath: String, onInstall: () -> Unit) {
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            "APK подписан тем же ключом, а Package ID совпадает — Android поставит новую версию " +
-                "поверх установленной, данные и настройки сохранятся.",
+            stringResource(R.string.install_update_note),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSecondaryContainer.copy(alpha = 0.86f),
         )
@@ -1978,7 +2094,7 @@ private fun InstallUpdateCard(apkPath: String, onInstall: () -> Unit) {
         )
         Spacer(Modifier.height(14.dp))
         WPrimaryButton(
-            text = "Установить обновление",
+            text = stringResource(R.string.action_install_update),
             onClick = onInstall,
             leading = { SparkGlyph(modifier = Modifier.size(20.dp), color = LocalContentColor.current) },
         )
@@ -2057,7 +2173,7 @@ private fun ArtifactCard(
         if (isDirectory) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Это папка .app: отправить её целиком через «Поделиться» нельзя — скопируйте путь и перенесите бандл с компьютера.",
+                text = stringResource(R.string.app_folder_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(start = 60.dp),
@@ -2070,14 +2186,15 @@ private fun ArtifactCard(
         ) {
             if (!isDirectory) {
                 WPillButton(
-                    text = "Поделиться",
+                    text = stringResource(R.string.action_share),
                     onClick = onShare,
                     filled = true,
                     leading = { Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 )
             }
             WPillButton(
-                text = if (isDirectory) "Копировать путь" else "Путь",
+                text = if (isDirectory) stringResource(R.string.action_copy_path)
+                else stringResource(R.string.action_path),
                 onClick = onCopyPath,
             )
         }
@@ -2467,7 +2584,7 @@ private fun FilePickRow(
                 leading = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
             if (onClear != null) {
-                WPillButton(text = "Убрать", onClick = onClear)
+                WPillButton(text = stringResource(R.string.action_remove), onClick = onClear)
             }
         }
     }
@@ -2656,7 +2773,7 @@ private fun AppIconSeat(icon: ImageBitmap?, size: Dp, corner: Dp, modifier: Modi
         if (icon != null) {
             Image(
                 bitmap = icon,
-                contentDescription = "Иконка приложения",
+                contentDescription = stringResource(R.string.app_icon_cd),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -2812,24 +2929,37 @@ fun platformLetter(platform: Platform): String = when (platform) {
     Platform.MAC_OS -> "M"
 }
 
+@Composable
 fun pluralFiles(count: Int): String {
-    val mod10 = count % 10
-    val mod100 = count % 100
-    val word = when {
-        mod10 == 1 && mod100 != 11 -> "файл"
-        mod10 in 2..4 && mod100 !in 12..14 -> "файла"
-        else -> "файлов"
+    val resources = LocalContext.current.resources
+    val language = resources.configuration.locales[0].language
+    val wordRes = if (language == "ru") {
+        val mod10 = count % 10
+        val mod100 = count % 100
+        when {
+            mod10 == 1 && mod100 != 11 -> R.string.file_word_one
+            mod10 in 2..4 && mod100 !in 12..14 -> R.string.file_word_few
+            else -> R.string.file_word_many
+        }
+    } else {
+        if (count == 1) R.string.file_word_one else R.string.file_word_many
     }
-    return "$count $word"
+    return resources.getString(R.string.files_count, count, resources.getString(wordRes))
 }
 
+@Composable
 fun formatBytes(bytes: ULong): String {
+    val resources = LocalContext.current.resources
+    val locale = resources.configuration.locales[0]
     val value = bytes.toDouble()
     return when {
-        bytes >= 1_073_741_824UL -> String.format(Locale.forLanguageTag("ru-RU"), "%.2f ГБ", value / 1_073_741_824.0)
-        bytes >= 1_048_576UL -> String.format(Locale.forLanguageTag("ru-RU"), "%.1f МБ", value / 1_048_576.0)
-        bytes >= 1024UL -> String.format(Locale.forLanguageTag("ru-RU"), "%.0f КБ", value / 1024.0)
-        else -> "$bytes Б"
+        bytes >= 1_073_741_824UL ->
+            String.format(locale, "%.2f %s", value / 1_073_741_824.0, resources.getString(R.string.unit_gb))
+        bytes >= 1_048_576UL ->
+            String.format(locale, "%.1f %s", value / 1_048_576.0, resources.getString(R.string.unit_mb))
+        bytes >= 1024UL ->
+            String.format(locale, "%.0f %s", value / 1024.0, resources.getString(R.string.unit_kb))
+        else -> resources.getString(R.string.unit_bytes, bytes.toLong())
     }
 }
 
@@ -2848,11 +2978,11 @@ private fun shareArtifact(
 ) {
     val file = File(artifact.path)
     if (!file.exists()) {
-        onError("Файл не найден: ${artifact.path}. Возможно, папку результатов очистили.")
+        onError(context.getString(R.string.share_file_missing, artifact.path))
         return
     }
     if (file.isDirectory) {
-        onError("Папка .app не отправляется через «Поделиться» — скопируйте путь и перенесите её целиком.")
+        onError(context.getString(R.string.share_folder_unsupported))
         return
     }
     val result = runCatching {
@@ -2864,7 +2994,10 @@ private fun shareArtifact(
             clipData = ClipData.newUri(context.contentResolver, artifact.displayName, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(send, "Поделиться: ${artifact.displayName}").apply {
+        val chooser = Intent.createChooser(
+            send,
+            context.getString(R.string.share_chooser_title, artifact.displayName),
+        ).apply {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)
@@ -2872,10 +3005,15 @@ private fun shareArtifact(
     result
         .onSuccess {
             onError(null)
-            onNotice("Открыто меню «Поделиться»")
+            onNotice(context.getString(R.string.share_opened))
         }
         .onFailure {
-            onError("Не удалось поделиться файлом: ${it.message ?: "неизвестная ошибка"}")
+            onError(
+                context.getString(
+                    R.string.share_failed,
+                    it.message ?: context.getString(R.string.unknown_error),
+                )
+            )
         }
 }
 
@@ -2892,24 +3030,26 @@ private fun installApkUpdate(
 ) {
     val file = File(path)
     if (!file.isFile) {
-        onError("APK обновления не найден: $path. Соберите обновление ещё раз.")
+        onError(context.getString(R.string.install_update_missing, path))
         return
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
         !context.packageManager.canRequestPackageInstalls()
     ) {
         onError(null)
-        onNotice(
-            "Разрешите Webify установку неизвестных приложений, затем вернитесь и нажмите " +
-                "«Установить обновление» ещё раз."
-        )
+        onNotice(context.getString(R.string.install_unknown_sources))
         val settings = Intent(
             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
             Uri.parse("package:${context.packageName}"),
         ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         runCatching { context.startActivity(settings) }
             .onFailure {
-                onError("Не удалось открыть настройки разрешения установки: ${it.message ?: "неизвестная ошибка"}")
+                onError(
+                    context.getString(
+                        R.string.install_settings_failed,
+                        it.message ?: context.getString(R.string.unknown_error),
+                    )
+                )
             }
         return
     }
@@ -2925,10 +3065,15 @@ private fun installApkUpdate(
     result
         .onSuccess {
             onError(null)
-            onNotice("Открыто окно установки обновления. Нажмите «Обновить» — данные приложения сохранятся.")
+            onNotice(context.getString(R.string.install_opened))
         }
         .onFailure {
-            onError("Не удалось запустить установку обновления: ${it.message ?: "неизвестная ошибка"}")
+            onError(
+                context.getString(
+                    R.string.install_failed,
+                    it.message ?: context.getString(R.string.unknown_error),
+                )
+            )
         }
 }
 
@@ -2936,7 +3081,7 @@ private fun copyText(context: Context, text: String): Boolean {
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         ?: return false
     return runCatching {
-        manager.setPrimaryClip(ClipData.newPlainText("Путь", text))
+        manager.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.clipboard_label), text))
         true
     }.getOrDefault(false)
 }

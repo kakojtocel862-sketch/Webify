@@ -15,7 +15,7 @@ pub mod windows;
 use std::path::{Path, PathBuf};
 
 use crate::config::{
-    sanitize_package_id, sanitize_version_name, slug_ascii, AppConfig, DEFAULT_VERSION_NAME,
+    resolve_package_id, sanitize_version_name, slug_ascii, AppConfig, DEFAULT_VERSION_NAME,
 };
 use crate::error::{Result, WebifyError};
 use crate::icon::{load_icon, IconRgba};
@@ -197,7 +197,9 @@ fn validate_request(request: &BuildRequest) -> Result<()> {
 fn config_from_request(request: &BuildRequest) -> AppConfig {
     let mut config = AppConfig::default();
     config.app_name = request.app_name.trim().to_string();
-    config.package_id = sanitize_package_id(request.package_id.trim(), &config.app_name);
+    // Пустой package id в запросе → уникальный случайный
+    // `org.webify.<slug>.<суффикс>`; явно заданный валидный не меняется.
+    config.package_id = resolve_package_id(request.package_id.trim(), &config.app_name);
     config.version_name = if request.version_name.trim().is_empty() {
         DEFAULT_VERSION_NAME.to_string()
     } else {
@@ -334,7 +336,18 @@ mod tests {
         let mut config = config_from_request(&req);
         config.normalize();
         assert_eq!(config.app_name, "Моё приложение");
-        assert_eq!(config.package_id, "org.webify.moeprilozhenie");
+        // Пустой package id получает уникальный суффикс; явный — сохраняется.
+        assert!(
+            config.package_id.starts_with("org.webify.moeprilozhenie."),
+            "неожиданный package id: {}",
+            config.package_id
+        );
+        assert!(crate::config::is_valid_package_id(&config.package_id));
+        let mut explicit = sample_request();
+        explicit.package_id = "com.example.explicit".into();
+        let mut explicit_config = config_from_request(&explicit);
+        explicit_config.normalize();
+        assert_eq!(explicit_config.package_id, "com.example.explicit");
         assert_eq!(config.version_name, "1.2.3");
         assert_eq!(config.version_code, 7);
         assert_eq!(config.theme_color, "#006A60");

@@ -25,8 +25,12 @@ pub fn templates_status() -> TemplateStatus {
 }
 
 /// Создаёт `BuildRequest`, заполненный значениями по умолчанию:
-/// package id и version подставляются из имени приложения, включены все
-/// платформы, тема — фирменный `#006A60`, окно 1280×800.
+/// package id генерируется уникальным (`org.webify.<slug>.<случайный
+/// суффикс>`), версия — `1.0.0`, включены все платформы, тема —
+/// фирменный `#006A60`, окно 1280×800.
+///
+/// Случайный суффикс защищает от коллизий: два новых приложения с
+/// одинаковым названием получают разные package id и разные ключи подписи.
 #[uniffi::export]
 pub fn new_build_request(app_name: String) -> BuildRequest {
     let mut config = AppConfig::default();
@@ -34,6 +38,9 @@ pub fn new_build_request(app_name: String) -> BuildRequest {
     if !trimmed.is_empty() {
         config.app_name = trimmed.to_string();
     }
+    // AppConfig::default() хранит валидный DEFAULT_PACKAGE_ID, поэтому
+    // уникальный id для нового проекта генерируем явно.
+    config.package_id = crate::config::generate_package_id(&config.app_name);
     config.normalize();
 
     BuildRequest {
@@ -129,4 +136,23 @@ pub fn import_project_bundle(storage_dir: String, bundle_path: String) -> Result
         return Err(WebifyError::invalid("Не указан файл бандла проекта"));
     }
     projects::import_project_bundle(Path::new(&storage_dir), Path::new(source))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::is_valid_package_id;
+
+    #[test]
+    fn new_build_request_gets_unique_package_id() {
+        let a = new_build_request("My App".into());
+        let b = new_build_request("My App".into());
+        assert_eq!(a.app_name, "My App");
+        assert!(a.package_id.starts_with("org.webify.myapp."));
+        assert!(is_valid_package_id(&a.package_id), "{}", a.package_id);
+        assert!(is_valid_package_id(&b.package_id), "{}", b.package_id);
+        assert_ne!(a.package_id, b.package_id);
+        assert_eq!(a.version_name, "1.0.0");
+        assert_eq!(a.version_code, 1);
+    }
 }

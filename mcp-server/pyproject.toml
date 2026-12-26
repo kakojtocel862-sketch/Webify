@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "webify-mcp"
+version = "0.1.2"
+description = "MCP server for Webify — let AI agents build Android, Windows, Linux and macOS apps from a URL, HTML, ZIP archive or folder"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Webify contributors" }]
+keywords = ["mcp", "fastmcp", "webify", "apk", "builder", "ai-agents"]
+dependencies = ["fastmcp>=2.0"]
+
+[project.scripts]
+webify-mcp = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]

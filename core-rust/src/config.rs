@@ -5,6 +5,8 @@
 //!   * Android-шаблон читает из `assets/app_config.json`;
 //!   * desktop-runner читает из ZIP-оверлея.
 
+use std::time::{SystemTime, UNIX_EPOCH};
+
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_THEME_COLOR: &str = "#006A60";
@@ -14,6 +16,9 @@ pub const DEFAULT_NAVIGATION_BAR_COLOR: &str = "#00382F";
 pub const DEFAULT_APP_NAME: &str = "Webify App";
 pub const DEFAULT_PACKAGE_ID: &str = "org.webify.app";
 pub const DEFAULT_VERSION_NAME: &str = "1.0.0";
+
+/// Длина случайного суффикса package id (буква + base36).
+pub const PACKAGE_ID_SUFFIX_LEN: usize = 6;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -167,12 +172,15 @@ impl AppConfig {
             name.to_string()
         };
 
+        // Валидный package id, заданный пользователем (или сохранённый в
+        // проекте), не трогаем. Пустой или битый — генерируем уникальный
+        // с коротким случайным суффиксом, чтобы два разных приложения с
+        // одинаковым именем не конфликтовали при установке.
         let raw_package = self.package_id.trim().to_ascii_lowercase();
-        let derived = sanitize_package_id("", &self.app_name);
         self.package_id = if is_valid_package_id(&raw_package) {
             raw_package
         } else {
-            derived
+            generate_package_id(&self.app_name)
         };
 
         let version_name = self.version_name.trim();
@@ -473,8 +481,74 @@ pub fn is_valid_package_id(id: &str) -> bool {
     })
 }
 
+/// Случайные байты из системного CSPRNG (`getrandom`). Если источник
+/// недоступен (почти не бывает), подмешиваем время и pid, чтобы не паниковать.
+pub(crate) fn random_bytes(len: usize) -> Vec<u8> {
+    let mut bytes = vec![0u8; len];
+    if getrandom::fill(&mut bytes).is_err() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let mut state = (nanos as u64) ^ ((std::process::id() as u64) << 32) ^ 0x9e37_79b9_7f4a_7c15;
+        for byte in bytes.iter_mut() {
+            // xorshift64* — только как аварийный запасной вариант.
+            state ^= state >> 12;
+            state ^= state << 25;
+            state ^= state >> 27;
+            *byte = (state.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 32) as u8;
+        }
+    }
+    bytes
+}
+
+/// Случайный суффикс для package id: первая буква `a-z` (сегмент Android
+/// package id обязан начинаться с буквы), остальные — base36 (`0-9a-z`).
+/// Всего `PACKAGE_ID_SUFFIX_LEN` символов, например `k3f9q2`.
+pub fn random_package_suffix() -> String {
+    const ALPHABET: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let bytes = random_bytes(PACKAGE_ID_SUFFIX_LEN);
+    let mut out = String::with_capacity(PACKAGE_ID_SUFFIX_LEN);
+    // Первый символ — только буква.
+    let first = b'a' + (bytes[0] % 26);
+    out.push(first as char);
+    for byte in bytes.iter().skip(1).take(PACKAGE_ID_SUFFIX_LEN.saturating_sub(1)) {
+        out.push(ALPHABET[(byte % 36) as usize] as char);
+    }
+    out
+}
+
+/// Уникальный package id по умолчанию: `org.webify.<slug>.<суффикс>`.
+/// Суффикс случаен, поэтому два новых проекта с одинаковым названием
+/// получают разные package id и, как следствие, разные ключи подписи.
+pub fn generate_package_id(app_name: &str) -> String {
+    format!("{}.{}", sanitize_package_id("", app_name), random_package_suffix())
+}
+
+/// Возвращает корректный package id: переданный, если он валиден, иначе
+/// новый уникальный `org.webify.<slug>.<суффикс>`.
+///
+/// Используется при нормализации конфига и при сборке: пустой `package_id`
+/// в запросе больше не превращается в общий детерминированный идентификатор.
+pub fn resolve_package_id(raw: &str, app_name: &str) -> String {
+    let candidate: String = raw
+        .trim()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '.' || *c == '_')
+        .flat_map(|c| c.to_lowercase())
+        .collect();
+    let candidate = candidate.trim_matches('.').to_string();
+    if is_valid_package_id(&candidate) {
+        candidate
+    } else {
+        generate_package_id(app_name)
+    }
+}
+
 /// Возвращает корректный package id: переданный (нормализованный) или
-/// производный от имени приложения `org.webify.<slug>`.
+/// производный от имени приложения `org.webify.<slug>` (без суффикса).
+/// Для новых проектов используйте [`generate_package_id`] или
+/// [`resolve_package_id`], чтобы избежать коллизий.
 pub fn sanitize_package_id(raw: &str, app_name: &str) -> String {
     let candidate: String = raw
         .trim()
@@ -591,6 +665,58 @@ mod tests {
             "org.webify.moeprilozhenie"
         );
         assert_eq!(sanitize_package_id("Com.Example.App", "X"), "com.example.app");
+    }
+
+    #[test]
+    fn generated_package_ids_are_unique_and_valid() {
+        let a = generate_package_id("Моё приложение");
+        let b = generate_package_id("Моё приложение");
+        assert_ne!(a, b, "два новых проекта не должны получать одинаковый package id");
+        assert!(a.starts_with("org.webify.moeprilozhenie."));
+        assert!(is_valid_package_id(&a), "невалидный package id: {a}");
+        assert!(is_valid_package_id(&b), "невалидный package id: {b}");
+
+        let suffix_a = a.rsplit('.').next().unwrap();
+        let suffix_b = b.rsplit('.').next().unwrap();
+        assert_eq!(suffix_a.len(), PACKAGE_ID_SUFFIX_LEN);
+        assert_eq!(suffix_b.len(), PACKAGE_ID_SUFFIX_LEN);
+        assert!(suffix_a.chars().next().unwrap().is_ascii_lowercase());
+        assert!(suffix_a.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()));
+    }
+
+    #[test]
+    fn resolve_keeps_explicit_package_id_and_replaces_empty() {
+        assert_eq!(resolve_package_id("org.webify.demo", "Демо"), "org.webify.demo");
+        let generated = resolve_package_id("", "Демо");
+        assert!(generated.starts_with("org.webify.demo."));
+        assert!(is_valid_package_id(&generated));
+        assert_ne!(generated, "org.webify.demo");
+
+        // Битый package id тоже заменяется на уникальный.
+        let fixed = resolve_package_id("not a package", "Демо");
+        assert!(is_valid_package_id(&fixed));
+        assert!(fixed.starts_with("org.webify.demo."));
+    }
+
+    #[test]
+    fn config_normalize_assigns_and_preserves_unique_package_id() {
+        let mut config = AppConfig::default();
+        config.package_id.clear();
+        config.app_name = "Моё приложение".into();
+        config.normalize();
+        assert!(config.package_id.starts_with("org.webify.moeprilozhenie."));
+        assert!(is_valid_package_id(&config.package_id));
+        let assigned = config.package_id.clone();
+
+        // Повторная нормализация идемпотентна — package id не меняется.
+        config.normalize();
+        assert_eq!(config.package_id, assigned);
+
+        // Явно заданный валидный package id сохраняется как есть.
+        let mut explicit = AppConfig::default();
+        explicit.package_id = "com.example.myapp".into();
+        explicit.normalize();
+        assert_eq!(explicit.package_id, "com.example.myapp");
     }
 
     #[test]

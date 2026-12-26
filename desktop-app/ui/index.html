@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#006A60" />
-<title>Webify — сборщик приложений</title>
+<title data-i18n="appTitle">Webify — App Builder</title>
 <style>
   /* =====================================================================
      Токены Material 3 Expressive для Webify (seed #006A60).
@@ -1064,6 +1064,35 @@
   }
   .projects-empty[hidden] { display: none; }
 
+  /* ---------- Переключатель языка в шапке ---------- */
+  .topbar-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+  .lang-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--shape-full);
+    background: var(--surface-container-high);
+  }
+  .lang-btn {
+    min-width: 40px;
+    min-height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--shape-full);
+    background: transparent;
+    color: var(--on-surface-variant);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    cursor: pointer;
+    transition: background-color var(--motion-effects-fast), color var(--motion-effects-fast);
+  }
+  .lang-btn:hover { background: color-mix(in srgb, var(--on-surface) 7%, transparent); }
+  .lang-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+  .lang-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
   /* ---------- Адаптивность и доступность ---------- */
   @media (max-width: 880px) {
     .shell { padding: 0 16px 48px; }
@@ -1108,29 +1137,35 @@
           </svg>
         </span>
         <div class="brand-text">
-          <p class="eyebrow">Сборщик приложений</p>
+          <p class="eyebrow" data-i18n="tagline">App Builder</p>
           <h1 class="title-large">Webify</h1>
         </div>
       </div>
-      <span class="core-chip data-small" id="core-chip">ядро —</span>
+      <div class="topbar-actions">
+        <span class="core-chip data-small" id="core-chip" data-i18n="coreChipEmpty">core —</span>
+        <div class="lang-switch" role="group" aria-label="Interface language" data-i18n-attrs="aria-label:langSwitchAria">
+          <button class="lang-btn" type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button class="lang-btn" type="button" data-lang="ru" aria-pressed="false">RU</button>
+        </div>
+      </div>
     </header>
 
     <div class="notice notice-error env-banner" id="env-banner" role="status" hidden></div>
 
-    <nav class="main-tabs" id="main-tabs" role="tablist" aria-label="Разделы Webify">
-      <button class="main-tab" id="tab-builder" type="button" role="tab" aria-selected="true" aria-controls="view-builder">Сборка</button>
-      <button class="main-tab" id="tab-projects" type="button" role="tab" aria-selected="false" aria-controls="view-projects">Мои проекты</button>
+    <nav class="main-tabs" id="main-tabs" role="tablist" aria-label="Webify sections" data-i18n-attrs="aria-label:sectionsAria">
+      <button class="main-tab" id="tab-builder" type="button" role="tab" aria-selected="true" aria-controls="view-builder" data-i18n="tabBuilder">Build</button>
+      <button class="main-tab" id="tab-projects" type="button" role="tab" aria-selected="false" aria-controls="view-projects" data-i18n="tabProjects">My projects</button>
     </nav>
 
     <!-- Первый запуск: куда сохранять готовые приложения -->
     <div class="overlay" id="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-title" hidden>
       <div class="building-card location-card" tabindex="-1">
-        <h2 class="building-title" id="location-title">Куда сохранять приложения?</h2>
-        <p class="body-medium">Готовые APK, EXE, ELF и .app будут складываться в эту папку. Позже её можно поменять на экране сборки.</p>
+        <h2 class="building-title" id="location-title" data-i18n="locationTitle">Where should apps be saved?</h2>
+        <p class="body-medium" data-i18n="locationBody">Finished APKs, EXEs, ELFs and .app bundles go into this folder. You can change it later on the Build tab.</p>
         <p class="data-small location-path" id="location-path">—</p>
         <div class="location-actions">
-          <button class="btn-tonal" id="location-pick" type="button">Выбрать другую папку</button>
-          <button class="btn-primary" id="location-continue" type="button">Продолжить</button>
+          <button class="btn-tonal" id="location-pick" type="button" data-i18n="locationPick">Choose another folder</button>
+          <button class="btn-primary" id="location-continue" type="button" data-i18n="locationContinue">Continue</button>
         </div>
       </div>
     </div>
@@ -1144,20 +1179,20 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
             </span>
             <div class="update-banner-text">
-              <p class="eyebrow">Режим обновления</p>
-              <p class="update-title" id="update-title">Обновление</p>
-              <p class="body-small" id="update-sub">Пакет и ключ подписи зафиксированы — новая сборка встанет поверх старой версии.</p>
+              <p class="eyebrow" data-i18n="updateModeLabel">Update mode</p>
+              <p class="update-title" id="update-title" data-i18n="updateTitleDefault">Update</p>
+              <p class="body-small" id="update-sub" data-i18n="updateSubDefault">The package and signing key are locked — the new build installs over the previous version.</p>
             </div>
           </div>
-          <button class="btn-tonal" id="update-cancel" type="button">Выйти из режима обновления</button>
+          <button class="btn-tonal" id="update-cancel" type="button" data-i18n="updateExit">Exit update mode</button>
         </section>
         <div class="notice-host" id="builder-notices" aria-live="polite"></div>
 
         <!-- Источник -->
         <section class="block" aria-labelledby="src-title">
-          <h2 class="section-label" id="src-title">Источник</h2>
+          <h2 class="section-label" id="src-title" data-i18n="sectionSource">Source</h2>
           <fieldset class="fieldset-reset">
-            <legend class="sr-only">Тип исходника</legend>
+            <legend class="sr-only" data-i18n="sourceTypeLegend">Source type</legend>
             <div class="segmented">
               <div class="seg">
                 <input class="seg-input" type="radio" name="source-type" id="src-url" value="Url" checked />
@@ -1173,7 +1208,7 @@
               </div>
               <div class="seg">
                 <input class="seg-input" type="radio" name="source-type" id="src-folder" value="Folder" />
-                <label class="seg-label" for="src-folder">Папка</label>
+                <label class="seg-label" for="src-folder" data-i18n="sourceFolder">Folder</label>
               </div>
             </div>
           </fieldset>
@@ -1181,32 +1216,32 @@
           <div class="card" id="source-card">
             <div class="source-pane" data-source="Url">
               <div class="field">
-                <label class="field-label" for="url">Адрес сайта</label>
+                <label class="field-label" for="url" data-i18n="fieldUrl">Website URL</label>
                 <input class="field-input" id="url" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off" spellcheck="false" />
-                <p class="field-help">Приложение откроет сайт во встроенном WebView, а без сети покажет страницу-заглушку.</p>
+                <p class="field-help" data-i18n="fieldUrlHelp">The app opens the site in a built-in WebView and shows an offline page when there is no network.</p>
               </div>
             </div>
 
             <div class="source-pane" data-source="Html" hidden>
               <fieldset class="fieldset-reset">
-                <legend class="sr-only">Способ задать HTML</legend>
+                <legend class="sr-only" data-i18n="htmlModeLegend">How to provide the HTML</legend>
                 <div class="segmented">
                   <div class="seg">
                     <input class="seg-input" type="radio" name="html-mode" id="html-mode-text" value="Text" checked />
-                    <label class="seg-label" for="html-mode-text">Разметка</label>
+                    <label class="seg-label" for="html-mode-text" data-i18n="htmlModeText">Markup</label>
                   </div>
                   <div class="seg">
                     <input class="seg-input" type="radio" name="html-mode" id="html-mode-file" value="File" />
-                    <label class="seg-label" for="html-mode-file">Файл</label>
+                    <label class="seg-label" for="html-mode-file" data-i18n="htmlModeFile">File</label>
                   </div>
                 </div>
               </fieldset>
 
               <div class="source-pane" data-html-mode="Text">
                 <div class="field">
-                  <label class="field-label" for="html-text">HTML-разметка</label>
+                  <label class="field-label" for="html-text" data-i18n="fieldHtml">HTML markup</label>
                   <textarea class="field-input" id="html-text" rows="5" placeholder="&lt;!DOCTYPE html&gt;&#10;&lt;html&gt;…&lt;/html&gt;" spellcheck="false"></textarea>
-                  <p class="field-help">Одиночная страница: скрипты и стили сохранятся как есть.</p>
+                  <p class="field-help" data-i18n="fieldHtmlHelp">Single page: scripts and styles are kept as is.</p>
                 </div>
               </div>
 
@@ -1214,12 +1249,12 @@
                 <div class="file-row">
                   <span class="file-seat" aria-hidden="true">HTML</span>
                   <div class="file-info">
-                    <p class="file-name" id="html-file-name">Файл не выбран</p>
-                    <p class="file-help" id="html-file-help">Одиночный .html или .htm файл</p>
+                    <p class="file-name" id="html-file-name" data-i18n="fileHtmlName">No file selected</p>
+                    <p class="file-help" id="html-file-help" data-i18n="fileHtmlHelp">A single .html or .htm file</p>
                   </div>
                   <div class="file-actions">
-                    <button class="btn-tonal" id="pick-html" type="button">Выбрать файл</button>
-                    <button class="btn-tonal" id="clear-html" type="button" hidden>Убрать</button>
+                    <button class="btn-tonal" id="pick-html" type="button" data-i18n="pickFile">Choose file</button>
+                    <button class="btn-tonal" id="clear-html" type="button" hidden data-i18n="remove">Remove</button>
                   </div>
                 </div>
               </div>
@@ -1229,12 +1264,12 @@
               <div class="file-row">
                 <span class="file-seat seat-accent" aria-hidden="true">ZIP</span>
                 <div class="file-info">
-                  <p class="file-name" id="zip-name">Архив не выбран</p>
-                  <p class="file-help" id="zip-help">Экспорт Google AI Studio или статическая сборка сайта</p>
+                  <p class="file-name" id="zip-name" data-i18n="fileZipName">No archive selected</p>
+                  <p class="file-help" id="zip-help" data-i18n="fileZipHelp">Google AI Studio export or a static site build</p>
                 </div>
                 <div class="file-actions">
-                  <button class="btn-tonal" id="pick-zip" type="button">Выбрать ZIP</button>
-                  <button class="btn-tonal" id="clear-zip" type="button" hidden>Убрать</button>
+                  <button class="btn-tonal" id="pick-zip" type="button" data-i18n="pickZip">Choose ZIP</button>
+                  <button class="btn-tonal" id="clear-zip" type="button" hidden data-i18n="remove">Remove</button>
                 </div>
               </div>
             </div>
@@ -1243,12 +1278,12 @@
               <div class="file-row">
                 <span class="file-seat" aria-hidden="true">DIR</span>
                 <div class="file-info">
-                  <p class="file-name" id="folder-name">Папка не выбрана</p>
-                  <p class="file-help" id="folder-help">Папка с готовым сайтом: index.html и ассеты</p>
+                  <p class="file-name" id="folder-name" data-i18n="folderNotSelected">No folder selected</p>
+                  <p class="file-help" id="folder-help" data-i18n="fileFolderHelp">Folder with a ready site: index.html and assets</p>
                 </div>
                 <div class="file-actions">
-                  <button class="btn-tonal" id="pick-folder" type="button">Выбрать папку</button>
-                  <button class="btn-tonal" id="clear-folder" type="button" hidden>Убрать</button>
+                  <button class="btn-tonal" id="pick-folder" type="button" data-i18n="pickFolder">Choose folder</button>
+                  <button class="btn-tonal" id="clear-folder" type="button" hidden data-i18n="remove">Remove</button>
                 </div>
               </div>
             </div>
@@ -1256,30 +1291,30 @@
         </section>
         <!-- Приложение -->
         <section class="block" aria-labelledby="app-title">
-          <h2 class="section-label" id="app-title">Приложение</h2>
+          <h2 class="section-label" id="app-title" data-i18n="sectionApp">App</h2>
           <div class="card">
             <div class="field">
-              <label class="field-label" for="app-name">Название</label>
-              <input class="field-input" id="app-name" type="text" value="Моё приложение" placeholder="Моё приложение" autocomplete="off" />
-              <p class="field-help">Показывается на домашнем экране и в заголовке окна</p>
+              <label class="field-label" for="app-name" data-i18n="fieldName">Name</label>
+              <input class="field-input" id="app-name" type="text" value="My App" placeholder="My App" autocomplete="off" data-i18n-attrs="placeholder:defaultAppName" />
+              <p class="field-help" data-i18n="fieldNameHelp">Shown on the home screen and in the window title</p>
             </div>
             <div class="field" id="package-field">
               <label class="field-label" for="package-id">Package ID</label>
               <div class="locked-wrap">
                 <input class="field-input" id="package-id" type="text" placeholder="org.webify.app" autocomplete="off" spellcheck="false" />
-                <span class="lock-badge" id="package-lock" title="Зафиксировано для установки поверх старой версии" aria-label="Зафиксировано для установки поверх старой версии" hidden>
+                <span class="lock-badge" id="package-lock" title="Locked to install over the previous version" aria-label="Locked to install over the previous version" data-i18n-attrs="title:packageLocked;aria-label:packageLocked" hidden>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
                 </span>
               </div>
-              <p class="field-help" id="package-help">Оставьте пустым — соберём из названия (org.webify.…)</p>
+              <p class="field-help" id="package-help" data-i18n="packageHelp">Leave empty — Webify will generate a unique package id (org.webify.….xxxxxx)</p>
             </div>
             <div class="field-grid">
               <div class="field">
-                <label class="field-label" for="version-name">Версия</label>
+                <label class="field-label" for="version-name" data-i18n="fieldVersion">Version</label>
                 <input class="field-input" id="version-name" type="text" value="1.0.0" placeholder="1.0.0" autocomplete="off" />
               </div>
               <div class="field">
-                <label class="field-label" for="version-code">Код версии</label>
+                <label class="field-label" for="version-code" data-i18n="fieldVersionCode">Version code</label>
                 <input class="field-input" id="version-code" type="text" inputmode="numeric" value="1" placeholder="1" autocomplete="off" />
               </div>
             </div>
@@ -1289,21 +1324,21 @@
             <div class="file-row">
               <span class="file-seat seat-accent" aria-hidden="true">ICON</span>
               <div class="file-info">
-                <p class="file-name" id="icon-name">Иконка по умолчанию</p>
-                <p class="file-help" id="icon-help">Сгенерируем фирменную иконку Webify</p>
+                <p class="file-name" id="icon-name" data-i18n="fileIconName">Default icon</p>
+                <p class="file-help" id="icon-help" data-i18n="fileIconHelp">We will generate the signature Webify icon</p>
               </div>
               <div class="file-actions">
-                <button class="btn-tonal" id="pick-icon" type="button">Выбрать иконку</button>
-                <button class="btn-tonal" id="clear-icon" type="button" hidden>Убрать</button>
+                <button class="btn-tonal" id="pick-icon" type="button" data-i18n="pickIcon">Choose icon</button>
+                <button class="btn-tonal" id="clear-icon" type="button" hidden data-i18n="remove">Remove</button>
               </div>
             </div>
-            <p class="body-small">PNG, JPG, WebP, ICO, BMP или GIF — от 512×512, иначе иконка растянется.</p>
+            <p class="body-small" data-i18n="iconFormats">PNG, JPG, WebP, ICO, BMP or GIF — 512×512 or larger, otherwise the icon will be stretched.</p>
           </div>
         </section>
 
         <!-- Платформы -->
         <section class="block" aria-labelledby="pf-title">
-          <h2 class="section-label" id="pf-title">Платформы</h2>
+          <h2 class="section-label" id="pf-title" data-i18n="sectionPlatforms">Platforms</h2>
           <div class="chip-grid">
             <label class="chip">
               <input class="chip-input" type="checkbox" name="platform" id="pf-android" value="Android" checked />
@@ -1334,48 +1369,48 @@
               </span>
             </label>
           </div>
-          <p class="body-small footnote">Desktop-сборки сохранятся в папке результатов рядом с APK; macOS — как .app-бандл.</p>
+          <p class="body-small footnote" data-i18n="platformsFootnote">Desktop builds are saved to the output folder next to the APK; macOS as a .app bundle.</p>
         </section>
 
         <!-- Поведение -->
         <section class="block" aria-labelledby="beh-title">
-          <h2 class="section-label" id="beh-title">Поведение</h2>
+          <h2 class="section-label" id="beh-title" data-i18n="sectionBehavior">Behaviour</h2>
           <div class="field" style="margin-bottom: 14px;">
-            <span class="field-label" id="orientation-label">Ориентация экрана</span>
+            <span class="field-label" id="orientation-label" data-i18n="fieldOrientation">Screen orientation</span>
             <div class="segmented" role="radiogroup" aria-labelledby="orientation-label">
               <div class="seg">
                 <input class="seg-input" type="radio" name="orientation" id="orient-auto" value="auto" checked />
-                <label class="seg-label" for="orient-auto">Авто</label>
+                <label class="seg-label" for="orient-auto" data-i18n="orientAuto">Auto</label>
               </div>
               <div class="seg">
                 <input class="seg-input" type="radio" name="orientation" id="orient-portrait" value="portrait" />
-                <label class="seg-label" for="orient-portrait">Портрет</label>
+                <label class="seg-label" for="orient-portrait" data-i18n="orientPortrait">Portrait</label>
               </div>
               <div class="seg">
                 <input class="seg-input" type="radio" name="orientation" id="orient-landscape" value="landscape" />
-                <label class="seg-label" for="orient-landscape">Альбомная</label>
+                <label class="seg-label" for="orient-landscape" data-i18n="orientLandscape">Landscape</label>
               </div>
             </div>
-            <p class="field-help">Авто — по датчику и системной настройке; портрет и альбомная закрепляются жёстко.</p>
+            <p class="field-help" data-i18n="orientHelp">Auto follows the sensor and system setting; portrait and landscape are locked.</p>
           </div>
           <div class="group">
             <label class="cell toggle-row">
-              <span class="toggle-text"><span class="toggle-title">На весь экран</span><span class="toggle-help">Скрыть системные панели внутри приложения</span></span>
+              <span class="toggle-text"><span class="toggle-title" data-i18n="fullscreenTitle">Fullscreen</span><span class="toggle-help" data-i18n="fullscreenHelp">Hide system bars inside the app</span></span>
               <input class="switch-input" type="checkbox" role="switch" data-bool="fullscreen" />
               <span class="switch" aria-hidden="true"></span>
             </label>
             <label class="cell toggle-row">
-              <span class="toggle-text"><span class="toggle-title">Масштабирование</span><span class="toggle-help">Разрешить щипковое масштабирование страниц</span></span>
+              <span class="toggle-text"><span class="toggle-title" data-i18n="zoomTitle">Pinch zoom</span><span class="toggle-help" data-i18n="zoomHelp">Allow pinch-to-zoom on pages</span></span>
               <input class="switch-input" type="checkbox" role="switch" data-bool="allow_zoom" />
               <span class="switch" aria-hidden="true"></span>
             </label>
             <label class="cell toggle-row">
-              <span class="toggle-text"><span class="toggle-title">Обновление жестом</span><span class="toggle-help">Потянуть страницу вниз, чтобы перезагрузить её</span></span>
+              <span class="toggle-text"><span class="toggle-title" data-i18n="pullRefreshTitle">Pull to refresh</span><span class="toggle-help" data-i18n="pullRefreshHelp">Pull the page down to reload it</span></span>
               <input class="switch-input" type="checkbox" role="switch" data-bool="pull_to_refresh" checked />
               <span class="switch" aria-hidden="true"></span>
             </label>
             <label class="cell toggle-row">
-              <span class="toggle-text"><span class="toggle-title">Отладка WebView</span><span class="toggle-help">Разрешить инспектор страниц (для разработки)</span></span>
+              <span class="toggle-text"><span class="toggle-title" data-i18n="devtoolsTitle">WebView debugging</span><span class="toggle-help" data-i18n="devtoolsHelp">Allow the page inspector (for development)</span></span>
               <input class="switch-input" type="checkbox" role="switch" data-bool="allow_devtools" />
               <span class="switch" aria-hidden="true"></span>
             </label>
@@ -1384,33 +1419,33 @@
 
         <!-- Доступы и защита -->
         <section class="block" aria-labelledby="acc-title">
-          <h2 class="section-label" id="acc-title">Доступы и защита</h2>
+          <h2 class="section-label" id="acc-title" data-i18n="sectionAccess">Permissions &amp; security</h2>
           <div class="group">
             <label class="cell toggle-row">
-              <span class="toggle-text"><span class="toggle-title">Камера</span><span class="toggle-help">Съёмка и QR-коды внутри приложения</span></span>
+              <span class="toggle-text"><span class="toggle-title" data-i18n="cameraTitle">Camera</span><span class="toggle-help" data-i18n="cameraHelp">Capture photos and scan QR codes inside the app</span></span>
               <input class="switch-input" type="checkbox" role="switch" data-bool="camera" />
               <span class="switch" aria-hidden="true"></span>
             </label>
             <label class="cell toggle-row">
-              <span class="toggle-text"><span class="toggle-title">Микрофон</span><span class="toggle-help">Запись звука и голосовой ввод</span></span>
+              <span class="toggle-text"><span class="toggle-title" data-i18n="micTitle">Microphone</span><span class="toggle-help" data-i18n="micHelp">Audio recording and voice input</span></span>
               <input class="switch-input" type="checkbox" role="switch" data-bool="microphone" />
               <span class="switch" aria-hidden="true"></span>
             </label>
             <label class="cell toggle-row">
-              <span class="toggle-text"><span class="toggle-title">Геолокация</span><span class="toggle-help">Определение местоположения</span></span>
+              <span class="toggle-text"><span class="toggle-title" data-i18n="geoTitle">Geolocation</span><span class="toggle-help" data-i18n="geoHelp">Location detection</span></span>
               <input class="switch-input" type="checkbox" role="switch" data-bool="geolocation" />
               <span class="switch" aria-hidden="true"></span>
             </label>
             <label class="cell toggle-row">
-              <span class="toggle-text"><span class="toggle-title">Уведомления</span><span class="toggle-help">Запрос права на push-уведомления</span></span>
+              <span class="toggle-text"><span class="toggle-title" data-i18n="notifTitle">Notifications</span><span class="toggle-help" data-i18n="notifHelp">Request permission for push notifications</span></span>
               <input class="switch-input" type="checkbox" role="switch" data-bool="notifications" />
               <span class="switch" aria-hidden="true"></span>
             </label>
             <div class="cell cell-field">
               <div class="field">
-                <label class="field-label" for="pin-code">PIN-код при запуске</label>
-                <input class="field-input" id="pin-code" type="text" inputmode="numeric" maxlength="10" placeholder="Не задан" autocomplete="off" />
-                <p class="field-help">4–10 цифр; пустое поле — без блокировки</p>
+                <label class="field-label" for="pin-code" data-i18n="pinLabel">Launch PIN code</label>
+                <input class="field-input" id="pin-code" type="text" inputmode="numeric" maxlength="10" placeholder="Not set" data-i18n-attrs="placeholder:pinPlaceholder" autocomplete="off" />
+                <p class="field-help" data-i18n="pinHelp">4–10 digits; leave empty for no lock</p>
               </div>
             </div>
           </div>
@@ -1418,39 +1453,39 @@
 
         <!-- Обновления -->
         <section class="block" aria-labelledby="upd-title">
-          <h2 class="section-label" id="upd-title">Обновления</h2>
+          <h2 class="section-label" id="upd-title" data-i18n="sectionUpdates">Updates</h2>
           <div class="field" style="margin-bottom: 0;">
-            <label class="field-label" for="update-url">Манифест обновлений</label>
+            <label class="field-label" for="update-url" data-i18n="fieldUpdateUrl">Update manifest</label>
             <input class="field-input" id="update-url" type="url" inputmode="url" placeholder="https://example.com/webify-update.json" autocomplete="off" spellcheck="false" />
-            <p class="field-help">Ссылка на JSON-манифест (webify-update.json). Собранное приложение проверит его при запуске и предложит установить новую версию, если код версии в манифесте больше текущего. Пусто — проверка выключена. Заготовка манифеста с хешами файлов сохранится в папку результатов.</p>
+            <p class="field-help" data-i18n="updateUrlHelp">Link to a JSON manifest (webify-update.json). The built app checks it on launch and offers to install a newer version when the manifest's version code is higher than the current one. Empty — checks disabled. A manifest draft with file hashes is saved to the output folder.</p>
           </div>
         </section>
 
         <!-- Папка результата и сборка -->
         <section class="block" aria-labelledby="out-title">
-          <h2 class="section-label" id="out-title">Результат</h2>
+          <h2 class="section-label" id="out-title" data-i18n="sectionOutput">Output</h2>
           <div class="card">
             <div>
-              <p class="eyebrow">Папка результата</p>
-              <p class="data-small output-path" id="output-dir">Папка не выбрана</p>
+              <p class="eyebrow" data-i18n="outputFolderLabel">Output folder</p>
+              <p class="data-small output-path" id="output-dir" data-i18n="folderNotSelected">No folder selected</p>
             </div>
             <div class="output-actions">
-              <button class="btn-tonal" id="change-output" type="button">Изменить</button>
-              <button class="btn-tonal" id="open-output" type="button">Открыть</button>
+              <button class="btn-tonal" id="change-output" type="button" data-i18n="change">Change</button>
+              <button class="btn-tonal" id="open-output" type="button" data-i18n="open">Open</button>
             </div>
           </div>
           <div class="notice-host" id="build-notices" aria-live="polite"></div>
           <button class="btn-primary" id="build-btn" type="button">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C13.2 7.5 16.5 10.8 22 12C16.5 13.2 13.2 16.5 12 22C10.8 16.5 7.5 13.2 2 12C7.5 10.8 10.8 7.5 12 2Z" /></svg>
-            <span id="build-btn-label">Собрать приложение</span>
+            <span id="build-btn-label" data-i18n="buildApp">Build app</span>
           </button>
-          <p class="body-small footnote" id="build-dest">Выберите папку для сохранения результата</p>
+          <p class="body-small footnote" id="build-dest" data-i18n="chooseOutputFolder">Choose a folder to save the result</p>
         </section>
       </div>
 
-      <aside class="side-col" aria-label="Предпросмотр и сведения о ядре">
-        <section class="hero-card" aria-label="Предпросмотр приложения">
-          <p class="eyebrow hero-eyebrow">Будущее приложение</p>
+      <aside class="side-col" aria-label="Preview and core information" data-i18n-attrs="aria-label:asideAria">
+        <section class="hero-card" aria-label="App preview" data-i18n-attrs="aria-label:previewAria">
+          <p class="eyebrow hero-eyebrow" data-i18n="previewEyebrow">Your future app</p>
           <div class="hero-head">
             <span class="hero-seat" aria-hidden="true">
               <svg viewBox="0 0 512 512">
@@ -1470,7 +1505,7 @@
               </svg>
             </span>
             <div class="hero-text">
-              <h2 class="display" id="preview-name">Моё приложение</h2>
+              <h2 class="display" id="preview-name" data-i18n="defaultAppName">My App</h2>
             </div>
           </div>
           <div class="hero-meta">
@@ -1479,7 +1514,7 @@
               <p class="data-small hero-package" id="preview-package">org.webify.app</p>
             </div>
             <div>
-              <p class="eyebrow hero-eyebrow">Версия</p>
+              <p class="eyebrow hero-eyebrow" data-i18n="fieldVersion">Version</p>
               <p class="data-small hero-version" id="preview-version">1.0.0 (1)</p>
             </div>
           </div>
@@ -1487,13 +1522,13 @@
         </section>
 
         <section class="templates" aria-labelledby="tpl-title">
-          <h2 class="section-label" id="tpl-title">Шаблоны в ядре</h2>
+          <h2 class="section-label" id="tpl-title" data-i18n="templatesEmbedded">Templates in core</h2>
           <ul class="tpl-list" id="tpl-list"></ul>
         </section>
 
         <p class="body-small footnote">
           <span class="eyebrow">Webify · Material 3 Expressive</span>
-          <span>Сборка идёт локально, без сети. Исходники и готовые файлы никуда не отправляются.</span>
+          <span data-i18n="localFootnote">Building happens locally, offline. Sources and output files are never uploaded.</span>
         </p>
       </aside>
     </main>
@@ -1501,31 +1536,31 @@
     <main class="projects-layout" id="view-projects" hidden>
       <div class="projects-head">
         <div>
-          <p class="eyebrow">Сохранённые приложения</p>
-          <h2 class="display projects-title">Мои проекты</h2>
+          <p class="eyebrow" data-i18n="savedAppsEyebrow">Saved apps</p>
+          <h2 class="display projects-title" data-i18n="tabProjects">My projects</h2>
         </div>
         <div class="projects-actions">
-          <button class="btn-tonal" id="projects-import" type="button">Импорт .webify-proj</button>
-          <button class="btn-tonal" id="projects-refresh" type="button">Обновить список</button>
+          <button class="btn-tonal" id="projects-import" type="button" data-i18n="importBundle">Import .webify-proj</button>
+          <button class="btn-tonal" id="projects-refresh" type="button" data-i18n="refreshList">Refresh list</button>
         </div>
       </div>
-      <p class="body-medium">Приложения, собранные в папке результатов, сохраняются здесь автоматически. «Обновить» загрузит настройки, увеличит код версии и патч-версию, а ключ подписи останется прежним — новая сборка встанет поверх старой.</p>
+      <p class="body-medium" data-i18n="projectsIntro">Apps built in the output folder are saved here automatically. “Update” loads the settings, bumps the version code and patch version, and keeps the signing key — the new build installs over the old one.</p>
       <div class="notice-host" id="projects-notices" aria-live="polite"></div>
       <div class="project-list" id="project-list"></div>
       <div class="projects-empty" id="projects-empty" hidden>
-        <p class="title-small">Пока нет сохранённых проектов</p>
-        <p class="body-medium">Соберите приложение на вкладке «Сборка» — оно появится здесь. Или импортируйте бандл <code>.webify-proj</code> с другого устройства.</p>
+        <p class="title-small" data-i18n="projectsEmptyTitle">No saved projects yet</p>
+        <p class="body-medium" data-i18n-html="projectsEmptyBody">Build an app on the <strong>Build</strong> tab — it will show up here. Or import a <code>.webify-proj</code> bundle from another device.</p>
       </div>
-      <p class="body-small footnote" id="projects-dir-note">Папка результатов: —</p>
+      <p class="body-small footnote" id="projects-dir-note" data-i18n="projectsDirNoteInitial">Output folder: —</p>
     </main>
     <!-- ================= ЭКРАН 2: РЕЗУЛЬТАТ ================= -->
     <main class="result-layout" id="view-result" hidden>
       <div class="result-top">
-        <button class="icon-btn" id="result-back" type="button" aria-label="Вернуться к форме">
+        <button class="icon-btn" id="result-back" type="button" aria-label="Back to the form" data-i18n-attrs="aria-label:backToFormAria">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
         </button>
-        <p class="eyebrow">Результат сборки</p>
-        <span class="core-chip data-small" id="result-core">ядро —</span>
+        <p class="eyebrow" data-i18n="resultEyebrow">Build result</p>
+        <span class="core-chip data-small" id="result-core" data-i18n="coreChipEmpty">core —</span>
       </div>
 
       <div class="notice-host" id="result-notices" aria-live="polite"></div>
@@ -1539,56 +1574,56 @@
             </svg>
           </span>
           <div class="hero-text">
-            <p class="eyebrow hero-eyebrow">Сборка завершена</p>
-            <h2 class="display" id="done-title">Готово</h2>
+            <p class="eyebrow hero-eyebrow" data-i18n="buildDoneEyebrow">Build finished</p>
+            <h2 class="display" id="done-title" data-i18n="doneTitle">Done</h2>
           </div>
         </div>
-        <p class="result-summary" id="result-summary">0 файлов</p>
-        <p class="body-medium">APK можно сразу установить на Android, .app — перенести на Mac целиком; остальные сборки лежат рядом.</p>
+        <p class="result-summary" id="result-summary" data-i18n="zeroFiles">0 files</p>
+        <p class="body-medium" data-i18n="resultHint">The APK can be installed on Android right away; move the whole .app bundle to a Mac; other builds are next to them.</p>
         <div class="hero-out">
-          <p class="eyebrow hero-eyebrow">Папка результата</p>
+          <p class="eyebrow hero-eyebrow" data-i18n="outputFolderLabel">Output folder</p>
           <p class="data-small hero-out-path" id="result-output">—</p>
         </div>
         <button class="btn-primary" id="again-btn" type="button">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C13.2 7.5 16.5 10.8 22 12C16.5 13.2 13.2 16.5 12 22C10.8 16.5 7.5 13.2 2 12C7.5 10.8 10.8 7.5 12 2Z" /></svg>
-          <span>Собрать ещё раз</span>
+          <span data-i18n="buildAgain">Build again</span>
         </button>
         <div class="hero-actions">
           <button class="btn-hero" id="result-open" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" /></svg>
-            <span>Открыть папку</span>
+            <span data-i18n="openFolder">Open folder</span>
           </button>
           <button class="btn-hero" id="result-copy-out" type="button">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>
-            <span>Копировать путь</span>
+            <span data-i18n="copyPath">Copy path</span>
           </button>
         </div>
       </section>
 
       <section class="result-section" aria-labelledby="art-title">
-        <h2 class="section-label" id="art-title">Артефакты</h2>
+        <h2 class="section-label" id="art-title" data-i18n="sectionArtifacts">Artifacts</h2>
         <div class="artifact-list" id="artifact-list"></div>
       </section>
 
       <section class="result-section" id="warnings-block" aria-labelledby="warn-title" hidden>
-        <h2 class="section-label" id="warn-title">Предупреждения</h2>
+        <h2 class="section-label" id="warn-title" data-i18n="sectionWarnings">Warnings</h2>
         <div class="warn-list" id="warn-list"></div>
       </section>
 
       <section class="result-section" aria-labelledby="cfg-title">
-        <h2 class="section-label" id="cfg-title">Итоговый app_config.json</h2>
+        <h2 class="section-label" id="cfg-title" data-i18n="sectionConfig">Final app_config.json</h2>
         <div class="config-card">
           <pre class="config-json clamped" id="config-json" tabindex="0">{}</pre>
           <div class="config-actions">
-            <button class="btn-tonal" id="config-toggle" type="button">Показать полностью</button>
-            <button class="btn-tonal" id="config-copy" type="button">Копировать JSON</button>
+            <button class="btn-tonal" id="config-toggle" type="button" data-i18n="showFull">Show all</button>
+            <button class="btn-tonal" id="config-copy" type="button" data-i18n="copyJson">Copy JSON</button>
           </div>
         </div>
       </section>
 
       <p class="body-small footnote">
         <span class="eyebrow">Webify · Material 3 Expressive</span>
-        <span>Сборка выполнена локально, без сети.</span>
+        <span data-i18n="localFootnoteDone">Built locally, offline.</span>
       </p>
     </main>
   </div>
@@ -1602,8 +1637,8 @@
           <path d="M50 30 C52.3 42 56 45.7 68 48 C56 50.3 52.3 54 50 66 C47.7 54 44 50.3 32 48 C44 45.7 47.7 42 50 30 Z" fill="#243100" />
         </svg>
       </span>
-      <h2 class="building-title" id="building-title">Собираем приложение</h2>
-      <p class="body-medium building-stage" id="building-stage" role="status" aria-live="polite">Готовим сборку…</p>
+      <h2 class="building-title" id="building-title" data-i18n="buildingTitle">Building the app</h2>
+      <p class="body-medium building-stage" id="building-stage" role="status" aria-live="polite" data-i18n="buildingPreparing">Preparing the build…</p>
       <div class="wave-wrap" aria-hidden="true">
         <svg class="wavy" viewBox="0 0 240 24" preserveAspectRatio="none">
           <path class="wavy-track" d="M0 12 Q 15 4 30 12 T 60 12 T 90 12 T 120 12 T 150 12 T 180 12 T 210 12 T 240 12 T 270 12 T 300 12 T 330 12 T 360 12" />
@@ -1632,8 +1667,6 @@
         ? tauri.event.listen.bind(tauri.event)
         : null;
       var hasTauri = typeof invoke === 'function';
-
-      var ENV_MESSAGE = 'Сборка работает только внутри настольного приложения Webify (Tauri). Запустите его через «npm run tauri dev» или установленный Webify — здесь интерфейс открыт только для просмотра.';
 
       var state = {
         view: 'builder',
@@ -1665,6 +1698,481 @@
         try { window.localStorage.setItem(key, value); } catch (e) { /* приватный режим */ }
       }
 
+      // -----------------------------------------------------------------
+      // 1b. Локализация: словарь EN / RU, автоопределение языка браузера,
+      //     переключатель EN / RU в шапке и сохранение выбора.
+      // -----------------------------------------------------------------
+      var I18N = {
+  "en": {
+    "appTitle": "Webify — App Builder",
+    "tagline": "App Builder",
+    "sectionsAria": "Webify sections",
+    "langSwitchAria": "Interface language",
+    "coreChipEmpty": "core —",
+    "coreChip": "core {version}",
+    "tabBuilder": "Build",
+    "tabProjects": "My projects",
+    "locationTitle": "Where should apps be saved?",
+    "locationBody": "Finished APKs, EXEs, ELFs and .app bundles go into this folder. You can change it later on the Build tab.",
+    "locationPick": "Choose another folder",
+    "locationContinue": "Continue",
+    "updateModeLabel": "Update mode",
+    "updateTitleDefault": "Update",
+    "updateTitle": "Update for {packageId} · {version} (build {code})",
+    "updateSubDefault": "The package and signing key are locked — the new build installs over the previous version.",
+    "updateSubWithKey": "Signing key saved: the APK installs over the installed version. Package ID is locked.",
+    "updateSubNoKey": "No signing key found for this package_id — Android may ask to uninstall the old version first.",
+    "updateExit": "Exit update mode",
+    "sectionSource": "Source",
+    "sourceTypeLegend": "Source type",
+    "sourceFolder": "Folder",
+    "fieldUrl": "Website URL",
+    "fieldUrlHelp": "The app opens the site in a built-in WebView and shows an offline page when there is no network.",
+    "htmlModeLegend": "How to provide the HTML",
+    "htmlModeText": "Markup",
+    "htmlModeFile": "File",
+    "fieldHtml": "HTML markup",
+    "fieldHtmlHelp": "Single page: scripts and styles are kept as is.",
+    "fileHtmlName": "No file selected",
+    "fileHtmlHelp": "A single .html or .htm file",
+    "pickFile": "Choose file",
+    "fileZipName": "No archive selected",
+    "fileZipHelp": "Google AI Studio export or a static site build",
+    "pickZip": "Choose ZIP",
+    "folderNotSelected": "No folder selected",
+    "fileFolderHelp": "Folder with a ready site: index.html and assets",
+    "pickFolder": "Choose folder",
+    "remove": "Remove",
+    "sectionApp": "App",
+    "fieldName": "Name",
+    "defaultAppName": "My App",
+    "fieldNameHelp": "Shown on the home screen and in the window title",
+    "packageHelp": "Leave empty — Webify will generate a unique package id (org.webify.….xxxxxx)",
+    "packageLocked": "Locked to install over the previous version",
+    "previewPackageAuto": "{base}.xxxxxx",
+    "fieldVersion": "Version",
+    "fieldVersionCode": "Version code",
+    "fileIconName": "Default icon",
+    "fileIconHelp": "We will generate the signature Webify icon",
+    "pickIcon": "Choose icon",
+    "iconFormats": "PNG, JPG, WebP, ICO, BMP or GIF — 512×512 or larger, otherwise the icon will be stretched.",
+    "sectionPlatforms": "Platforms",
+    "platformsFootnote": "Desktop builds are saved to the output folder next to the APK; macOS as a .app bundle.",
+    "sectionBehavior": "Behaviour",
+    "fieldOrientation": "Screen orientation",
+    "orientAuto": "Auto",
+    "orientPortrait": "Portrait",
+    "orientLandscape": "Landscape",
+    "orientHelp": "Auto follows the sensor and system setting; portrait and landscape are locked.",
+    "fullscreenTitle": "Fullscreen",
+    "fullscreenHelp": "Hide system bars inside the app",
+    "zoomTitle": "Pinch zoom",
+    "zoomHelp": "Allow pinch-to-zoom on pages",
+    "pullRefreshTitle": "Pull to refresh",
+    "pullRefreshHelp": "Pull the page down to reload it",
+    "devtoolsTitle": "WebView debugging",
+    "devtoolsHelp": "Allow the page inspector (for development)",
+    "sectionAccess": "Permissions & security",
+    "cameraTitle": "Camera",
+    "cameraHelp": "Capture photos and scan QR codes inside the app",
+    "micTitle": "Microphone",
+    "micHelp": "Audio recording and voice input",
+    "geoTitle": "Geolocation",
+    "geoHelp": "Location detection",
+    "notifTitle": "Notifications",
+    "notifHelp": "Request permission for push notifications",
+    "pinLabel": "Launch PIN code",
+    "pinPlaceholder": "Not set",
+    "pinHelp": "4–10 digits; leave empty for no lock",
+    "sectionUpdates": "Updates",
+    "fieldUpdateUrl": "Update manifest",
+    "updateUrlHelp": "Link to a JSON manifest (webify-update.json). The built app checks it on launch and offers to install a newer version when the manifest's version code is higher than the current one. Empty — checks disabled. A manifest draft with file hashes is saved to the output folder.",
+    "sectionOutput": "Output",
+    "outputFolderLabel": "Output folder",
+    "chooseOutputFolder": "Choose a folder to save the result",
+    "outputSavedTo": "Results will be saved to {dir}",
+    "change": "Change",
+    "open": "Open",
+    "buildApp": "Build app",
+    "buildUpdate": "Build update",
+    "asideAria": "Preview and core information",
+    "previewAria": "App preview",
+    "previewEyebrow": "Your future app",
+    "newAppName": "New app",
+    "templatesEmbedded": "Templates in core",
+    "localFootnote": "Building happens locally, offline. Sources and output files are never uploaded.",
+    "savedAppsEyebrow": "Saved apps",
+    "importBundle": "Import .webify-proj",
+    "refreshList": "Refresh list",
+    "projectsIntro": "Apps built in the output folder are saved here automatically. “Update” loads the settings, bumps the version code and patch version, and keeps the signing key — the new build installs over the old one.",
+    "projectsEmptyTitle": "No saved projects yet",
+    "projectsEmptyBody": "Build an app on the <strong>Build</strong> tab — it will show up here. Or import a <code>.webify-proj</code> bundle from another device.",
+    "projectsDirNoteInitial": "Output folder: —",
+    "projectsDir": "Output folder: {dir}",
+    "projectsDirEmpty": "No output folder selected — choose one on the Build tab",
+    "backToFormAria": "Back to the form",
+    "resultEyebrow": "Build result",
+    "buildDoneEyebrow": "Build finished",
+    "doneTitle": "Done",
+    "zeroFiles": "0 files",
+    "resultHint": "The APK can be installed on Android right away; move the whole .app bundle to a Mac; other builds are next to them.",
+    "buildAgain": "Build again",
+    "openFolder": "Open folder",
+    "copyPath": "Copy path",
+    "sectionArtifacts": "Artifacts",
+    "sectionWarnings": "Warnings",
+    "sectionConfig": "Final app_config.json",
+    "showFull": "Show all",
+    "collapse": "Collapse",
+    "copyJson": "Copy JSON",
+    "localFootnoteDone": "Built locally, offline.",
+    "buildingTitle": "Building the app",
+    "buildingPreparing": "Preparing the build…",
+    "envMessage": "Building only works inside the Webify desktop app (Tauri). Launch it with “npm run tauri dev” or the installed Webify — this page is view-only here.",
+    "unknownError": "Unknown error",
+    "copied": "Copied",
+    "copyFailed": "Copy failed — select the text manually",
+    "collectedFiles": "Collected {n} {word}",
+    "fileWordOne": "file",
+    "fileWordFew": "files",
+    "fileWordMany": "files",
+    "unitByte": "B",
+    "unitKB": "KB",
+    "unitMB": "MB",
+    "unitGB": "GB",
+    "envNeedDesktopFilePick": "Picking files is only available in the Webify desktop app.",
+    "pickFolderDialogTitle": "Choose the folder with your ready site (index.html and assets)",
+    "errUrlRequired": "Enter a website link, e.g. https://example.com",
+    "errHtmlRequired": "Paste HTML markup or choose an HTML file",
+    "errHtmlFile": "Choose an HTML file",
+    "errZipFile": "Choose a ZIP archive (e.g. a Google AI Studio export)",
+    "errFolder": "Choose the folder with your ready site (index.html and assets)",
+    "errUnknownSource": "Unknown source type",
+    "platformsNotSelected": "No platforms selected",
+    "tplAndroidDesc": "base_template.apk · WebView APK runner",
+    "tplBuiltIn": "embedded",
+    "tplMissing": "not embedded",
+    "tplNoData": "no data",
+    "tplMissingNotice": "Templates not embedded in the core: {missing}. Building for these platforms will fail with a template error — rebuild the core via CI.",
+    "pickOutputDialogTitle": "Where to save built apps",
+    "fileFallback": "File",
+    "noArtifacts": "No artifacts — check the selected platforms and error messages.",
+    "envNeedDesktopOpen": "Opening folders is only available in the Webify desktop app.",
+    "pathCopied": "Path copied",
+    "jsonCopied": "JSON copied",
+    "updateModeCancelled": "Update mode cancelled",
+    "updatePrepareFailed": "Could not prepare the update: {error}",
+    "updateEmptyRequest": "The core returned an empty update request",
+    "updateLoaded": "Project settings loaded. Version code bumped to {versionCode} — pick a new ZIP/HTML if needed and build the update.",
+    "updateModeToast": "Update mode: {packageId}",
+    "untitled": "Untitled",
+    "keySaved": "Signing key saved",
+    "keyMissing": "Signing key not found",
+    "updateMode": "Update mode",
+    "lastBuilt": "Last build: {date}",
+    "update": "Update",
+    "export": "Export",
+    "delete": "Delete",
+    "projectsChooseFolderFirst": "First choose the output folder on the Build tab.",
+    "projectsLoadFailed": "Could not read the project list: {error}",
+    "exportSaved": "Project bundle saved: {path}. Move it to another device and import it there.",
+    "exportSavedToast": ".webify-proj bundle saved",
+    "exportFailed": "Could not export the project: {error}",
+    "projectFallback": "Project",
+    "keyStateSaved": "saved",
+    "keyStateMissing": "not found",
+    "imported": "Project “{name}” imported. Signing key: {keyState}.",
+    "projectImported": "Project imported",
+    "importFailed": "Could not import the bundle: {error}",
+    "projectFallbackLower": "project",
+    "deleteConfirm": "Delete project “{name}” from My projects? The signing key stays in the output folder — updates with the same package_id will keep installing over the old version.",
+    "projectDeleted": "Project deleted",
+    "deleteFailed": "Could not delete the project: {error}",
+    "envNeedDesktopBuild": "Building is only available in the Webify desktop app (Tauri).",
+    "errAppName": "Enter the app name",
+    "errPlatforms": "Choose at least one platform to build",
+    "errVersionCode": "Version code must be an integer from 1 to 2100000000",
+    "errPin": "PIN code must be 4–10 digits or left empty",
+    "errUpdateUrl": "The update manifest link must start with http:// or https://",
+    "errOutputDir": "Choose a folder to save the result",
+    "errPrepareRequest": "Could not prepare the request: {error}",
+    "coreInfoFailed": "Could not get core information: {error}"
+  },
+  "ru": {
+    "appTitle": "Webify — сборщик приложений",
+    "tagline": "Сборщик приложений",
+    "sectionsAria": "Разделы Webify",
+    "langSwitchAria": "Язык интерфейса",
+    "coreChipEmpty": "ядро —",
+    "coreChip": "ядро {version}",
+    "tabBuilder": "Сборка",
+    "tabProjects": "Мои проекты",
+    "locationTitle": "Куда сохранять приложения?",
+    "locationBody": "Готовые APK, EXE, ELF и .app будут складываться в эту папку. Позже её можно поменять на экране сборки.",
+    "locationPick": "Выбрать другую папку",
+    "locationContinue": "Продолжить",
+    "updateModeLabel": "Режим обновления",
+    "updateTitleDefault": "Обновление",
+    "updateTitle": "Обновление для {packageId} · {version} (build {code})",
+    "updateSubDefault": "Пакет и ключ подписи зафиксированы — новая сборка встанет поверх старой версии.",
+    "updateSubWithKey": "Ключ подписи сохранён: APK встанет поверх установленной версии. Package ID зафиксирован.",
+    "updateSubNoKey": "Ключ подписи для этого package_id не найден — Android может попросить удалить старую версию перед установкой.",
+    "updateExit": "Выйти из режима обновления",
+    "sectionSource": "Источник",
+    "sourceTypeLegend": "Тип исходника",
+    "sourceFolder": "Папка",
+    "fieldUrl": "Адрес сайта",
+    "fieldUrlHelp": "Приложение откроет сайт во встроенном WebView, а без сети покажет страницу-заглушку.",
+    "htmlModeLegend": "Способ задать HTML",
+    "htmlModeText": "Разметка",
+    "htmlModeFile": "Файл",
+    "fieldHtml": "HTML-разметка",
+    "fieldHtmlHelp": "Одиночная страница: скрипты и стили сохранятся как есть.",
+    "fileHtmlName": "Файл не выбран",
+    "fileHtmlHelp": "Одиночный .html или .htm файл",
+    "pickFile": "Выбрать файл",
+    "fileZipName": "Архив не выбран",
+    "fileZipHelp": "Экспорт Google AI Studio или статическая сборка сайта",
+    "pickZip": "Выбрать ZIP",
+    "folderNotSelected": "Папка не выбрана",
+    "fileFolderHelp": "Папка с готовым сайтом: index.html и ассеты",
+    "pickFolder": "Выбрать папку",
+    "remove": "Убрать",
+    "sectionApp": "Приложение",
+    "fieldName": "Название",
+    "defaultAppName": "Моё приложение",
+    "fieldNameHelp": "Показывается на домашнем экране и в заголовке окна",
+    "packageHelp": "Оставьте пустым — Webify сгенерирует уникальный package id (org.webify.….xxxxxx)",
+    "packageLocked": "Зафиксировано для установки поверх старой версии",
+    "previewPackageAuto": "{base}.xxxxxx",
+    "fieldVersion": "Версия",
+    "fieldVersionCode": "Код версии",
+    "fileIconName": "Иконка по умолчанию",
+    "fileIconHelp": "Сгенерируем фирменную иконку Webify",
+    "pickIcon": "Выбрать иконку",
+    "iconFormats": "PNG, JPG, WebP, ICO, BMP или GIF — от 512×512, иначе иконка растянется.",
+    "sectionPlatforms": "Платформы",
+    "platformsFootnote": "Desktop-сборки сохранятся в папке результатов рядом с APK; macOS — как .app-бандл.",
+    "sectionBehavior": "Поведение",
+    "fieldOrientation": "Ориентация экрана",
+    "orientAuto": "Авто",
+    "orientPortrait": "Портрет",
+    "orientLandscape": "Альбомная",
+    "orientHelp": "Авто — по датчику и системной настройке; портрет и альбомная закрепляются жёстко.",
+    "fullscreenTitle": "На весь экран",
+    "fullscreenHelp": "Скрыть системные панели внутри приложения",
+    "zoomTitle": "Масштабирование",
+    "zoomHelp": "Разрешить щипковое масштабирование страниц",
+    "pullRefreshTitle": "Обновление жестом",
+    "pullRefreshHelp": "Потянуть страницу вниз, чтобы перезагрузить её",
+    "devtoolsTitle": "Отладка WebView",
+    "devtoolsHelp": "Разрешить инспектор страниц (для разработки)",
+    "sectionAccess": "Доступы и защита",
+    "cameraTitle": "Камера",
+    "cameraHelp": "Съёмка и QR-коды внутри приложения",
+    "micTitle": "Микрофон",
+    "micHelp": "Запись звука и голосовой ввод",
+    "geoTitle": "Геолокация",
+    "geoHelp": "Определение местоположения",
+    "notifTitle": "Уведомления",
+    "notifHelp": "Запрос права на push-уведомления",
+    "pinLabel": "PIN-код при запуске",
+    "pinPlaceholder": "Не задан",
+    "pinHelp": "4–10 цифр; пустое поле — без блокировки",
+    "sectionUpdates": "Обновления",
+    "fieldUpdateUrl": "Манифест обновлений",
+    "updateUrlHelp": "Ссылка на JSON-манифест (webify-update.json). Собранное приложение проверит его при запуске и предложит установить новую версию, если код версии в манифесте больше текущего. Пусто — проверка выключена. Заготовка манифеста с хешами файлов сохранится в папку результатов.",
+    "sectionOutput": "Результат",
+    "outputFolderLabel": "Папка результата",
+    "chooseOutputFolder": "Выберите папку для сохранения результата",
+    "outputSavedTo": "Результаты сохранятся в {dir}",
+    "change": "Изменить",
+    "open": "Открыть",
+    "buildApp": "Собрать приложение",
+    "buildUpdate": "Собрать обновление",
+    "asideAria": "Предпросмотр и сведения о ядре",
+    "previewAria": "Предпросмотр приложения",
+    "previewEyebrow": "Будущее приложение",
+    "newAppName": "Новое приложение",
+    "templatesEmbedded": "Шаблоны в ядре",
+    "localFootnote": "Сборка идёт локально, без сети. Исходники и готовые файлы никуда не отправляются.",
+    "savedAppsEyebrow": "Сохранённые приложения",
+    "importBundle": "Импорт .webify-proj",
+    "refreshList": "Обновить список",
+    "projectsIntro": "Приложения, собранные в папке результатов, сохраняются здесь автоматически. «Обновить» загрузит настройки, увеличит код версии и патч-версию, а ключ подписи останется прежним — новая сборка встанет поверх старой.",
+    "projectsEmptyTitle": "Пока нет сохранённых проектов",
+    "projectsEmptyBody": "Соберите приложение на вкладке <strong>«Сборка»</strong> — оно появится здесь. Или импортируйте бандл <code>.webify-proj</code> с другого устройства.",
+    "projectsDirNoteInitial": "Папка результатов: —",
+    "projectsDir": "Папка результатов: {dir}",
+    "projectsDirEmpty": "Папка результатов не выбрана — выберите её на вкладке «Сборка»",
+    "backToFormAria": "Вернуться к форме",
+    "resultEyebrow": "Результат сборки",
+    "buildDoneEyebrow": "Сборка завершена",
+    "doneTitle": "Готово",
+    "zeroFiles": "0 файлов",
+    "resultHint": "APK можно сразу установить на Android, .app — перенести на Mac целиком; остальные сборки лежат рядом.",
+    "buildAgain": "Собрать ещё раз",
+    "openFolder": "Открыть папку",
+    "copyPath": "Копировать путь",
+    "sectionArtifacts": "Артефакты",
+    "sectionWarnings": "Предупреждения",
+    "sectionConfig": "Итоговый app_config.json",
+    "showFull": "Показать полностью",
+    "collapse": "Свернуть",
+    "copyJson": "Копировать JSON",
+    "localFootnoteDone": "Сборка выполнена локально, без сети.",
+    "buildingTitle": "Собираем приложение",
+    "buildingPreparing": "Готовим сборку…",
+    "envMessage": "Сборка работает только внутри настольного приложения Webify (Tauri). Запустите его через «npm run tauri dev» или установленный Webify — здесь интерфейс открыт только для просмотра.",
+    "unknownError": "Неизвестная ошибка",
+    "copied": "Скопировано",
+    "copyFailed": "Не удалось скопировать — выделите текст вручную",
+    "collectedFiles": "Собрано {n} {word}",
+    "fileWordOne": "файл",
+    "fileWordFew": "файла",
+    "fileWordMany": "файлов",
+    "unitByte": "Б",
+    "unitKB": "КБ",
+    "unitMB": "МБ",
+    "unitGB": "ГБ",
+    "envNeedDesktopFilePick": "Выбор файлов доступен только в настольном приложении Webify.",
+    "pickFolderDialogTitle": "Выберите папку с готовым сайтом (index.html и ассеты)",
+    "errUrlRequired": "Укажите ссылку на сайт, например https://example.com",
+    "errHtmlRequired": "Вставьте HTML-разметку или выберите HTML-файл",
+    "errHtmlFile": "Выберите HTML-файл",
+    "errZipFile": "Выберите ZIP-архив (например, экспорт Google AI Studio)",
+    "errFolder": "Выберите папку с готовым сайтом (index.html и ассеты)",
+    "errUnknownSource": "Неизвестный тип исходника",
+    "platformsNotSelected": "Платформы не выбраны",
+    "tplAndroidDesc": "base_template.apk · APK-раннер WebView",
+    "tplBuiltIn": "встроен",
+    "tplMissing": "не встроен",
+    "tplNoData": "нет данных",
+    "tplMissingNotice": "В ядро не встроены шаблоны: {missing}. Сборка под эти платформы завершится ошибкой шаблона — пересоберите ядро через CI.",
+    "pickOutputDialogTitle": "Куда сохранить собранные приложения",
+    "fileFallback": "Файл",
+    "noArtifacts": "Артефактов нет — проверьте выбранные платформы и сообщения об ошибках.",
+    "envNeedDesktopOpen": "Открытие папок доступно только в настольном приложении Webify.",
+    "pathCopied": "Путь скопирован",
+    "jsonCopied": "JSON скопирован",
+    "updateModeCancelled": "Режим обновления отменён",
+    "updatePrepareFailed": "Не удалось подготовить обновление: {error}",
+    "updateEmptyRequest": "Ядро вернуло пустой запрос обновления",
+    "updateLoaded": "Настройки проекта загружены. Код версии увеличен до {versionCode} — при необходимости выберите новый ZIP/HTML и соберите обновление.",
+    "updateModeToast": "Режим обновления: {packageId}",
+    "untitled": "Без названия",
+    "keySaved": "Ключ подписи сохранён",
+    "keyMissing": "Ключ подписи не найден",
+    "updateMode": "Режим обновления",
+    "lastBuilt": "Последняя сборка: {date}",
+    "update": "Обновить",
+    "export": "Экспорт",
+    "delete": "Удалить",
+    "projectsChooseFolderFirst": "Сначала выберите папку результатов на вкладке «Сборка».",
+    "projectsLoadFailed": "Не удалось прочитать список проектов: {error}",
+    "exportSaved": "Бандл проекта сохранён: {path}. Перенесите его на другое устройство и импортируйте там.",
+    "exportSavedToast": "Бандл .webify-proj сохранён",
+    "exportFailed": "Не удалось экспортировать проект: {error}",
+    "projectFallback": "Проект",
+    "keyStateSaved": "сохранён",
+    "keyStateMissing": "не найден",
+    "imported": "Проект «{name}» импортирован. Ключ подписи: {keyState}.",
+    "projectImported": "Проект импортирован",
+    "importFailed": "Не удалось импортировать бандл: {error}",
+    "projectFallbackLower": "проект",
+    "deleteConfirm": "Удалить проект «{name}» из «Моих проектов»? Ключ подписи останется в папке результатов — обновления с тем же package_id продолжат устанавливаться поверх старой версии.",
+    "projectDeleted": "Проект удалён",
+    "deleteFailed": "Не удалось удалить проект: {error}",
+    "envNeedDesktopBuild": "Сборка доступна только в настольном приложении Webify (Tauri).",
+    "errAppName": "Укажите название приложения",
+    "errPlatforms": "Выберите хотя бы одну платформу для сборки",
+    "errVersionCode": "Код версии — целое число от 1 до 2100000000",
+    "errPin": "PIN-код — от 4 до 10 цифр или оставьте поле пустым",
+    "errUpdateUrl": "Ссылка на манифест обновлений должна начинаться с http:// или https://",
+    "errOutputDir": "Выберите папку для сохранения результата",
+    "errPrepareRequest": "Не удалось подготовить запрос: {error}",
+    "coreInfoFailed": "Не удалось получить сведения о ядре: {error}"
+  }
+};
+
+      var LANG_KEY = 'webify.lang';
+      var DEFAULT_APP_NAMES = [I18N.en.defaultAppName, I18N.ru.defaultAppName];
+
+      function detectLanguage() {
+        var saved = storageGet(LANG_KEY);
+        if (saved === 'en' || saved === 'ru') return saved;
+        var nav = String(navigator.language || (navigator.languages && navigator.languages[0]) || 'en').toLowerCase();
+        return nav.indexOf('ru') === 0 ? 'ru' : 'en';
+      }
+
+      var lang = detectLanguage();
+
+      function t(key, vars) {
+        var table = I18N[lang] || I18N.en;
+        var fallback = I18N.en || {};
+        var text = Object.prototype.hasOwnProperty.call(table, key)
+          ? table[key]
+          : (Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : key);
+        if (vars) {
+          Object.keys(vars).forEach(function (name) {
+            text = text.replace(new RegExp('\\{' + name + '\\}', 'g'), String(vars[name]));
+          });
+        }
+        return text;
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = lang;
+        var nodes = document.querySelectorAll('[data-i18n]');
+        for (var i = 0; i < nodes.length; i++) {
+          nodes[i].textContent = t(nodes[i].getAttribute('data-i18n'));
+        }
+        var htmlNodes = document.querySelectorAll('[data-i18n-html]');
+        for (var j = 0; j < htmlNodes.length; j++) {
+          htmlNodes[j].innerHTML = t(htmlNodes[j].getAttribute('data-i18n-html'));
+        }
+        var attrNodes = document.querySelectorAll('[data-i18n-attrs]');
+        for (var k = 0; k < attrNodes.length; k++) {
+          var parts = attrNodes[k].getAttribute('data-i18n-attrs').split(';');
+          for (var p = 0; p < parts.length; p++) {
+            var pair = parts[p].split(':');
+            if (pair.length === 2) attrNodes[k].setAttribute(pair[0].trim(), t(pair[1].trim()));
+          }
+        }
+        var nameInput = $('app-name');
+        if (nameInput) {
+          var current = nameInput.value.trim();
+          if (!current || DEFAULT_APP_NAMES.indexOf(current) !== -1) nameInput.value = t('defaultAppName');
+          nameInput.setAttribute('placeholder', t('defaultAppName'));
+        }
+        var langButtons = document.querySelectorAll('.lang-btn');
+        for (var b = 0; b < langButtons.length; b++) {
+          var isCurrent = langButtons[b].getAttribute('data-lang') === lang;
+          langButtons[b].setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+        }
+        var titleEl = document.querySelector('title');
+        if (titleEl) titleEl.textContent = t('appTitle');
+        if (state.info && state.info.version) {
+          setText('core-chip', t('coreChip', { version: state.info.version }));
+          setText('result-core', t('coreChip', { version: state.info.version }));
+        }
+        setText('location-path', state.outputDir || t('folderNotSelected'));
+        if ($('env-banner') && !$('env-banner').hidden) showEnvBanner();
+        renderHero();
+        FILE_ROWS.forEach(renderFileRow);
+        renderOutput();
+        renderTemplates(state.info && state.info.templates ? state.info.templates : null);
+        applyUpdateUi();
+        if (state.view === 'result' && state.report) renderResult(state.report);
+      }
+
+      function setLanguage(next) {
+        if (next !== 'en' && next !== 'ru') return;
+        lang = next;
+        storageSet(LANG_KEY, lang);
+        applyLanguage();
+      }
+
       function $(id) { return document.getElementById(id); }
 
       function setText(id, text) {
@@ -1673,10 +2181,10 @@
       }
 
       function errorText(err) {
-        if (err === null || err === undefined) return 'Неизвестная ошибка';
+        if (err === null || err === undefined) return t('unknownError');
         if (typeof err === 'string') return err;
         if (typeof err.message === 'string' && err.message) return err.message;
-        try { return String(err); } catch (e) { return 'Неизвестная ошибка'; }
+        try { return String(err); } catch (e) { return t('unknownError'); }
       }
 
       function prefersReducedMotion() {
@@ -1782,23 +2290,30 @@
       }
 
       function pluralFiles(n) {
-        var mod10 = n % 10;
-        var mod100 = n % 100;
-        var word = 'файлов';
-        if (mod10 === 1 && mod100 !== 11) word = 'файл';
-        else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) word = 'файла';
-        return 'Собрано ' + n + ' ' + word;
+        var word;
+        if (lang === 'ru') {
+          var mod10 = n % 10;
+          var mod100 = n % 100;
+          if (mod10 === 1 && mod100 !== 11) word = t('fileWordOne');
+          else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) word = t('fileWordFew');
+          else word = t('fileWordMany');
+        } else {
+          word = n === 1 ? t('fileWordOne') : t('fileWordMany');
+        }
+        return t('collectedFiles', { n: n, word: word });
       }
 
       function formatBytes(bytes) {
         var n = Number(bytes) || 0;
-        if (n < 1024) return n + ' Б';
-        var units = ['КБ', 'МБ', 'ГБ'];
+        var units = [t('unitKB'), t('unitMB'), t('unitGB')];
+        if (n < 1024) return n + ' ' + t('unitByte');
         var value = n;
         var idx = -1;
         do { value /= 1024; idx++; } while (value >= 1024 && idx < units.length - 1);
         var rounded = value >= 10 ? Math.round(value) : Math.round(value * 10) / 10;
-        return String(rounded).replace('.', ',') + ' ' + units[idx];
+        var text = String(rounded);
+        if (lang === 'ru') text = text.replace('.', ',');
+        return text + ' ' + units[idx];
       }
       // -----------------------------------------------------------------
       // 2. Уведомления, тосты, буфер обмена
@@ -1874,7 +2389,7 @@
       function copyText(text, okMessage) {
         if (!text) return;
         var done = function (ok) {
-          showToast(ok ? (okMessage || 'Скопировано') : 'Не удалось скопировать — выделите текст вручную');
+          showToast(ok ? (okMessage || t('copied')) : t('copyFailed'));
         };
         var fallback = function () {
           var ta = document.createElement('textarea');
@@ -1907,7 +2422,7 @@
         icon.innerHTML = ICONS.warn;
         var text = document.createElement('span');
         text.className = 'notice-text';
-        text.textContent = ENV_MESSAGE;
+        text.textContent = t('envMessage');
         banner.appendChild(icon);
         banner.appendChild(text);
         banner.hidden = false;
@@ -1947,8 +2462,11 @@
 
       function renderHero() {
         var appName = $('app-name').value.trim();
-        setText('preview-name', appName || 'Новое приложение');
-        setText('preview-package', sanitizePackageId($('package-id').value, appName));
+        setText('preview-name', appName || t('newAppName'));
+        var rawPackage = $('package-id').value.trim();
+        setText('preview-package', rawPackage
+          ? sanitizePackageId(rawPackage, appName)
+          : t('previewPackageAuto', { base: sanitizePackageId('', appName) }));
         var versionName = sanitizeVersionName($('version-name').value);
         var code = parseVersionCode($('version-code').value) || 1;
         setText('preview-version', versionName + ' (' + code + ')');
@@ -1959,7 +2477,7 @@
         if (!selected.length) {
           var empty = document.createElement('p');
           empty.className = 'hero-empty';
-          empty.textContent = 'Платформы не выбраны';
+          empty.textContent = t('platformsNotSelected');
           host.appendChild(empty);
           return;
         }
@@ -1978,22 +2496,22 @@
         {
           key: 'html', kind: 'html', pathKey: 'htmlPath',
           nameId: 'html-file-name', helpId: 'html-file-help', pickId: 'pick-html', clearId: 'clear-html',
-          emptyName: 'Файл не выбран', emptyHelp: 'Одиночный .html или .htm файл'
+          nameKey: 'fileHtmlName', helpKey: 'fileHtmlHelp'
         },
         {
           key: 'zip', kind: 'zip', pathKey: 'zipPath',
           nameId: 'zip-name', helpId: 'zip-help', pickId: 'pick-zip', clearId: 'clear-zip',
-          emptyName: 'Архив не выбран', emptyHelp: 'Экспорт Google AI Studio или статическая сборка сайта'
+          nameKey: 'fileZipName', helpKey: 'fileZipHelp'
         },
         {
           key: 'icon', kind: 'icon', pathKey: 'iconPath',
           nameId: 'icon-name', helpId: 'icon-help', pickId: 'pick-icon', clearId: 'clear-icon',
-          emptyName: 'Иконка по умолчанию', emptyHelp: 'Сгенерируем фирменную иконку Webify'
+          nameKey: 'fileIconName', helpKey: 'fileIconHelp'
         },
         {
           key: 'folder', kind: 'folder', pathKey: 'folderPath',
           nameId: 'folder-name', helpId: 'folder-help', pickId: 'pick-folder', clearId: 'clear-folder',
-          emptyName: 'Папка не выбрана', emptyHelp: 'Папка с готовым сайтом: index.html и ассеты'
+          nameKey: 'folderNotSelected', helpKey: 'fileFolderHelp'
         }
       ];
 
@@ -2002,9 +2520,9 @@
         var nameEl = $(row.nameId);
         var helpEl = $(row.helpId);
         var clearBtn = $(row.clearId);
-        if (nameEl) nameEl.textContent = path ? basename(path) : row.emptyName;
+        if (nameEl) nameEl.textContent = path ? basename(path) : t(row.nameKey);
         if (helpEl) {
-          helpEl.textContent = path ? path : row.emptyHelp;
+          helpEl.textContent = path ? path : t(row.helpKey);
           helpEl.classList.toggle('is-path', !!path);
         }
         if (clearBtn) clearBtn.hidden = !path;
@@ -2019,13 +2537,13 @@
       async function pickPath(row) {
         if (!hasTauri) {
           showEnvBanner();
-          showBuilderError('Выбор файлов доступен только в настольном приложении Webify.');
+          showBuilderError(t('envNeedDesktopFilePick'));
           return;
         }
         try {
           var picked;
           if (row.kind === 'folder') {
-            picked = await invoke('pick_directory', { title: 'Выберите папку с готовым сайтом (index.html и ассеты)' });
+            picked = await invoke('pick_directory', { title: t('pickFolderDialogTitle') });
           } else {
             picked = await invoke('pick_source_file', { kind: row.kind });
           }
@@ -2059,34 +2577,34 @@
       function resolveSource(kind) {
         if (kind === 'Url') {
           var url = $('url').value.trim();
-          if (!url) return { error: 'Укажите ссылку на сайт, например https://example.com', focusId: 'url' };
+          if (!url) return { error: t('errUrlRequired'), focusId: 'url' };
           return { value: url };
         }
         if (kind === 'Html') {
           if (htmlMode() === 'Text') {
             var html = $('html-text').value.trim();
-            if (!html) return { error: 'Вставьте HTML-разметку или выберите HTML-файл', focusId: 'html-text' };
+            if (!html) return { error: t('errHtmlRequired'), focusId: 'html-text' };
             return { value: html };
           }
-          if (!state.htmlPath) return { error: 'Выберите HTML-файл', focusId: 'pick-html' };
+          if (!state.htmlPath) return { error: t('errHtmlFile'), focusId: 'pick-html' };
           return { value: state.htmlPath };
         }
         if (kind === 'Zip') {
-          if (!state.zipPath) return { error: 'Выберите ZIP-архив (например, экспорт Google AI Studio)', focusId: 'pick-zip' };
+          if (!state.zipPath) return { error: t('errZipFile'), focusId: 'pick-zip' };
           return { value: state.zipPath };
         }
         if (kind === 'Folder') {
-          if (!state.folderPath) return { error: 'Выберите папку с готовым сайтом (index.html и ассеты)', focusId: 'pick-folder' };
+          if (!state.folderPath) return { error: t('errFolder'), focusId: 'pick-folder' };
           return { value: state.folderPath };
         }
-        return { error: 'Неизвестный тип исходника' };
+        return { error: t('errUnknownSource') };
       }
       // -----------------------------------------------------------------
       // 5. Шаблоны раннеров, встроенные в ядро
       // -----------------------------------------------------------------
       var TEMPLATE_ROWS = [
         {
-          key: 'android', title: 'Android', desc: 'base_template.apk · APK-раннер WebView',
+          key: 'android', title: 'Android', descKey: 'tplAndroidDesc',
           iconClass: 'tpl-primary',
           icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M11 18h2" /></svg>'
         },
@@ -2121,12 +2639,12 @@
         title.textContent = row.title;
         var desc = document.createElement('span');
         desc.className = 'tpl-desc';
-        desc.textContent = row.desc;
+        desc.textContent = row.descKey ? t(row.descKey) : row.desc;
         text.appendChild(title);
         text.appendChild(desc);
         var status = document.createElement('span');
         status.className = 'tpl-status';
-        status.textContent = ok === true ? 'встроен' : (ok === false ? 'не встроен' : 'нет данных');
+        status.textContent = ok === true ? t('tplBuiltIn') : (ok === false ? t('tplMissing') : t('tplNoData'));
         li.appendChild(icon);
         li.appendChild(text);
         li.appendChild(status);
@@ -2148,11 +2666,7 @@
         var missing = [];
         TEMPLATE_ROWS.forEach(function (row) { if (!templates[row.key]) missing.push(row.title); });
         if (!missing.length) return;
-        showNotice(
-          'builder-notices',
-          'warn',
-          'В ядро не встроены шаблоны: ' + missing.join(', ') + '. Сборка под эти платформы завершится ошибкой шаблона — пересоберите ядро через CI.'
-        );
+        showNotice('builder-notices', 'warn', t('tplMissingNotice', { missing: missing.join(', ') }));
       }
 
       // -----------------------------------------------------------------
@@ -2160,23 +2674,20 @@
       // -----------------------------------------------------------------
       function renderOutput() {
         var dir = state.outputDir;
-        setText('output-dir', dir || 'Папка не выбрана');
+        setText('output-dir', dir || t('folderNotSelected'));
         setText('result-output', dir || '—');
-        setText('location-path', dir || 'Папка не выбрана');
+        setText('location-path', dir || t('folderNotSelected'));
         var canOpen = !!dir && hasTauri;
         $('open-output').disabled = !canOpen;
         $('result-open').disabled = !canOpen;
-        setText(
-          'build-dest',
-          dir ? 'Результаты сохранятся в ' + dir : 'Выберите папку для сохранения результата'
-        );
+        setText('build-dest', dir ? t('outputSavedTo', { dir: dir }) : t('chooseOutputFolder'));
       }
 
       function showLocationModal() {
         var modal = $('location-modal');
         if (!modal) return;
         state.locationModalOpen = true;
-        setText('location-path', state.outputDir || 'Папка не выбрана');
+        setText('location-path', state.outputDir || t('folderNotSelected'));
         modal.hidden = false;
         var focusBtn = $('location-continue');
         if (focusBtn) focusBtn.focus();
@@ -2206,7 +2717,7 @@
       async function changeOutputDir() {
         if (!hasTauri) { showEnvBanner(); return; }
         try {
-          var picked = await invoke('pick_directory', { title: 'Куда сохранить собранные приложения' });
+          var picked = await invoke('pick_directory', { title: t('pickOutputDialogTitle') });
           if (picked) {
             state.outputDir = picked;
             storageSet(OUTPUT_KEY, picked);
@@ -2223,7 +2734,7 @@
       // -----------------------------------------------------------------
       function artifactCard(artifact, index) {
         var meta = PLATFORM_META[artifact.platform] || {
-          title: String(artifact.platform || 'Файл'),
+          title: String(artifact.platform || t('fileFallback')),
           badge: '',
           seat: String(artifact.platform || '?').slice(0, 1).toUpperCase(),
           seatClass: ''
@@ -2246,7 +2757,7 @@
 
         var name = document.createElement('h3');
         name.className = 'artifact-name';
-        name.textContent = artifact.display_name || basename(artifact.path) || 'Файл';
+        name.textContent = artifact.display_name || basename(artifact.path) || t('fileFallback');
 
         var metaEl = document.createElement('p');
         metaEl.className = 'artifact-meta';
@@ -2270,7 +2781,7 @@
         reveal.setAttribute('data-action', 'reveal');
         reveal.innerHTML = ICONS.folder;
         var revealText = document.createElement('span');
-        revealText.textContent = 'Открыть папку';
+        revealText.textContent = t('openFolder');
         reveal.appendChild(revealText);
 
         var copy = document.createElement('button');
@@ -2279,7 +2790,7 @@
         copy.setAttribute('data-action', 'copy');
         copy.innerHTML = ICONS.copy;
         var copyTextEl = document.createElement('span');
-        copyTextEl.textContent = 'Копировать путь';
+        copyTextEl.textContent = t('copyPath');
         copy.appendChild(copyTextEl);
 
         actions.appendChild(reveal);
@@ -2304,7 +2815,7 @@
         if (!artifacts.length) {
           var empty = document.createElement('p');
           empty.className = 'body-small result-empty';
-          empty.textContent = 'Артефактов нет — проверьте выбранные платформы и сообщения об ошибках.';
+          empty.textContent = t('noArtifacts');
           list.appendChild(empty);
         } else {
           artifacts.forEach(function (artifact, index) {
@@ -2343,20 +2854,20 @@
         pre.textContent = configJson;
         pre.classList.toggle('clamped', long);
         toggle.hidden = !long;
-        toggle.textContent = 'Показать полностью';
+        toggle.textContent = t('showFull');
       }
 
       function toggleConfig() {
         var pre = $('config-json');
         var toggle = $('config-toggle');
         var collapsed = pre.classList.toggle('clamped');
-        toggle.textContent = collapsed ? 'Показать полностью' : 'Свернуть';
+        toggle.textContent = collapsed ? t('showFull') : t('collapse');
       }
 
       async function revealArtifact(artifact) {
         if (!hasTauri) {
           showEnvBanner();
-          showResultError('Открытие папок доступно только в настольном приложении Webify.');
+          showResultError(t('envNeedDesktopOpen'));
           return;
         }
         try {
@@ -2380,7 +2891,7 @@
         if (!artifact) return;
         var action = button.getAttribute('data-action');
         if (action === 'reveal') revealArtifact(artifact);
-        else if (action === 'copy') copyText(artifact.path, 'Путь скопирован');
+        else if (action === 'copy') copyText(artifact.path, t('pathCopied'));
       }
       // -----------------------------------------------------------------
       // 8. Оверлей сборки и переключение экранов
@@ -2400,7 +2911,7 @@
         document.body.classList.toggle('is-building', on);
         if (on) {
           state.lastFocus = document.activeElement;
-          setText('building-stage', 'Готовим сборку…');
+          setText('building-stage', t('buildingPreparing'));
           setBuildingPercent(0);
           overlay.hidden = false;
           if (shell) {
@@ -2469,16 +2980,16 @@
         input.readOnly = !!locked;
         if (locked) {
           input.setAttribute('aria-readonly', 'true');
-          input.setAttribute('title', 'Зафиксировано для установки поверх старой версии');
+          input.setAttribute('title', t('packageLocked'));
           field.classList.add('is-locked');
           badge.hidden = false;
-          help.textContent = 'Зафиксировано для установки поверх старой версии';
+          help.textContent = t('packageLocked');
         } else {
           input.removeAttribute('aria-readonly');
           input.removeAttribute('title');
           field.classList.remove('is-locked');
           badge.hidden = true;
-          help.textContent = 'Оставьте пустым — соберём из названия (org.webify.…)';
+          help.textContent = t('packageHelp');
         }
       }
 
@@ -2558,7 +3069,7 @@
         if (!mode) {
           if (banner) banner.hidden = true;
           lockPackageField(false);
-          if (buildLabel) buildLabel.textContent = 'Собрать приложение';
+          if (buildLabel) buildLabel.textContent = t('buildApp');
           renderProjects();
           return;
         }
@@ -2566,20 +3077,15 @@
         var versionName = String(req.version_name || '');
         var shownVersion = /^v/i.test(versionName) ? versionName : ('v' + versionName);
         if (banner) banner.hidden = false;
-        setText(
-          'update-title',
-          'Обновление для ' + String(req.package_id || '') + ' · ' + shownVersion +
-            ' (build ' + String(req.version_code || '') + ')'
-        );
+        setText('update-title', t('updateTitle', {
+          packageId: String(req.package_id || ''),
+          version: shownVersion,
+          code: String(req.version_code || '')
+        }));
         var hasKey = !!(mode.project && mode.project.has_signing_key);
-        setText(
-          'update-sub',
-          hasKey
-            ? 'Ключ подписи сохранён: APK встанет поверх установленной версии. Package ID зафиксирован.'
-            : 'Ключ подписи для этого package_id не найден — Android может попросить удалить старую версию перед установкой.'
-        );
+        setText('update-sub', hasKey ? t('updateSubWithKey') : t('updateSubNoKey'));
         lockPackageField(true);
-        if (buildLabel) buildLabel.textContent = 'Собрать обновление';
+        if (buildLabel) buildLabel.textContent = t('buildUpdate');
         renderProjects();
       }
 
@@ -2588,7 +3094,7 @@
         state.updateMode = null;
         state.window = { width: 1280, height: 800, resizable: true };
         applyUpdateUi();
-        if (had && !silent) showToast('Режим обновления отменён');
+        if (had && !silent) showToast(t('updateModeCancelled'));
       }
 
       async function startUpdate(project) {
@@ -2599,11 +3105,11 @@
         try {
           prepared = await invoke('prepare_update', { project: project });
         } catch (err) {
-          showNotice('projects-notices', 'error', 'Не удалось подготовить обновление: ' + errorText(err));
+          showNotice('projects-notices', 'error', t('updatePrepareFailed', { error: errorText(err) }));
           return;
         }
         if (!prepared || typeof prepared !== 'object') {
-          showNotice('projects-notices', 'error', 'Ядро вернуло пустой запрос обновления');
+          showNotice('projects-notices', 'error', t('updateEmptyRequest'));
           return;
         }
         var projectDir = String(project.last_output_dir || '').trim();
@@ -2617,22 +3123,17 @@
         applyUpdateUi();
         renderHero();
         clearNotice('builder-notices');
-        showNotice(
-          'builder-notices',
-          'info',
-          'Настройки проекта загружены. Код версии увеличен до ' + prepared.version_code +
-            ' — при необходимости выберите новый ZIP/HTML и соберите обновление.'
-        );
+        showNotice('builder-notices', 'info', t('updateLoaded', { versionCode: prepared.version_code }));
         showView('builder');
         try { window.scrollTo(0, 0); } catch (e) { /* ничего */ }
-        showToast('Режим обновления: ' + String(prepared.package_id || ''));
+        showToast(t('updateModeToast', { packageId: String(prepared.package_id || '') }));
       }
 
       function formatBuiltAt(seconds) {
         var n = Number(seconds) || 0;
         if (n <= 0) return '';
         try {
-          return new Date(n * 1000).toLocaleString('ru-RU', {
+          return new Date(n * 1000).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {
             day: 'numeric', month: 'short', year: 'numeric',
             hour: '2-digit', minute: '2-digit'
           });
@@ -2671,7 +3172,7 @@
       function projectCard(project) {
         var req = project.request || {};
         var packageId = String(req.package_id || '');
-        var appName = String(req.app_name || 'Без названия');
+        var appName = String(req.app_name || t('untitled'));
         var versionName = sanitizeVersionName(req.version_name || '1.0.0');
         var versionCode = Number(req.version_code) || 1;
         var updating = !!(state.updateMode && state.updateMode.request &&
@@ -2722,11 +3223,11 @@
         if (project.has_signing_key) {
           keyBadge.innerHTML = ICONS.lock;
           var keyText = document.createElement('span');
-          keyText.textContent = 'Ключ подписи сохранён';
+          keyText.textContent = t('keySaved');
           keyBadge.appendChild(keyText);
         } else {
           var noKeyText = document.createElement('span');
-          noKeyText.textContent = 'Ключ подписи не найден';
+          noKeyText.textContent = t('keyMissing');
           keyBadge.appendChild(noKeyText);
         }
         meta.appendChild(keyBadge);
@@ -2734,7 +3235,7 @@
         if (updating) {
           var updBadge = document.createElement('span');
           updBadge.className = 'badge badge-update';
-          updBadge.textContent = 'Режим обновления';
+          updBadge.textContent = t('updateMode');
           meta.appendChild(updBadge);
         }
 
@@ -2745,15 +3246,15 @@
         if (built) {
           var dateEl = document.createElement('p');
           dateEl.className = 'project-date';
-          dateEl.textContent = 'Последняя сборка: ' + built;
+          dateEl.textContent = t('lastBuilt', { date: built });
           card.appendChild(dateEl);
         }
 
         var actions = document.createElement('div');
         actions.className = 'project-actions';
-        actions.appendChild(projectActionButton('btn-primary', 'update', 'Обновить', ICONS.update));
-        actions.appendChild(projectActionButton('btn-tonal', 'export', 'Экспорт', ICONS.download));
-        actions.appendChild(projectActionButton('btn-tonal', 'delete', 'Удалить', ICONS.trash));
+        actions.appendChild(projectActionButton('btn-primary', 'update', t('update'), ICONS.update));
+        actions.appendChild(projectActionButton('btn-tonal', 'export', t('export'), ICONS.download));
+        actions.appendChild(projectActionButton('btn-tonal', 'delete', t('delete'), ICONS.trash));
         card.appendChild(actions);
         return card;
       }
@@ -2765,9 +3266,7 @@
         var note = $('projects-dir-note');
         var dir = state.outputDir.trim();
         if (note) {
-          note.textContent = dir
-            ? 'Папка результатов: ' + dir
-            : 'Папка результатов не выбрана — выберите её на вкладке «Сборка»';
+          note.textContent = dir ? t('projectsDir', { dir: dir }) : t('projectsDirEmpty');
         }
         list.textContent = '';
         var projects = Array.isArray(state.projects) ? state.projects : [];
@@ -2792,7 +3291,7 @@
         if (!dir) {
           state.projects = [];
           renderProjects();
-          showNotice('projects-notices', 'warn', 'Сначала выберите папку результатов на вкладке «Сборка».');
+          showNotice('projects-notices', 'warn', t('projectsChooseFolderFirst'));
           return;
         }
         state.projectsLoading = true;
@@ -2802,7 +3301,7 @@
         } catch (err) {
           state.projects = [];
           renderProjects();
-          showNotice('projects-notices', 'error', 'Не удалось прочитать список проектов: ' + errorText(err));
+          showNotice('projects-notices', 'error', t('projectsLoadFailed', { error: errorText(err) }));
           state.projectsLoading = false;
           return;
         }
@@ -2844,16 +3343,11 @@
             packageId: packageId
           });
           if (savedPath) {
-            showNotice(
-              'projects-notices',
-              'info',
-              'Бандл проекта сохранён: ' + savedPath +
-                '. Перенесите его на другое устройство и импортируйте там.'
-            );
-            showToast('Бандл .webify-proj сохранён');
+            showNotice('projects-notices', 'info', t('exportSaved', { path: savedPath }));
+            showToast(t('exportSavedToast'));
           }
         } catch (err) {
-          showNotice('projects-notices', 'error', 'Не удалось экспортировать проект: ' + errorText(err));
+          showNotice('projects-notices', 'error', t('exportFailed', { error: errorText(err) }));
         }
       }
 
@@ -2861,24 +3355,22 @@
         clearNotice('projects-notices');
         if (!hasTauri) { showEnvBanner(); return; }
         if (!state.outputDir.trim()) {
-          showNotice('projects-notices', 'warn', 'Сначала выберите папку результатов на вкладке «Сборка».');
+          showNotice('projects-notices', 'warn', t('projectsChooseFolderFirst'));
           return;
         }
         try {
           var imported = await invoke('import_project', { storageDir: state.outputDir.trim() });
           if (imported && imported.request) {
-            var name = String(imported.request.app_name || imported.request.package_id || 'Проект');
+            var name = String(imported.request.app_name || imported.request.package_id || t('projectFallback'));
             await loadProjects();
-            showNotice(
-              'projects-notices',
-              'info',
-              'Проект «' + name + '» импортирован. Ключ подписи: ' +
-                (imported.has_signing_key ? 'сохранён' : 'не найден') + '.'
-            );
-            showToast('Проект импортирован');
+            showNotice('projects-notices', 'info', t('imported', {
+              name: name,
+              keyState: imported.has_signing_key ? t('keyStateSaved') : t('keyStateMissing')
+            }));
+            showToast(t('projectImported'));
           }
         } catch (err) {
-          showNotice('projects-notices', 'error', 'Не удалось импортировать бандл: ' + errorText(err));
+          showNotice('projects-notices', 'error', t('importFailed', { error: errorText(err) }));
         }
       }
 
@@ -2886,12 +3378,9 @@
         clearNotice('projects-notices');
         if (!hasTauri) { showEnvBanner(); return; }
         var req = project.request || {};
-        var name = String(req.app_name || req.package_id || 'проект');
+        var name = String(req.app_name || req.package_id || t('projectFallbackLower'));
         var packageId = String(req.package_id || '');
-        var ok = window.confirm(
-          'Удалить проект «' + name + '» из «Моих проектов»? Ключ подписи останется в папке результатов — ' +
-            'обновления с тем же package_id продолжат устанавливаться поверх старой версии.'
-        );
+        var ok = window.confirm(t('deleteConfirm', { name: name }));
         if (!ok) return;
         try {
           await invoke('delete_project', {
@@ -2903,10 +3392,10 @@
             state.updateMode.request.package_id === packageId) {
             exitUpdateMode(true);
           }
-          showToast('Проект удалён');
+          showToast(t('projectDeleted'));
           await loadProjects();
         } catch (err) {
-          showNotice('projects-notices', 'error', 'Не удалось удалить проект: ' + errorText(err));
+          showNotice('projects-notices', 'error', t('deleteFailed', { error: errorText(err) }));
         }
       }
 
@@ -2918,13 +3407,13 @@
         clearNotice('build-notices');
         if (!hasTauri) {
           showEnvBanner();
-          showBuilderError('Сборка доступна только в настольном приложении Webify (Tauri).');
+          showBuilderError(t('envNeedDesktopBuild'));
           return;
         }
 
         var appName = $('app-name').value.trim();
         if (!appName) {
-          showBuilderError('Укажите название приложения', 'app-name');
+          showBuilderError(t('errAppName'), 'app-name');
           return;
         }
 
@@ -2937,36 +3426,36 @@
 
         var platforms = selectedPlatforms();
         if (!platforms.length) {
-          showBuilderError('Выберите хотя бы одну платформу для сборки', 'pf-android');
+          showBuilderError(t('errPlatforms'), 'pf-android');
           return;
         }
 
         var codeRaw = $('version-code').value.trim();
         if (!/^\d+$/.test(codeRaw)) {
-          showBuilderError('Код версии — целое число от 1 до 2100000000', 'version-code');
+          showBuilderError(t('errVersionCode'), 'version-code');
           return;
         }
         var versionCode = Number(codeRaw);
         if (!isFinite(versionCode) || versionCode < 1 || versionCode > 2100000000) {
-          showBuilderError('Код версии — целое число от 1 до 2100000000', 'version-code');
+          showBuilderError(t('errVersionCode'), 'version-code');
           return;
         }
 
         var pin = $('pin-code').value.trim();
         if (pin && !/^\d{4,10}$/.test(pin)) {
-          showBuilderError('PIN-код — от 4 до 10 цифр или оставьте поле пустым', 'pin-code');
+          showBuilderError(t('errPin'), 'pin-code');
           return;
         }
 
         var updateUrl = $('update-url').value.trim();
         if (updateUrl && updateUrl.indexOf(':') !== -1 && !/^https?:\/\//i.test(updateUrl)) {
-          showBuilderError('Ссылка на манифест обновлений должна начинаться с http:// или https://', 'update-url');
+          showBuilderError(t('errUpdateUrl'), 'update-url');
           return;
         }
 
         var outputDir = state.outputDir.trim();
         if (!outputDir) {
-          showBuilderError('Выберите папку для сохранения результата', 'change-output');
+          showBuilderError(t('errOutputDir'), 'change-output');
           return;
         }
 
@@ -2974,7 +3463,7 @@
         try {
           base = await invoke('default_request', { appName: appName });
         } catch (err) {
-          showBuilderError('Не удалось подготовить запрос: ' + errorText(err));
+          showBuilderError(t('errPrepareRequest', { error: errorText(err) }));
           return;
         }
         if (!base || typeof base !== 'object') base = {};
@@ -2989,7 +3478,9 @@
         // Все поля BuildRequest — snake_case (serde), enum-значения — как в Rust.
         var request = Object.assign({}, base, {
           app_name: appName,
-          package_id: lockedPackage || sanitizePackageId($('package-id').value, appName),
+          // Пустое поле — пустой package_id: ядро сгенерирует уникальный id
+          // со случайным суффиксом (org.webify.<имя>.xxxxxx) и свой ключ.
+          package_id: lockedPackage || ($('package-id').value.trim() ? sanitizePackageId($('package-id').value, appName) : ''),
           source_kind: kind,
           source: src.value,
           icon_path: state.iconPath || null,
@@ -3066,6 +3557,13 @@
           htmlRadios[j].addEventListener('change', syncHtmlPane);
         }
 
+        var langButtons = document.querySelectorAll('.lang-btn');
+        for (var l = 0; l < langButtons.length; l++) {
+          langButtons[l].addEventListener('click', function (event) {
+            setLanguage(event.currentTarget.getAttribute('data-lang'));
+          });
+        }
+
         ['app-name', 'package-id', 'version-name'].forEach(function (id) {
           $(id).addEventListener('input', renderHero);
         });
@@ -3117,14 +3615,14 @@
         $('again-btn').addEventListener('click', backToForm);
         $('result-open').addEventListener('click', openOutputDir);
         $('result-copy-out').addEventListener('click', function () {
-          copyText(state.outputDir, 'Путь скопирован');
+          copyText(state.outputDir, t('pathCopied'));
         });
 
         $('artifact-list').addEventListener('click', onArtifactClick);
         $('config-toggle').addEventListener('click', toggleConfig);
         $('config-copy').addEventListener('click', function () {
           var pre = $('config-json');
-          copyText(pre ? pre.textContent : '', 'JSON скопирован');
+          copyText(pre ? pre.textContent : '', t('jsonCopied'));
         });
 
         $('view-builder').addEventListener('keydown', function (event) {
@@ -3154,6 +3652,7 @@
       // -----------------------------------------------------------------
       function init() {
         bindEvents();
+        applyLanguage();
         renderHero();
         var savedOutput = storageGet(OUTPUT_KEY);
         if (savedOutput) state.outputDir = savedOutput;
@@ -3173,8 +3672,8 @@
           if (!info) return;
           state.info = info;
           if (info.version) {
-            setText('core-chip', 'ядро ' + info.version);
-            setText('result-core', 'ядро ' + info.version);
+            setText('core-chip', t('coreChip', { version: info.version }));
+            setText('result-core', t('coreChip', { version: info.version }));
           }
           if (!state.outputDir && info.default_output_dir) {
             state.outputDir = String(info.default_output_dir);
@@ -3187,7 +3686,7 @@
           warnMissingTemplates(info.templates || null);
         }).catch(function (err) {
           renderTemplates(null);
-          showNotice('builder-notices', 'error', 'Не удалось получить сведения о ядре: ' + errorText(err));
+          showNotice('builder-notices', 'error', t('coreInfoFailed', { error: errorText(err) }));
         });
       }
 

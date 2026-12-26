@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -38,9 +39,9 @@ enum class SourceType(val label: String) {
 }
 
 /** Вкладки основного экрана: сборка новой версии или сохранённые проекты. */
-enum class BuilderTab(val label: String) {
-    BUILD("Сборка"),
-    PROJECTS("Проекты"),
+enum class BuilderTab(@StringRes val labelRes: Int) {
+    BUILD(R.string.tab_build),
+    PROJECTS(R.string.tab_projects),
 }
 
 /** Сохранённый проект с уже декодированной иконкой для карточки в списке. */
@@ -55,9 +56,9 @@ data class UpdateTarget(
     val request: BuildRequest,
 )
 
-enum class HtmlMode(val label: String) {
-    TEXT("Разметка"),
-    FILE("Файл"),
+enum class HtmlMode(@StringRes val labelRes: Int) {
+    TEXT(R.string.html_mode_text),
+    FILE(R.string.html_mode_file),
 }
 
 enum class Screen {
@@ -67,7 +68,7 @@ enum class Screen {
 
 /** Состояние формы сборщика. */
 data class FormState(
-    val appName: String = "Моё приложение",
+    val appName: String = "",
     val packageId: String = "",
     val versionName: String = "1.0.0",
     val versionCode: String = "1",
@@ -173,6 +174,11 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     private val prefs: SharedPreferences =
         application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Контекст с выбранным языком интерфейса для строк из ресурсов. */
+    private fun loc(): Context = AppLocale.wrap(getApplication())
+
+    private fun str(@StringRes id: Int, vararg args: Any): String = loc().getString(id, *args)
+
     /** Первый запуск: предлагаем выбрать, куда копировать готовые приложения. */
     var showLocationSetup by mutableStateOf(!prefs.getBoolean(KEY_SETUP_DONE, false))
         private set
@@ -191,9 +197,9 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     /** Описание места сохранения для формы и экрана результата. */
     fun saveLocationSummary(): String =
         if (saveTreeUri != null) {
-            "«${saveTreeLabel ?: "Выбранная папка"}/Webify»"
+            str(R.string.location_chosen_folder, saveTreeLabel ?: str(R.string.selected_folder))
         } else {
-            "служебная папка приложения (Android/data/…/files/Webify)"
+            str(R.string.location_default_folder)
         }
 
     /** Запоминает выбранную в SAF папку и продлевает доступ к ней. */
@@ -204,7 +210,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         runCatching { app.contentResolver.takePersistableUriPermission(uri, flags) }
         val label = DocumentFile.fromTreeUri(app, uri)?.name
             ?: uri.lastPathSegment?.substringAfterLast('/')
-            ?: "Выбранная папка"
+            ?: str(R.string.selected_folder)
         saveTreeUri = uri.toString()
         saveTreeLabel = label
         prefs.edit()
@@ -229,7 +235,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     /** Сбросить выбранную папку из формы — снова копировать некуда, файлы в служебной. */
     fun resetSaveLocation() {
         keepDefaultLocation()
-        notify("Готовые файлы будут оставаться в служебной папке приложения")
+        notify(str(R.string.files_stay_private_toast))
     }
 
     fun update(transform: (FormState) -> FormState) {
@@ -319,8 +325,10 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 .onFailure { err ->
                     if (!silent) {
-                        projectsError = "Не удалось прочитать список проектов: " +
-                            (err.message ?: "неизвестная ошибка")
+                        projectsError = str(
+                            R.string.vm_projects_load_failed,
+                            err.message ?: str(R.string.unknown_error),
+                        )
                     }
                 }
             projectsLoading = false
@@ -336,8 +344,10 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     fun startUpdate(project: SavedProject) {
         if (building) return
         val prepared = Core.prepareUpdate(project).getOrElse { err ->
-            projectsError = "Не удалось подготовить обновление: " +
-                (err.message ?: "неизвестная ошибка")
+            projectsError = str(
+                R.string.vm_update_prepare_failed,
+                err.message ?: str(R.string.unknown_error),
+            )
             return
         }
         val icon = decodeIcon(prepared.iconPath ?: project.iconPath)
@@ -348,9 +358,12 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         error = null
         projectsError = null
         projectsNotice = null
-        notice = "Настройки проекта «${prepared.appName}» загружены: версия ${prepared.versionName} " +
-            "(код ${prepared.versionCode}). Package ID зафиксирован — обновление встанет " +
-            "поверх установленной версии."
+        notice = str(
+            R.string.vm_update_loaded,
+            prepared.appName,
+            prepared.versionName,
+            prepared.versionCode.toString(),
+        )
         if (prepared.sourceKind == SourceKind.URL && prepared.source.isNotBlank()) {
             // Для сайта источник не меняется — сразу собираем обновление.
             notice = null
@@ -472,16 +485,18 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                 .onSuccess { imported ->
                     projectsError = null
                     val keyNote = if (imported.hasSigningKey) {
-                        "Ключ подписи восстановлен — обновления встанут поверх старой версии."
+                        str(R.string.vm_import_key_restored)
                     } else {
-                        "Ключ подписи в бандле не найден."
+                        str(R.string.vm_import_key_missing)
                     }
-                    projectsNotice = "Проект «${imported.request.appName}» импортирован. $keyNote"
+                    projectsNotice = str(R.string.vm_imported, imported.request.appName, keyNote)
                     refreshProjects(silent = true)
                 }
                 .onFailure { err ->
-                    projectsError = "Не удалось импортировать бандл: " +
-                        (err.message ?: "неизвестная ошибка")
+                    projectsError = str(
+                        R.string.vm_import_failed,
+                        err.message ?: str(R.string.unknown_error),
+                    )
                 }
         }
     }
@@ -505,7 +520,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                         Core.exportProject(outputDir, packageId, temp.absolutePath).getOrThrow()
                     )
                     val out = app.contentResolver.openOutputStream(uri)
-                        ?: throw IOException("Не удалось открыть файл для записи")
+                        ?: throw IOException(str(R.string.vm_open_output_failed))
                     out.use { sink ->
                         exported.inputStream().use { input -> input.copyTo(sink) }
                     }
@@ -518,11 +533,13 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             result
                 .onSuccess {
                     projectsError = null
-                    projectsNotice = "Бандл «$packageId.webify-proj» сохранён: внутри настройки, иконка и ключ подписи."
+                    projectsNotice = str(R.string.vm_exported, packageId)
                 }
                 .onFailure { err ->
-                    projectsError = "Не удалось экспортировать проект: " +
-                        (err.message ?: "неизвестная ошибка")
+                    projectsError = str(
+                        R.string.vm_export_failed,
+                        err.message ?: str(R.string.unknown_error),
+                    )
                 }
         }
     }
@@ -538,12 +555,14 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                 .onSuccess {
                     if (updateTarget?.request?.packageId == packageId) updateTarget = null
                     projectsError = null
-                    projectsNotice = "Проект «${project.request.appName}» удалён. Ключ подписи остался в папке результатов."
+                    projectsNotice = str(R.string.vm_deleted, project.request.appName)
                     refreshProjects(silent = true)
                 }
                 .onFailure { err ->
-                    projectsError = "Не удалось удалить проект: " +
-                        (err.message ?: "неизвестная ошибка")
+                    projectsError = str(
+                        R.string.vm_delete_failed,
+                        err.message ?: str(R.string.unknown_error),
+                    )
                 }
         }
     }
@@ -560,7 +579,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         update { it.copy(zipPath = file.absolutePath, zipFileName = displayName) }
     }
 
-    fun importIcon(uri: Uri) = importFile(uri, prefix = "icon", kind = "иконку") { file, displayName ->
+    fun importIcon(uri: Uri) = importFile(uri, prefix = "icon", kind = str(R.string.kind_icon)) { file, displayName ->
         val bitmap = runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
         iconPreview = bitmap?.asImageBitmap()
         update { it.copy(iconPath = file.absolutePath, iconName = displayName) }
@@ -577,7 +596,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                 runCatching { copyToCache(uri, prefix) }.getOrNull()
             }
             if (copied == null) {
-                error = "Не удалось прочитать выбранный файл ($kind). Попробуйте другой файл или другое приложение-проводник."
+                error = str(R.string.vm_import_file_failed, kind)
                 return@launch
             }
             val (file, displayName) = copied
@@ -594,7 +613,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     private fun copyToCache(uri: Uri, prefix: String): Pair<File, String> {
         val context: Context = getApplication<Application>()
         val resolver = context.contentResolver
-        var displayName = "$prefix-файл"
+        var displayName = str(R.string.cache_default_filename, prefix)
 
         runCatching {
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -625,13 +644,13 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         val safePrefix = prefix.filter { it.isLetterOrDigit() }.ifEmpty { "file" }
         val target = File(dir, "$safePrefix-$token${if (extension.isEmpty()) "" else ".$extension"}")
 
-        val input = resolver.openInputStream(uri) ?: throw IOException("Пустой поток ввода")
+        val input = resolver.openInputStream(uri) ?: throw IOException(str(R.string.vm_empty_stream))
         input.use { source ->
             target.outputStream().use { sink -> source.copyTo(sink) }
         }
         if (target.length() == 0L) {
             target.delete()
-            throw IOException("Файл пустой")
+            throw IOException(str(R.string.vm_empty_file))
         }
         return target to displayName
     }
@@ -645,21 +664,21 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         val f = form
         val name = f.appName.trim()
         if (name.isEmpty()) {
-            error = "Укажите название приложения"
+            error = str(R.string.err_app_name)
             return
         }
         if (f.platforms.isEmpty()) {
-            error = "Выберите хотя бы одну платформу"
+            error = str(R.string.err_platforms)
             return
         }
         val versionCode = f.versionCode.trim().toUIntOrNull()
         if (versionCode == null || versionCode == 0u || versionCode > 2_100_000_000u) {
-            error = "Код версии — целое число от 1 до 2100000000"
+            error = str(R.string.err_version_code)
             return
         }
         val pin = f.pinCode.trim()
         if (pin.isNotEmpty() && !Regex("\\d{4,10}").matches(pin)) {
-            error = "PIN-код — от 4 до 10 цифр или оставьте поле пустым"
+            error = str(R.string.err_pin)
             return
         }
         val updateUrl = f.updateUrl.trim()
@@ -667,7 +686,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             !updateUrl.startsWith("http://", ignoreCase = true) &&
             !updateUrl.startsWith("https://", ignoreCase = true)
         ) {
-            error = "Ссылка на манифест обновлений должна начинаться с http:// или https://"
+            error = str(R.string.err_update_url)
             return
         }
 
@@ -676,7 +695,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         when (f.sourceType) {
             SourceType.URL -> {
                 if (f.url.trim().isEmpty()) {
-                    error = "Укажите ссылку на сайт, например https://example.com"
+                    error = str(R.string.err_url_required)
                     return
                 }
                 kind = SourceKind.URL
@@ -687,14 +706,14 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                 kind = SourceKind.HTML
                 if (f.htmlMode == HtmlMode.TEXT) {
                     if (f.htmlText.trim().isEmpty()) {
-                        error = "Вставьте HTML-разметку или выберите файл"
+                        error = str(R.string.err_html_required)
                         return
                     }
                     source = f.htmlText.trim()
                 } else {
                     val path = f.htmlPath
                     if (path == null) {
-                        error = "Выберите HTML-файл"
+                        error = str(R.string.err_html_file)
                         return
                     }
                     source = path
@@ -704,7 +723,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             SourceType.ZIP -> {
                 val path = f.zipPath
                 if (path == null) {
-                    error = "Выберите ZIP-архив"
+                    error = str(R.string.err_zip_file)
                     return
                 }
                 kind = SourceKind.ZIP
@@ -753,14 +772,14 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         projectsError = null
         projectsNotice = null
         installApkPath = null
-        stage = "Проверяем исходники…"
+        stage = str(R.string.stage_checking)
 
         viewModelScope.launch {
             val ticker = launch {
                 val stages = listOf(
-                    "Проверяем исходники…",
-                    "Собираем выбранные платформы…",
-                    "Упаковываем и подписываем…",
+                    str(R.string.stage_checking),
+                    str(R.string.stage_building),
+                    str(R.string.stage_signing),
                 )
                 for (label in stages) {
                     stage = label
@@ -793,9 +812,10 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                         if (copied.isSuccess) {
                             copiedTo = copied.getOrDefault("Webify")
                         } else {
-                            error = "Приложения собраны, но скопировать их в выбранную папку не удалось: " +
-                                (copied.exceptionOrNull()?.message ?: "нет доступа") +
-                                ". Файлы остались в служебной папке приложения."
+                            error = str(
+                                R.string.vm_copy_to_chosen_failed,
+                                copied.exceptionOrNull()?.message ?: str(R.string.vm_no_access),
+                            )
                         }
                     }
 
@@ -806,8 +826,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                             .firstOrNull { it.platform == Platform.ANDROID }
                             ?.path
                         if (installApkPath != null) {
-                            notice = "Обновление «$name» собрано. Нажмите «Установить обновление», " +
-                                "чтобы поставить APK поверх старой версии — данные приложения сохранятся."
+                            notice = str(R.string.vm_update_built, name)
                         }
                         updateTarget = null
                     }
@@ -843,52 +862,54 @@ private fun copyReportToTree(
 ): String {
     val resolver = context.contentResolver
     val root = DocumentFile.fromTreeUri(context, treeUri)
-        ?: throw IOException("Выбранная папка недоступна")
-    if (!root.exists()) throw IOException("Выбранная папка больше не существует")
-    if (!root.canWrite()) throw IOException("Нет прав на запись в выбранную папку")
+        ?: throw IOException(context.getString(R.string.folder_unavailable))
+    if (!root.exists()) throw IOException(context.getString(R.string.folder_missing))
+    if (!root.canWrite()) throw IOException(context.getString(R.string.folder_no_write))
     val folder = root.findFile("Webify")?.takeIf { it.isDirectory }
         ?: root.createDirectory("Webify")
-        ?: throw IOException("Не удалось создать папку Webify")
+        ?: throw IOException(context.getString(R.string.folder_create_failed, "Webify"))
     for (artifact in artifacts) {
         val source = File(artifact.path)
         if (!source.exists()) continue
         if (source.isDirectory) {
-            copyDirectoryToDocument(resolver, folder, source)
+            copyDirectoryToDocument(context, resolver, folder, source)
         } else {
-            copyFileToDocument(resolver, folder, source)
+            copyFileToDocument(context, resolver, folder, source)
         }
     }
-    val rootName = root.name?.takeIf { it.isNotBlank() } ?: "папка"
+    val rootName = root.name?.takeIf { it.isNotBlank() } ?: context.getString(R.string.folder_fallback)
     return "$rootName/Webify"
 }
 
 private fun copyDirectoryToDocument(
+    context: Context,
     resolver: ContentResolver,
     parent: DocumentFile,
     source: File,
 ) {
     val target = parent.findFile(source.name)?.takeIf { it.isDirectory }
         ?: parent.createDirectory(source.name)
-        ?: throw IOException("Не удалось создать папку «${source.name}»")
+        ?: throw IOException(context.getString(R.string.folder_create_failed, source.name))
     source.listFiles()?.forEach { child ->
         if (child.isDirectory) {
-            copyDirectoryToDocument(resolver, target, child)
+            copyDirectoryToDocument(context, resolver, target, child)
         } else {
-            copyFileToDocument(resolver, target, child)
+            copyFileToDocument(context, resolver, target, child)
         }
     }
 }
 
 private fun copyFileToDocument(
+    context: Context,
     resolver: ContentResolver,
     parent: DocumentFile,
     source: File,
 ) {
     parent.findFile(source.name)?.takeIf { it.isFile }?.delete()
     val target = parent.createFile(mimeTypeForCopy(source.name), source.name)
-        ?: throw IOException("Не удалось создать файл «${source.name}»")
+        ?: throw IOException(context.getString(R.string.file_create_failed, source.name))
     val out = resolver.openOutputStream(target.uri, "wt")
-        ?: throw IOException("Не удалось открыть файл «${source.name}» для записи")
+        ?: throw IOException(context.getString(R.string.file_open_write_failed, source.name))
     out.use { sink ->
         source.inputStream().use { input -> input.copyTo(sink) }
     }

@@ -26,10 +26,11 @@ use std::path::{Path, PathBuf};
 
 use rcgen::{
     CertificateParams, DistinguishedName, DnType, IsCa, KeyPair, KeyUsagePurpose, PublicKeyData,
-    SigningKey, PKCS_ECDSA_P256_SHA256,
+    SerialNumber, SigningKey, PKCS_ECDSA_P256_SHA256,
 };
 use sha2::{Digest, Sha256};
 
+use crate::config::random_bytes;
 use crate::error::{Result, WebifyError};
 
 /// Сигнатура EOCD (`PK\x05\x06`).
@@ -59,12 +60,23 @@ pub fn key_store_dir(output_dir: &Path) -> PathBuf {
     output_dir.join(".webify").join("keys")
 }
 
-/// Загружает ключ подписи из `<output_dir>/.webify/keys/` или создаёт его
-/// (и самоподписанный сертификат) при первом запуске.
+/// Загружает сохранённую пару «ключ + сертификат» из
+/// `<output_dir>/.webify/keys/` или создаёт новую при первом запуске.
+///
+/// Ключ и сертификат всегда рассматриваются как единая пара:
+/// * если оба файла на месте и читаются — они переиспользуются без
+///   изменений (повторная сборка того же проекта подписывается тем же
+///   сертификатом и ставится поверх старой версии);
+/// * если ключа или сертификата нет (либо файл повреждён) — генерируется
+///   новая случайная пара: свой ECDSA P-256 ключ, свой самоподписанный
+///   сертификат со случайным серийным номером и Subject с `CN=<package_id>`.
+///
+/// Разные package_id хранятся в разных файлах (`<package_id>.p8`), поэтому
+/// у каждого нового приложения собственный ключ подписи.
 pub fn load_or_create_identity(
     output_dir: &Path,
     package_id: &str,
-    app_name: &str,
+    _app_name: &str,
 ) -> Result<SigningIdentity> {
     let dir = key_store_dir(output_dir);
     fs::create_dir_all(&dir).map_err(|err| {
@@ -78,40 +90,27 @@ pub fn load_or_create_identity(
     let key_path = dir.join(format!("{stem}.p8"));
     let cert_path = dir.join(format!("{stem}.crt.der"));
 
-    let mut created_key = false;
+    // Полная сохранённая пара: ключ читается как PKCS#8, сертификат непустой.
     let loaded_key = fs::read(&key_path)
         .ok()
         .and_then(|der| KeyPair::try_from(der.as_slice()).ok());
-    let key_pair = match loaded_key {
-        Some(key_pair) => key_pair,
-        None => {
-            let key_pair = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(|err| {
-                WebifyError::build(format!("Не удалось сгенерировать ключ подписи: {err}"))
-            })?;
-            write_private_file(&key_path, &key_pair.serialize_der())?;
-            created_key = true;
-            key_pair
-        }
-    };
+    let loaded_cert = fs::read(&cert_path).ok().filter(|bytes| !bytes.is_empty());
+    if let (Some(key_pair), Some(cert_der)) = (loaded_key, loaded_cert) {
+        return Ok(SigningIdentity { key_pair, cert_der });
+    }
 
-    let cert_der = if created_key {
-        None
-    } else {
-        fs::read(&cert_path).ok().filter(|bytes| !bytes.is_empty())
-    };
-    let cert_der = match cert_der {
-        Some(der) => der,
-        None => {
-            let der = make_self_signed_cert(&key_pair, app_name)?;
-            fs::write(&cert_path, &der).map_err(|err| {
-                WebifyError::Io(format!(
-                    "Не удалось сохранить сертификат подписи «{}»: {err}",
-                    cert_path.display()
-                ))
-            })?;
-            der
-        }
-    };
+    // Пары нет или она неполная/повреждена — создаём новую целиком.
+    let key_pair = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(|err| {
+        WebifyError::build(format!("Не удалось сгенерировать ключ подписи: {err}"))
+    })?;
+    let cert_der = make_self_signed_cert(&key_pair, package_id)?;
+    write_private_file(&key_path, &key_pair.serialize_der())?;
+    fs::write(&cert_path, &cert_der).map_err(|err| {
+        WebifyError::Io(format!(
+            "Не удалось сохранить сертификат подписи «{}»: {err}",
+            cert_path.display()
+        ))
+    })?;
 
     Ok(SigningIdentity { key_pair, cert_der })
 }
@@ -151,26 +150,47 @@ pub(crate) fn write_private_file(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-fn make_self_signed_cert(key_pair: &KeyPair, app_name: &str) -> Result<Vec<u8>> {
+/// Случайный положительный серийный номер сертификата (120 бит).
+///
+/// Старший байт обнуляем, чтобы DER-INTEGER гарантированно был
+/// положительным, и не даём номеру стать нулём.
+fn random_serial_number() -> SerialNumber {
+    let mut bytes = random_bytes(16);
+    bytes[0] &= 0x7f;
+    if bytes[0] == 0 {
+        bytes[0] = 0x01;
+    }
+    SerialNumber::from_slice(&bytes)
+}
+
+/// Самоподписанный сертификат для APK-подписи.
+///
+/// Subject уникален для каждого package_id: `CN=<package_id>`,
+/// `O=Webify`, `OU=Webify self-signed APK signing`. Серийный номер
+/// случайный, поэтому даже теоретически совпадающие сертификаты
+/// различаются.
+fn make_self_signed_cert(key_pair: &KeyPair, package_id: &str) -> Result<Vec<u8>> {
     let mut params = CertificateParams::new(Vec::<String>::new()).map_err(|err| {
         WebifyError::build(format!("Не удалось подготовить сертификат подписи: {err}"))
     })?;
 
-    let common_name: String = app_name
+    let common_name: String = package_id
         .trim()
         .chars()
         .filter(|c| !c.is_control())
-        .take(64)
+        .take(120)
         .collect();
     let common_name = if common_name.is_empty() {
-        "Webify App".to_string()
+        crate::config::DEFAULT_PACKAGE_ID.to_string()
     } else {
         common_name
     };
     let mut dn = DistinguishedName::new();
     dn.push(DnType::CommonName, common_name);
     dn.push(DnType::OrganizationName, "Webify");
+    dn.push(DnType::OrganizationalUnitName, "Webify self-signed APK signing");
     params.distinguished_name = dn;
+    params.serial_number = Some(random_serial_number());
     params.not_before = rcgen::date_time_ymd(2020, 1, 1);
     params.not_after = rcgen::date_time_ymd(2099, 12, 31);
     params.is_ca = IsCa::NoCa;
@@ -488,6 +508,154 @@ mod tests {
             return None;
         }
         Some((&data[4..end], &data[end..]))
+    }
+
+    fn unique_dir(tag: &str) -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "webify-signing-{tag}-{}-{nanos}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// Минимальный разбор DER: читает TLV и возвращает (тег, значение).
+    fn read_tlv<'a>(data: &'a [u8], pos: &mut usize) -> Option<(u8, &'a [u8])> {
+        let tag = *data.get(*pos)?;
+        *pos += 1;
+        let first = *data.get(*pos)?;
+        *pos += 1;
+        let len = if first & 0x80 == 0 {
+            first as usize
+        } else {
+            let n = (first & 0x7f) as usize;
+            if n == 0 || n > 4 {
+                return None;
+            }
+            let mut value = 0usize;
+            for _ in 0..n {
+                value = (value << 8) | *data.get(*pos)? as usize;
+                *pos += 1;
+            }
+            value
+        };
+        let end = pos.checked_add(len)?;
+        let slice = data.get(*pos..end)?;
+        *pos = end;
+        Some((tag, slice))
+    }
+
+    /// Серийный номер из TBSCertificate (Certificate → TBSCertificate → [0] → INTEGER).
+    fn cert_serial(cert_der: &[u8]) -> Vec<u8> {
+        let mut pos = 0;
+        let (tag, cert) = read_tlv(cert_der, &mut pos).unwrap();
+        assert_eq!(tag, 0x30);
+        let mut pos = 0;
+        let (tag, tbs) = read_tlv(cert, &mut pos).unwrap();
+        assert_eq!(tag, 0x30);
+        let mut pos = 0;
+        let (mut tag, mut value) = read_tlv(tbs, &mut pos).unwrap();
+        if tag == 0xa0 {
+            // version [0] EXPLICIT — пропускаем, дальше serialNumber.
+            let next = read_tlv(tbs, &mut pos).unwrap();
+            tag = next.0;
+            value = next.1;
+        }
+        assert_eq!(tag, 0x02, "ожидался INTEGER serialNumber");
+        value.to_vec()
+    }
+
+    fn key_bytes(identity: &SigningIdentity) -> Vec<u8> {
+        identity.key_pair.serialize_der()
+    }
+
+    #[test]
+    fn different_package_ids_get_unique_key_cert_and_serial() {
+        let tmp = unique_dir("unique");
+        let a = load_or_create_identity(&tmp, "org.webify.alpha.k3f9q2", "Одно имя").unwrap();
+        let b = load_or_create_identity(&tmp, "org.webify.beta.p7m2x4", "Одно имя").unwrap();
+
+        // Разные ключи.
+        assert_ne!(key_bytes(&a), key_bytes(&b));
+        // Разные сертификаты и разные серийные номера.
+        assert_ne!(a.cert_der, b.cert_der);
+        let serial_a = cert_serial(&a.cert_der);
+        let serial_b = cert_serial(&b.cert_der);
+        assert_ne!(serial_a, serial_b);
+        assert!(!serial_a.is_empty() && serial_a.len() <= 16);
+        assert_eq!(serial_a[0] & 0x80, 0, "серийный номер должен быть положительным");
+        // Subject содержит CN=<package_id>.
+        assert!(a
+            .cert_der
+            .windows("org.webify.alpha.k3f9q2".len())
+            .any(|w| w == b"org.webify.alpha.k3f9q2"));
+        assert!(b
+            .cert_der
+            .windows("org.webify.beta.p7m2x4".len())
+            .any(|w| w == b"org.webify.beta.p7m2x4"));
+        // Каждый package id лежит в своём файле .webify/keys/<package_id>.p8.
+        assert!(key_store_dir(&tmp)
+            .join(format!("{}.p8", file_stem("org.webify.alpha.k3f9q2")))
+            .is_file());
+        assert!(key_store_dir(&tmp)
+            .join(format!("{}.p8", file_stem("org.webify.beta.p7m2x4")))
+            .is_file());
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn rebuild_reuses_saved_key_and_certificate() {
+        let tmp = unique_dir("reuse");
+        let package = "org.webify.reuse.ab12cd";
+        let first = load_or_create_identity(&tmp, package, "Приложение").unwrap();
+        let key_path = key_store_dir(&tmp).join(format!("{}.p8", file_stem(package)));
+        let cert_path = key_store_dir(&tmp).join(format!("{}.crt.der", file_stem(package)));
+        assert!(key_path.is_file());
+        assert!(cert_path.is_file());
+        let first_serial = cert_serial(&first.cert_der);
+
+        // Повторная сборка: те же байты ключа и сертификата, тот же серийник.
+        let second = load_or_create_identity(&tmp, package, "Приложение").unwrap();
+        assert_eq!(key_bytes(&first), key_bytes(&second));
+        assert_eq!(first.cert_der, second.cert_der);
+        assert_eq!(first_serial, cert_serial(&second.cert_der));
+        assert_eq!(fs::read(&key_path).unwrap(), key_bytes(&first));
+        assert_eq!(fs::read(&cert_path).unwrap(), first.cert_der);
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn incomplete_key_pair_is_regenerated_consistently() {
+        let tmp = unique_dir("incomplete");
+        let package = "org.webify.incomplete.z9y8x7";
+        let first = load_or_create_identity(&tmp, package, "Приложение").unwrap();
+        let key_path = key_store_dir(&tmp).join(format!("{}.p8", file_stem(package)));
+        let cert_path = key_store_dir(&tmp).join(format!("{}.crt.der", file_stem(package)));
+
+        // Сертификат пропал: новая согласованная пара (ключ тоже новый),
+        // иначе Android увидел бы другого подписанта.
+        fs::remove_file(&cert_path).unwrap();
+        let after_missing_cert = load_or_create_identity(&tmp, package, "Приложение").unwrap();
+        assert_ne!(key_bytes(&first), key_bytes(&after_missing_cert));
+        assert_ne!(first.cert_der, after_missing_cert.cert_der);
+        assert!(cert_path.is_file());
+        // Новая пара сохранена и переиспользуется.
+        let repeated = load_or_create_identity(&tmp, package, "Приложение").unwrap();
+        assert_eq!(key_bytes(&after_missing_cert), key_bytes(&repeated));
+        assert_eq!(after_missing_cert.cert_der, repeated.cert_der);
+
+        // Ключ пропал, сертификат остался: снова новая пара, старый
+        // сертификат не переиспользуется.
+        fs::remove_file(&key_path).unwrap();
+        let after_missing_key = load_or_create_identity(&tmp, package, "Приложение").unwrap();
+        assert_ne!(key_bytes(&after_missing_cert), key_bytes(&after_missing_key));
+        assert_ne!(after_missing_cert.cert_der, after_missing_key.cert_der);
+        assert_eq!(fs::read(&cert_path).unwrap(), after_missing_key.cert_der);
+        let _ = fs::remove_dir_all(&tmp);
     }
 
     #[test]
