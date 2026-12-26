@@ -23,8 +23,8 @@
 
 ## Скачать
 
-Готовые сборки Webify **0.1.0** (тег `Beta`):
-<https://github.com/kakojtocel862-sketch/Webify/releases/tag/Beta>
+Готовые сборки Webify **0.1.1** (тег `0.1.1`):
+<https://github.com/kakojtocel862-sketch/Webify/releases/tag/0.1.1>
 
 | Платформа | Файл в релизе |
 | --- | --- |
