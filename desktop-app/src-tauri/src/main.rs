@@ -11,8 +11,11 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
-use webify_core::ffi::{app_version, new_build_request, templates_status};
-use webify_core::{build_with_progress, BuildReport, BuildRequest, TemplateStatus};
+use webify_core::ffi::{
+    app_version, delete_saved_project, export_project_bundle, import_project_bundle,
+    list_saved_projects, new_build_request, prepare_update_request, templates_status,
+};
+use webify_core::{build_with_progress, BuildReport, BuildRequest, SavedProject, TemplateStatus};
 
 /// Сведения о ядре и окружении для стартового экрана.
 #[derive(Debug, Clone, Serialize)]
@@ -138,6 +141,117 @@ async fn build_app(
     .map_err(|err| err.to_string())
 }
 
+/// Список сохранённых проектов в папке результатов `storage_dir`
+/// (там же лежат ключи подписи). Отсортирован по свежести сборки.
+#[tauri::command]
+async fn list_projects(storage_dir: String) -> Vec<SavedProject> {
+    list_saved_projects(storage_dir)
+}
+
+/// Запрос на обновление проекта: `version_code + 1` и патч-версия
+/// `version_name` (`1.0.0 → 1.0.1`).
+#[tauri::command]
+async fn prepare_update(project: SavedProject) -> BuildRequest {
+    prepare_update_request(project)
+}
+
+/// Удаляет сохранённый проект; `delete_keys` — вместе с ключами подписи.
+#[tauri::command]
+async fn delete_project(
+    storage_dir: String,
+    package_id: String,
+    delete_keys: bool,
+) -> Result<(), String> {
+    delete_saved_project(storage_dir, package_id, delete_keys).map_err(|err| err.to_string())
+}
+
+/// Экспорт проекта в `.webify-proj` (конфигурация, иконка и ключи).
+/// Возвращает путь к бандлу или `None`, если пользователь отменил диалог.
+#[tauri::command]
+async fn export_project(
+    app: AppHandle,
+    storage_dir: String,
+    package_id: String,
+) -> Result<Option<String>, String> {
+    let file_name = format!("{}.webify-proj", package_id.trim());
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Сохранить бандл проекта Webify")
+        .set_file_name(&file_name)
+        .add_filter("Бандл проекта Webify", &["webify-proj"])
+        .blocking_save_file();
+    let Some(path) = picked.and_then(|file| file.into_path().ok()) else {
+        return Ok(None);
+    };
+    let target = path.to_string_lossy().into_owned();
+    let saved = export_project_bundle(storage_dir, package_id, target)
+        .map_err(|err| err.to_string())?;
+    Ok(Some(saved))
+}
+
+/// Импорт проекта из `.webify-proj`. Возвращает импортированный проект
+/// или `None`, если пользователь отменил диалог.
+#[tauri::command]
+async fn import_project(
+    app: AppHandle,
+    storage_dir: String,
+) -> Result<Option<SavedProject>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Выберите бандл проекта (.webify-proj)")
+        .add_filter("Бандл проекта Webify", &["webify-proj"])
+        .blocking_pick_file();
+    let Some(path) = picked.and_then(|file| file.into_path().ok()) else {
+        return Ok(None);
+    };
+    let source = path.to_string_lossy().into_owned();
+    let project =
+        import_project_bundle(storage_dir, source).map_err(|err| err.to_string())?;
+    Ok(Some(project))
+}
+
+/// Кодирует байты в base64 (для передачи иконки проекта в интерфейс
+/// как data URL — без включения файлового протокола Tauri).
+fn base64_encode(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] =
+        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = *chunk.get(1).unwrap_or(&0) as u32;
+        let b2 = *chunk.get(2).unwrap_or(&0) as u32;
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((n >> 18) & 63) as usize] as char);
+        out.push(TABLE[((n >> 12) & 63) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            TABLE[((n >> 6) & 63) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[(n & 63) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+/// Иконка сохранённого проекта как PNG data URL (или `None`, если файла
+/// нет или он слишком большой).
+#[tauri::command]
+async fn read_icon_data_url(path: String) -> Option<String> {
+    let path = PathBuf::from(path.trim());
+    let meta = std::fs::metadata(&path).ok()?;
+    if !meta.is_file() || meta.len() > 8 * 1024 * 1024 {
+        return None;
+    }
+    let bytes = std::fs::read(&path).ok()?;
+    Some(format!("data:image/png;base64,{}", base64_encode(&bytes)))
+}
+
 /// Открывает папку в системном файловом менеджере. Если передан файл —
 /// открывается папка, в которой он лежит.
 #[tauri::command]
@@ -193,6 +307,12 @@ fn main() {
             pick_directory,
             build_app,
             open_path,
+            list_projects,
+            prepare_update,
+            delete_project,
+            export_project,
+            import_project,
+            read_icon_data_url,
         ])
         .run(tauri::generate_context!())
         .expect("не удалось запустить Webify");

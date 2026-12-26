@@ -860,12 +860,217 @@
     animation: enter var(--motion-effects-fast) both;
   }
 
+  /* ---------- Вкладки «Сборка / Мои проекты» ---------- */
+  .main-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin: 0 0 24px;
+    width: fit-content;
+    max-width: 100%;
+    border-radius: var(--shape-full);
+    background: var(--surface-container-high);
+  }
+  .main-tabs[hidden] { display: none; }
+  .main-tab {
+    appearance: none;
+    border: 0;
+    min-height: 44px;
+    padding: 0 22px;
+    border-radius: var(--shape-full);
+    background: transparent;
+    color: var(--on-surface-variant);
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-effects-fast),
+      color var(--motion-effects-fast),
+      border-radius var(--motion-spatial-fast),
+      transform var(--motion-spatial-fast);
+  }
+  .main-tab:hover { background: color-mix(in srgb, var(--on-surface) 7%, transparent); }
+  .main-tab[aria-selected="true"] { background: var(--primary); color: var(--on-primary); }
+  .main-tab:active { border-radius: var(--shape-md); transform: scale(0.97); }
+  .main-tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- Режим обновления ---------- */
+  .update-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: var(--shape-xl);
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+  }
+  .update-banner[hidden] { display: none; }
+  .update-banner-head { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 280px; }
+  .update-lock {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: var(--on-secondary-container);
+    color: var(--secondary-container);
+  }
+  .update-lock svg { width: 22px; height: 22px; }
+  .update-banner-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .update-banner .eyebrow { color: var(--on-secondary-container); opacity: 0.78; }
+  .update-title { margin: 0; font-size: 15px; line-height: 22px; font-weight: 700; overflow-wrap: anywhere; }
+  .update-banner .body-small { color: var(--on-secondary-container); opacity: 0.86; }
+  .update-banner .btn-tonal { background: var(--on-secondary-container); color: var(--secondary-container); }
+  .update-banner .btn-tonal:hover { background: color-mix(in srgb, var(--on-secondary-container) 88%, var(--surface-container)); }
+  .locked-wrap { position: relative; display: flex; align-items: center; }
+  .locked-wrap .field-input { padding-right: 48px; }
+  .field.is-locked .field-input {
+    background: var(--surface-container-high);
+    color: var(--on-surface-variant);
+    cursor: not-allowed;
+  }
+  .lock-badge {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--secondary-container);
+    color: var(--on-secondary-container);
+    pointer-events: none;
+  }
+  .lock-badge[hidden] { display: none; }
+  .lock-badge svg { width: 16px; height: 16px; }
+
+  /* ---------- Мои проекты ---------- */
+  .projects-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 980px;
+    margin: 0 auto;
+    animation: enter var(--motion-spatial-default) both;
+  }
+  .projects-layout[hidden] { display: none; }
+  .projects-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .projects-title { margin: 4px 0 0; }
+  .projects-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .project-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--shape-xl);
+    background: var(--surface-container-low);
+    min-width: 0;
+    transition: outline-color var(--motion-effects-fast);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+  .project-card.is-updating { outline-color: var(--primary); }
+  .project-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .project-icon {
+    position: relative;
+    flex: none;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .project-icon img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+  .project-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .project-name { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
+  .project-package {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0.1px;
+    color: var(--on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+  .project-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--shape-full);
+    background: var(--surface-container-high);
+    color: var(--on-surface-variant);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+  .badge svg { width: 13px; height: 13px; flex: none; }
+  .badge-version { background: var(--secondary-container); color: var(--on-secondary-container); font-family: var(--font-mono); }
+  .badge-key { background: var(--primary-container); color: var(--on-primary-container); }
+  .badge-nokey { background: var(--error-container); color: var(--on-error-container); }
+  .badge-update { background: var(--highlight); color: var(--on-highlight); }
+  .project-date { margin: 0; font-size: 12px; line-height: 16px; letter-spacing: 0.2px; color: var(--on-surface-variant); }
+  .project-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
+  .project-actions .btn-primary {
+    width: auto;
+    flex: 1 1 130px;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  .project-actions .btn-tonal { min-height: 40px; padding: 0 14px; font-size: 13px; }
+  .projects-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 28px 20px;
+    border-radius: var(--shape-xl);
+    background: var(--surface-container-low);
+    text-align: center;
+  }
+  .projects-empty[hidden] { display: none; }
+
   /* ---------- Адаптивность и доступность ---------- */
   @media (max-width: 880px) {
     .shell { padding: 0 16px 48px; }
     .layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
     .side-col { position: static; order: -1; }
     .topbar { padding: 16px 0; }
+    .project-list { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 560px) {
     .field-grid { grid-template-columns: 1fr; }
@@ -912,6 +1117,11 @@
 
     <div class="notice notice-error env-banner" id="env-banner" role="status" hidden></div>
 
+    <nav class="main-tabs" id="main-tabs" role="tablist" aria-label="Разделы Webify">
+      <button class="main-tab" id="tab-builder" type="button" role="tab" aria-selected="true" aria-controls="view-builder">Сборка</button>
+      <button class="main-tab" id="tab-projects" type="button" role="tab" aria-selected="false" aria-controls="view-projects">Мои проекты</button>
+    </nav>
+
     <!-- Первый запуск: куда сохранять готовые приложения -->
     <div class="overlay" id="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-title" hidden>
       <div class="building-card location-card" tabindex="-1">
@@ -928,6 +1138,19 @@
     <!-- ================= ЭКРАН 1: ФОРМА СБОРКИ ================= -->
     <main class="layout" id="view-builder">
       <div class="form-col">
+        <section class="update-banner" id="update-banner" aria-live="polite" hidden>
+          <div class="update-banner-head">
+            <span class="update-lock" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+            </span>
+            <div class="update-banner-text">
+              <p class="eyebrow">Режим обновления</p>
+              <p class="update-title" id="update-title">Обновление</p>
+              <p class="body-small" id="update-sub">Пакет и ключ подписи зафиксированы — новая сборка встанет поверх старой версии.</p>
+            </div>
+          </div>
+          <button class="btn-tonal" id="update-cancel" type="button">Выйти из режима обновления</button>
+        </section>
         <div class="notice-host" id="builder-notices" aria-live="polite"></div>
 
         <!-- Источник -->
@@ -1040,10 +1263,15 @@
               <input class="field-input" id="app-name" type="text" value="Моё приложение" placeholder="Моё приложение" autocomplete="off" />
               <p class="field-help">Показывается на домашнем экране и в заголовке окна</p>
             </div>
-            <div class="field">
+            <div class="field" id="package-field">
               <label class="field-label" for="package-id">Package ID</label>
-              <input class="field-input" id="package-id" type="text" placeholder="org.webify.app" autocomplete="off" spellcheck="false" />
-              <p class="field-help">Оставьте пустым — соберём из названия (org.webify.…)</p>
+              <div class="locked-wrap">
+                <input class="field-input" id="package-id" type="text" placeholder="org.webify.app" autocomplete="off" spellcheck="false" />
+                <span class="lock-badge" id="package-lock" title="Зафиксировано для установки поверх старой версии" aria-label="Зафиксировано для установки поверх старой версии" hidden>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                </span>
+              </div>
+              <p class="field-help" id="package-help">Оставьте пустым — соберём из названия (org.webify.…)</p>
             </div>
             <div class="field-grid">
               <div class="field">
@@ -1214,7 +1442,7 @@
           <div class="notice-host" id="build-notices" aria-live="polite"></div>
           <button class="btn-primary" id="build-btn" type="button">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C13.2 7.5 16.5 10.8 22 12C16.5 13.2 13.2 16.5 12 22C10.8 16.5 7.5 13.2 2 12C7.5 10.8 10.8 7.5 12 2Z" /></svg>
-            <span>Собрать приложение</span>
+            <span id="build-btn-label">Собрать приложение</span>
           </button>
           <p class="body-small footnote" id="build-dest">Выберите папку для сохранения результата</p>
         </section>
@@ -1268,6 +1496,27 @@
           <span>Сборка идёт локально, без сети. Исходники и готовые файлы никуда не отправляются.</span>
         </p>
       </aside>
+    </main>
+    <!-- ================= ЭКРАН «МОИ ПРОЕКТЫ» ================= -->
+    <main class="projects-layout" id="view-projects" hidden>
+      <div class="projects-head">
+        <div>
+          <p class="eyebrow">Сохранённые приложения</p>
+          <h2 class="display projects-title">Мои проекты</h2>
+        </div>
+        <div class="projects-actions">
+          <button class="btn-tonal" id="projects-import" type="button">Импорт .webify-proj</button>
+          <button class="btn-tonal" id="projects-refresh" type="button">Обновить список</button>
+        </div>
+      </div>
+      <p class="body-medium">Приложения, собранные в папке результатов, сохраняются здесь автоматически. «Обновить» загрузит настройки, увеличит код версии и патч-версию, а ключ подписи останется прежним — новая сборка встанет поверх старой.</p>
+      <div class="notice-host" id="projects-notices" aria-live="polite"></div>
+      <div class="project-list" id="project-list"></div>
+      <div class="projects-empty" id="projects-empty" hidden>
+        <p class="title-small">Пока нет сохранённых проектов</p>
+        <p class="body-medium">Соберите приложение на вкладке «Сборка» — оно появится здесь. Или импортируйте бандл <code>.webify-proj</code> с другого устройства.</p>
+      </div>
+      <p class="body-small footnote" id="projects-dir-note">Папка результатов: —</p>
     </main>
     <!-- ================= ЭКРАН 2: РЕЗУЛЬТАТ ================= -->
     <main class="result-layout" id="view-result" hidden>
@@ -1398,7 +1647,12 @@
         iconPath: '',
         report: null,
         lastFocus: null,
-        toastTimer: 0
+        toastTimer: 0,
+        projects: [],
+        projectsLoading: false,
+        iconCache: {},
+        updateMode: null,
+        window: { width: 1280, height: 800, resizable: true }
       };
 
       var OUTPUT_KEY = 'webify.outputDir';
@@ -1435,7 +1689,12 @@
         error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5" /><path d="M12 16h.01" /></svg>',
         check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>',
         copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg>',
-        folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" /></svg>'
+        folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" /></svg>',
+        lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>',
+        update: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V6" /><path d="m6 12 6-6 6 6" /><path d="M5 4h14" /></svg>',
+        upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>',
+        download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12" /><path d="m7 11 5 5 5-5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>',
+        trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg>'
       };
 
       var PLATFORM_ORDER = ['Android', 'Windows', 'Linux', 'MacOs'];
@@ -1951,6 +2210,7 @@
           if (picked) {
             state.outputDir = picked;
             storageSet(OUTPUT_KEY, picked);
+            if (state.updateMode) exitUpdateMode(true);
             renderOutput();
           }
         } catch (err) {
@@ -2160,13 +2420,27 @@
         }
       }
 
+      function renderTabs() {
+        var builderTab = $('tab-builder');
+        var projectsTab = $('tab-projects');
+        if (builderTab) builderTab.setAttribute('aria-selected', state.view === 'builder' ? 'true' : 'false');
+        if (projectsTab) projectsTab.setAttribute('aria-selected', state.view === 'projects' ? 'true' : 'false');
+      }
+
       function showView(name) {
         state.view = name;
+        var isBuilder = name === 'builder';
+        var isProjects = name === 'projects';
         var isResult = name === 'result';
-        $('view-builder').hidden = isResult;
+        $('view-builder').hidden = !isBuilder;
+        $('view-projects').hidden = !isProjects;
         $('view-result').hidden = !isResult;
+        var tabs = $('main-tabs');
+        if (tabs) tabs.hidden = isResult;
+        renderTabs();
         try { window.scrollTo(0, 0); } catch (e) { /* ничего */ }
         if (isResult) focusSoft('result-back');
+        else if (isProjects) focusSoft('tab-projects');
         else focusSoft('build-btn');
       }
 
@@ -2174,6 +2448,466 @@
         if (state.building) return;
         clearNotice('result-notices');
         showView('builder');
+      }
+
+      // -----------------------------------------------------------------
+      // 8b. Мои проекты и режим обновления
+      // -----------------------------------------------------------------
+      function fileRowByKey(key) {
+        for (var i = 0; i < FILE_ROWS.length; i++) {
+          if (FILE_ROWS[i].key === key) return FILE_ROWS[i];
+        }
+        return null;
+      }
+
+      function lockPackageField(locked) {
+        var input = $('package-id');
+        var field = $('package-field');
+        var help = $('package-help');
+        var badge = $('package-lock');
+        if (!input || !field || !help || !badge) return;
+        input.readOnly = !!locked;
+        if (locked) {
+          input.setAttribute('aria-readonly', 'true');
+          input.setAttribute('title', 'Зафиксировано для установки поверх старой версии');
+          field.classList.add('is-locked');
+          badge.hidden = false;
+          help.textContent = 'Зафиксировано для установки поверх старой версии';
+        } else {
+          input.removeAttribute('aria-readonly');
+          input.removeAttribute('title');
+          field.classList.remove('is-locked');
+          badge.hidden = true;
+          help.textContent = 'Оставьте пустым — соберём из названия (org.webify.…)';
+        }
+      }
+
+      function fillFormFromRequest(req) {
+        $('app-name').value = String(req.app_name || '');
+        $('package-id').value = String(req.package_id || '');
+        $('version-name').value = String(req.version_name || '1.0.0');
+        var code = Number(req.version_code);
+        $('version-code').value = String(isFinite(code) && code > 0 ? Math.floor(code) : 1);
+        $('pin-code').value = String(req.pin_code || '');
+        $('update-url').value = String(req.update_url || '');
+
+        var kinds = ['Url', 'Html', 'Zip', 'Folder'];
+        var kind = kinds.indexOf(req.source_kind) !== -1 ? req.source_kind : 'Url';
+        var radio = document.querySelector('input[name="source-type"][value="' + kind + '"]');
+        if (radio) radio.checked = true;
+
+        var source = String(req.source || '');
+        if (kind === 'Url') {
+          $('url').value = source;
+        } else if (kind === 'Html') {
+          var trimmed = source.trim();
+          var mode = trimmed && trimmed.charAt(0) === '<' ? 'Text' : 'File';
+          var modeRadio = document.querySelector('input[name="html-mode"][value="' + mode + '"]');
+          if (modeRadio) modeRadio.checked = true;
+          if (mode === 'Text') {
+            $('html-text').value = source;
+            state.htmlPath = '';
+            renderFileRow(fileRowByKey('html'));
+          } else {
+            $('html-text').value = '';
+            state.htmlPath = source;
+            renderFileRow(fileRowByKey('html'));
+          }
+        } else if (kind === 'Zip') {
+          state.zipPath = source;
+          renderFileRow(fileRowByKey('zip'));
+        } else if (kind === 'Folder') {
+          state.folderPath = source;
+          renderFileRow(fileRowByKey('folder'));
+        }
+
+        state.iconPath = req.icon_path ? String(req.icon_path) : '';
+        renderFileRow(fileRowByKey('icon'));
+
+        var platformList = Array.isArray(req.platforms) ? req.platforms : [];
+        var chips = document.querySelectorAll('.chip-input[value]');
+        for (var i = 0; i < chips.length; i++) {
+          chips[i].checked = platformList.indexOf(chips[i].value) !== -1;
+        }
+
+        var switches = document.querySelectorAll('.switch-input[data-bool]');
+        for (var s = 0; s < switches.length; s++) {
+          var boolKey = switches[s].getAttribute('data-bool');
+          switches[s].checked = !!req[boolKey];
+        }
+
+        var orientation = ['auto', 'portrait', 'landscape'].indexOf(req.orientation) !== -1
+          ? req.orientation
+          : 'auto';
+        var orientRadio = document.querySelector('input[name="orientation"][value="' + orientation + '"]');
+        if (orientRadio) orientRadio.checked = true;
+
+        state.window = {
+          width: Number(req.window_width) || 1280,
+          height: Number(req.window_height) || 800,
+          resizable: req.window_resizable !== false
+        };
+
+        syncSourcePane();
+      }
+
+      function applyUpdateUi() {
+        var mode = state.updateMode;
+        var banner = $('update-banner');
+        var buildLabel = $('build-btn-label');
+        if (!mode) {
+          if (banner) banner.hidden = true;
+          lockPackageField(false);
+          if (buildLabel) buildLabel.textContent = 'Собрать приложение';
+          renderProjects();
+          return;
+        }
+        var req = mode.request || {};
+        var versionName = String(req.version_name || '');
+        var shownVersion = /^v/i.test(versionName) ? versionName : ('v' + versionName);
+        if (banner) banner.hidden = false;
+        setText(
+          'update-title',
+          'Обновление для ' + String(req.package_id || '') + ' · ' + shownVersion +
+            ' (build ' + String(req.version_code || '') + ')'
+        );
+        var hasKey = !!(mode.project && mode.project.has_signing_key);
+        setText(
+          'update-sub',
+          hasKey
+            ? 'Ключ подписи сохранён: APK встанет поверх установленной версии. Package ID зафиксирован.'
+            : 'Ключ подписи для этого package_id не найден — Android может попросить удалить старую версию перед установкой.'
+        );
+        lockPackageField(true);
+        if (buildLabel) buildLabel.textContent = 'Собрать обновление';
+        renderProjects();
+      }
+
+      function exitUpdateMode(silent) {
+        var had = !!state.updateMode;
+        state.updateMode = null;
+        state.window = { width: 1280, height: 800, resizable: true };
+        applyUpdateUi();
+        if (had && !silent) showToast('Режим обновления отменён');
+      }
+
+      async function startUpdate(project) {
+        if (!project || !project.request || state.building) return;
+        clearNotice('projects-notices');
+        if (!hasTauri) { showEnvBanner(); return; }
+        var prepared;
+        try {
+          prepared = await invoke('prepare_update', { project: project });
+        } catch (err) {
+          showNotice('projects-notices', 'error', 'Не удалось подготовить обновление: ' + errorText(err));
+          return;
+        }
+        if (!prepared || typeof prepared !== 'object') {
+          showNotice('projects-notices', 'error', 'Ядро вернуло пустой запрос обновления');
+          return;
+        }
+        var projectDir = String(project.last_output_dir || '').trim();
+        if (projectDir && projectDir !== state.outputDir) {
+          state.outputDir = projectDir;
+          storageSet(OUTPUT_KEY, projectDir);
+          renderOutput();
+        }
+        fillFormFromRequest(prepared);
+        state.updateMode = { project: project, request: prepared };
+        applyUpdateUi();
+        renderHero();
+        clearNotice('builder-notices');
+        showNotice(
+          'builder-notices',
+          'info',
+          'Настройки проекта загружены. Код версии увеличен до ' + prepared.version_code +
+            ' — при необходимости выберите новый ZIP/HTML и соберите обновление.'
+        );
+        showView('builder');
+        try { window.scrollTo(0, 0); } catch (e) { /* ничего */ }
+        showToast('Режим обновления: ' + String(prepared.package_id || ''));
+      }
+
+      function formatBuiltAt(seconds) {
+        var n = Number(seconds) || 0;
+        if (n <= 0) return '';
+        try {
+          return new Date(n * 1000).toLocaleString('ru-RU', {
+            day: 'numeric', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function loadProjectIcon(path, img) {
+        if (!path || !hasTauri) return;
+        if (state.iconCache[path]) {
+          img.src = state.iconCache[path];
+          img.style.display = 'block';
+          return;
+        }
+        invoke('read_icon_data_url', { path: path }).then(function (url) {
+          if (!url) return;
+          state.iconCache[path] = url;
+          img.onload = function () { img.style.display = 'block'; };
+          img.src = url;
+        }).catch(function () { /* без иконки — останется буква */ });
+      }
+
+      function projectActionButton(className, action, label, iconHtml) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = className;
+        btn.setAttribute('data-action', action);
+        btn.innerHTML = iconHtml;
+        var span = document.createElement('span');
+        span.textContent = label;
+        btn.appendChild(span);
+        return btn;
+      }
+
+      function projectCard(project) {
+        var req = project.request || {};
+        var packageId = String(req.package_id || '');
+        var appName = String(req.app_name || 'Без названия');
+        var versionName = sanitizeVersionName(req.version_name || '1.0.0');
+        var versionCode = Number(req.version_code) || 1;
+        var updating = !!(state.updateMode && state.updateMode.request &&
+          state.updateMode.request.package_id === packageId);
+
+        var card = document.createElement('article');
+        card.className = 'project-card' + (updating ? ' is-updating' : '');
+        card.setAttribute('data-package', packageId);
+
+        var head = document.createElement('div');
+        head.className = 'project-head';
+
+        var icon = document.createElement('span');
+        icon.className = 'project-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        var letter = document.createElement('span');
+        letter.textContent = (appName.trim().charAt(0) || 'W').toUpperCase();
+        icon.appendChild(letter);
+        if (project.icon_path) {
+          var img = document.createElement('img');
+          img.alt = '';
+          icon.appendChild(img);
+          loadProjectIcon(String(project.icon_path), img);
+        }
+
+        var info = document.createElement('div');
+        info.className = 'project-info';
+        var name = document.createElement('h3');
+        name.className = 'project-name';
+        name.textContent = appName;
+        var pkg = document.createElement('p');
+        pkg.className = 'project-package';
+        pkg.textContent = packageId;
+        info.appendChild(name);
+        info.appendChild(pkg);
+        head.appendChild(icon);
+        head.appendChild(info);
+
+        var meta = document.createElement('div');
+        meta.className = 'project-meta';
+        var versionBadge = document.createElement('span');
+        versionBadge.className = 'badge badge-version';
+        versionBadge.textContent = versionName + ' (' + versionCode + ')';
+        meta.appendChild(versionBadge);
+
+        var keyBadge = document.createElement('span');
+        keyBadge.className = 'badge ' + (project.has_signing_key ? 'badge-key' : 'badge-nokey');
+        if (project.has_signing_key) {
+          keyBadge.innerHTML = ICONS.lock;
+          var keyText = document.createElement('span');
+          keyText.textContent = 'Ключ подписи сохранён';
+          keyBadge.appendChild(keyText);
+        } else {
+          var noKeyText = document.createElement('span');
+          noKeyText.textContent = 'Ключ подписи не найден';
+          keyBadge.appendChild(noKeyText);
+        }
+        meta.appendChild(keyBadge);
+
+        if (updating) {
+          var updBadge = document.createElement('span');
+          updBadge.className = 'badge badge-update';
+          updBadge.textContent = 'Режим обновления';
+          meta.appendChild(updBadge);
+        }
+
+        card.appendChild(head);
+        card.appendChild(meta);
+
+        var built = formatBuiltAt(project.last_built_at);
+        if (built) {
+          var dateEl = document.createElement('p');
+          dateEl.className = 'project-date';
+          dateEl.textContent = 'Последняя сборка: ' + built;
+          card.appendChild(dateEl);
+        }
+
+        var actions = document.createElement('div');
+        actions.className = 'project-actions';
+        actions.appendChild(projectActionButton('btn-primary', 'update', 'Обновить', ICONS.update));
+        actions.appendChild(projectActionButton('btn-tonal', 'export', 'Экспорт', ICONS.download));
+        actions.appendChild(projectActionButton('btn-tonal', 'delete', 'Удалить', ICONS.trash));
+        card.appendChild(actions);
+        return card;
+      }
+
+      function renderProjects() {
+        var list = $('project-list');
+        if (!list) return;
+        var empty = $('projects-empty');
+        var note = $('projects-dir-note');
+        var dir = state.outputDir.trim();
+        if (note) {
+          note.textContent = dir
+            ? 'Папка результатов: ' + dir
+            : 'Папка результатов не выбрана — выберите её на вкладке «Сборка»';
+        }
+        list.textContent = '';
+        var projects = Array.isArray(state.projects) ? state.projects : [];
+        var rendered = 0;
+        projects.forEach(function (project) {
+          if (!project || !project.request) return;
+          list.appendChild(projectCard(project));
+          rendered++;
+        });
+        if (empty) empty.hidden = rendered > 0;
+      }
+
+      async function loadProjects() {
+        clearNotice('projects-notices');
+        if (!hasTauri) {
+          showEnvBanner();
+          renderProjects();
+          return;
+        }
+        if (state.building) return;
+        var dir = state.outputDir.trim();
+        if (!dir) {
+          state.projects = [];
+          renderProjects();
+          showNotice('projects-notices', 'warn', 'Сначала выберите папку результатов на вкладке «Сборка».');
+          return;
+        }
+        state.projectsLoading = true;
+        try {
+          var list = await invoke('list_projects', { storageDir: dir });
+          state.projects = Array.isArray(list) ? list : [];
+        } catch (err) {
+          state.projects = [];
+          renderProjects();
+          showNotice('projects-notices', 'error', 'Не удалось прочитать список проектов: ' + errorText(err));
+          state.projectsLoading = false;
+          return;
+        }
+        state.projectsLoading = false;
+        renderProjects();
+      }
+
+      function findProjectByPackage(packageId) {
+        for (var i = 0; i < state.projects.length; i++) {
+          var candidate = state.projects[i];
+          if (candidate && candidate.request && candidate.request.package_id === packageId) {
+            return candidate;
+          }
+        }
+        return null;
+      }
+
+      function onProjectClick(event) {
+        var target = event.target;
+        var button = target && target.closest ? target.closest('button[data-action]') : null;
+        if (!button) return;
+        var card = button.closest('.project-card');
+        if (!card) return;
+        var project = findProjectByPackage(card.getAttribute('data-package') || '');
+        if (!project) return;
+        var action = button.getAttribute('data-action');
+        if (action === 'update') startUpdate(project);
+        else if (action === 'export') exportProject(project);
+        else if (action === 'delete') deleteProject(project);
+      }
+
+      async function exportProject(project) {
+        clearNotice('projects-notices');
+        if (!hasTauri) { showEnvBanner(); return; }
+        var packageId = String((project.request && project.request.package_id) || '');
+        try {
+          var savedPath = await invoke('export_project', {
+            storageDir: state.outputDir.trim(),
+            packageId: packageId
+          });
+          if (savedPath) {
+            showNotice(
+              'projects-notices',
+              'info',
+              'Бандл проекта сохранён: ' + savedPath +
+                '. Перенесите его на другое устройство и импортируйте там.'
+            );
+            showToast('Бандл .webify-proj сохранён');
+          }
+        } catch (err) {
+          showNotice('projects-notices', 'error', 'Не удалось экспортировать проект: ' + errorText(err));
+        }
+      }
+
+      async function importProject() {
+        clearNotice('projects-notices');
+        if (!hasTauri) { showEnvBanner(); return; }
+        if (!state.outputDir.trim()) {
+          showNotice('projects-notices', 'warn', 'Сначала выберите папку результатов на вкладке «Сборка».');
+          return;
+        }
+        try {
+          var imported = await invoke('import_project', { storageDir: state.outputDir.trim() });
+          if (imported && imported.request) {
+            var name = String(imported.request.app_name || imported.request.package_id || 'Проект');
+            await loadProjects();
+            showNotice(
+              'projects-notices',
+              'info',
+              'Проект «' + name + '» импортирован. Ключ подписи: ' +
+                (imported.has_signing_key ? 'сохранён' : 'не найден') + '.'
+            );
+            showToast('Проект импортирован');
+          }
+        } catch (err) {
+          showNotice('projects-notices', 'error', 'Не удалось импортировать бандл: ' + errorText(err));
+        }
+      }
+
+      async function deleteProject(project) {
+        clearNotice('projects-notices');
+        if (!hasTauri) { showEnvBanner(); return; }
+        var req = project.request || {};
+        var name = String(req.app_name || req.package_id || 'проект');
+        var packageId = String(req.package_id || '');
+        var ok = window.confirm(
+          'Удалить проект «' + name + '» из «Моих проектов»? Ключ подписи останется в папке результатов — ' +
+            'обновления с тем же package_id продолжат устанавливаться поверх старой версии.'
+        );
+        if (!ok) return;
+        try {
+          await invoke('delete_project', {
+            storageDir: state.outputDir.trim(),
+            packageId: packageId,
+            deleteKeys: false
+          });
+          if (state.updateMode && state.updateMode.request &&
+            state.updateMode.request.package_id === packageId) {
+            exitUpdateMode(true);
+          }
+          showToast('Проект удалён');
+          await loadProjects();
+        } catch (err) {
+          showNotice('projects-notices', 'error', 'Не удалось удалить проект: ' + errorText(err));
+        }
       }
 
       // -----------------------------------------------------------------
@@ -2245,10 +2979,17 @@
         }
         if (!base || typeof base !== 'object') base = {};
 
+        // В режиме обновления Package ID зафиксирован — берём его из
+        // подготовленного запроса, даже если поле формы как-то изменилось.
+        var lockedPackage = state.updateMode && state.updateMode.request &&
+          state.updateMode.request.package_id
+          ? String(state.updateMode.request.package_id)
+          : '';
+
         // Все поля BuildRequest — snake_case (serde), enum-значения — как в Rust.
         var request = Object.assign({}, base, {
           app_name: appName,
-          package_id: sanitizePackageId($('package-id').value, appName),
+          package_id: lockedPackage || sanitizePackageId($('package-id').value, appName),
           source_kind: kind,
           source: src.value,
           icon_path: state.iconPath || null,
@@ -2268,9 +3009,9 @@
           microphone: boolValue('microphone'),
           geolocation: boolValue('geolocation'),
           notifications: boolValue('notifications'),
-          window_width: 1280,
-          window_height: 800,
-          window_resizable: true
+          window_width: state.window.width,
+          window_height: state.window.height,
+          window_resizable: state.window.resizable
         });
 
         setBuilding(true);
@@ -2294,6 +3035,7 @@
           if (typeof unlisten === 'function') { try { unlisten(); } catch (e) { /* ничего */ } }
           state.report = report || { artifacts: [], warnings: [], config_json: '{}' };
           setBuilding(false);
+          if (state.updateMode) exitUpdateMode(true);
           renderResult(state.report);
           showView('result');
         } catch (err) {
@@ -2391,6 +3133,20 @@
             startBuild();
           }
         });
+
+        $('tab-builder').addEventListener('click', function () {
+          if (state.building) return;
+          showView('builder');
+        });
+        $('tab-projects').addEventListener('click', function () {
+          if (state.building) return;
+          showView('projects');
+          loadProjects();
+        });
+        $('update-cancel').addEventListener('click', function () { exitUpdateMode(false); });
+        $('projects-refresh').addEventListener('click', loadProjects);
+        $('projects-import').addEventListener('click', importProject);
+        $('project-list').addEventListener('click', onProjectClick);
       }
 
       // -----------------------------------------------------------------
@@ -2405,6 +3161,8 @@
         renderOutput();
         syncSourcePane();
         renderTemplates(null);
+        renderTabs();
+        applyUpdateUi();
 
         if (!hasTauri) {
           showEnvBanner();

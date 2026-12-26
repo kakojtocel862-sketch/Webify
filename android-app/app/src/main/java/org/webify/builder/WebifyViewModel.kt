@@ -22,7 +22,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.webify_core.BuildArtifact
 import uniffi.webify_core.BuildReport
+import uniffi.webify_core.BuildRequest
 import uniffi.webify_core.Platform
+import uniffi.webify_core.SavedProject
 import uniffi.webify_core.SourceKind
 import uniffi.webify_core.TemplateStatus
 import java.io.File
@@ -34,6 +36,24 @@ enum class SourceType(val label: String) {
     HTML("HTML"),
     ZIP("ZIP"),
 }
+
+/** Вкладки основного экрана: сборка новой версии или сохранённые проекты. */
+enum class BuilderTab(val label: String) {
+    BUILD("Сборка"),
+    PROJECTS("Проекты"),
+}
+
+/** Сохранённый проект с уже декодированной иконкой для карточки в списке. */
+data class ProjectItem(
+    val saved: SavedProject,
+    val icon: ImageBitmap? = null,
+)
+
+/** Активный режим обновления: исходный проект и подготовленный запрос. */
+data class UpdateTarget(
+    val project: SavedProject,
+    val request: BuildRequest,
+)
 
 enum class HtmlMode(val label: String) {
     TEXT("Разметка"),
@@ -80,6 +100,13 @@ data class FormState(
     val orientation: String = "auto",
     /** Ссылка на JSON-манифест обновлений; пусто — проверка выключена. */
     val updateUrl: String = "",
+    /** Цвета темы приложения (переносятся в обновление без изменений). */
+    val themeColor: String = BRAND_THEME_COLOR,
+    val backgroundColor: String = BRAND_BACKGROUND_COLOR,
+    /** Размер и изменяемость окна desktop-раннера. */
+    val windowWidth: Int = 1280,
+    val windowHeight: Int = 800,
+    val windowResizable: Boolean = true,
 )
 
 class WebifyViewModel(application: Application) : AndroidViewModel(application) {
@@ -88,6 +115,31 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         private set
 
     var screen by mutableStateOf(Screen.FORM)
+        private set
+
+    /** Текущая вкладка экрана формы: «Сборка» или «Проекты». */
+    var tab by mutableStateOf(BuilderTab.BUILD)
+        private set
+
+    /** Сохранённые проекты из `<outputDir>/.webify/projects`. */
+    var projects by mutableStateOf<List<ProjectItem>>(emptyList())
+        private set
+
+    var projectsLoading by mutableStateOf(false)
+        private set
+
+    var projectsNotice by mutableStateOf<String?>(null)
+        private set
+
+    var projectsError by mutableStateOf<String?>(null)
+        private set
+
+    /** Режим обновления выбранного проекта; null — обычная сборка. */
+    var updateTarget by mutableStateOf<UpdateTarget?>(null)
+        private set
+
+    /** Путь к только что собранному APK обновления для мгновенной установки. */
+    var installApkPath by mutableStateOf<String?>(null)
         private set
 
     var building by mutableStateOf(false)
@@ -225,6 +277,275 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     fun removeIcon() {
         iconPreview = null
         update { it.copy(iconPath = null, iconName = null) }
+    }
+
+    // ---------------------------------------------------------------------
+    // Мои проекты и режим обновления
+    // ---------------------------------------------------------------------
+
+    fun selectTab(next: BuilderTab) {
+        if (building) return
+        tab = next
+        if (next == BuilderTab.PROJECTS) refreshProjects()
+    }
+
+    fun clearProjectsNotice() {
+        projectsNotice = null
+        projectsError = null
+    }
+
+    fun reportProjectsError(message: String?) {
+        projectsError = message?.takeIf { it.isNotBlank() }
+    }
+
+    /** Перечитывает сохранённые проекты и их иконки. */
+    fun refreshProjects(silent: Boolean = false) {
+        if (projectsLoading) return
+        projectsLoading = true
+        if (!silent) {
+            projectsNotice = null
+            projectsError = null
+        }
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                Core.listProjects(outputDir).map { list ->
+                    list.map { saved -> ProjectItem(saved, decodeIcon(saved.iconPath)) }
+                }
+            }
+            result
+                .onSuccess { items ->
+                    projects = items
+                    if (!silent) projectsError = null
+                }
+                .onFailure { err ->
+                    if (!silent) {
+                        projectsError = "Не удалось прочитать список проектов: " +
+                            (err.message ?: "неизвестная ошибка")
+                    }
+                }
+            projectsLoading = false
+        }
+    }
+
+    /**
+     * Включает режим обновления проекта: подставляет настройки, увеличивает
+     * `version_code` и патч-версию `version_name`, фиксирует Package ID.
+     * Для URL сборка запускается сразу; для ZIP/HTML открывается форма,
+     * где можно выбрать новый файл (или оставить прежний) и собрать обновление.
+     */
+    fun startUpdate(project: SavedProject) {
+        if (building) return
+        val prepared = Core.prepareUpdate(project).getOrElse { err ->
+            projectsError = "Не удалось подготовить обновление: " +
+                (err.message ?: "неизвестная ошибка")
+            return
+        }
+        val icon = decodeIcon(prepared.iconPath ?: project.iconPath)
+        applyRequestToForm(prepared, icon)
+        updateTarget = UpdateTarget(project, prepared)
+        tab = BuilderTab.BUILD
+        screen = Screen.FORM
+        error = null
+        projectsError = null
+        projectsNotice = null
+        notice = "Настройки проекта «${prepared.appName}» загружены: версия ${prepared.versionName} " +
+            "(код ${prepared.versionCode}). Package ID зафиксирован — обновление встанет " +
+            "поверх установленной версии."
+        if (prepared.sourceKind == SourceKind.URL && prepared.source.isNotBlank()) {
+            // Для сайта источник не меняется — сразу собираем обновление.
+            notice = null
+            build()
+        }
+    }
+
+    /** Выйти из режима обновления, не меняя остальные поля формы. */
+    fun cancelUpdate() {
+        if (updateTarget == null) return
+        updateTarget = null
+        error = null
+        notice = null
+    }
+
+    private fun applyRequestToForm(request: BuildRequest, icon: ImageBitmap?) {
+        val sourceType = when (request.sourceKind) {
+            SourceKind.URL -> SourceType.URL
+            SourceKind.HTML -> SourceType.HTML
+            SourceKind.ZIP -> SourceType.ZIP
+            else -> SourceType.URL
+        }
+        val source = request.source.trim()
+        var url = ""
+        var htmlMode = HtmlMode.TEXT
+        var htmlText = ""
+        var htmlPath: String? = null
+        var htmlFileName: String? = null
+        var zipPath: String? = null
+        var zipFileName: String? = null
+
+        when (sourceType) {
+            SourceType.URL -> url = source
+            SourceType.HTML -> {
+                if (source.startsWith("<")) {
+                    htmlMode = HtmlMode.TEXT
+                    htmlText = source
+                } else {
+                    // Файл из прошлой сборки мог быть удалён из кэша — тогда
+                    // поле останется пустым и пользователь выберет новый.
+                    htmlMode = HtmlMode.FILE
+                    val file = File(source)
+                    if (source.isNotEmpty() && file.isFile) {
+                        htmlPath = file.absolutePath
+                        htmlFileName = file.name
+                    }
+                }
+            }
+            SourceType.ZIP -> {
+                val file = File(source)
+                if (source.isNotEmpty() && file.isFile) {
+                    zipPath = file.absolutePath
+                    zipFileName = file.name
+                }
+            }
+        }
+
+        val iconPath = request.iconPath?.trim()?.takeIf { it.isNotEmpty() && File(it).isFile }
+        form = FormState(
+            appName = request.appName,
+            packageId = request.packageId,
+            versionName = request.versionName.ifBlank { "1.0.0" },
+            versionCode = request.versionCode.coerceAtLeast(1u).toString(),
+            sourceType = sourceType,
+            url = url,
+            htmlMode = htmlMode,
+            htmlText = htmlText,
+            htmlPath = htmlPath,
+            htmlFileName = htmlFileName,
+            zipPath = zipPath,
+            zipFileName = zipFileName,
+            iconPath = iconPath,
+            iconName = iconPath?.let { File(it).name },
+            platforms = request.platforms.toSet().ifEmpty { form.platforms },
+            fullscreen = request.fullscreen,
+            allowZoom = request.allowZoom,
+            pullToRefresh = request.pullToRefresh,
+            allowDevtools = request.allowDevtools,
+            camera = request.camera,
+            microphone = request.microphone,
+            geolocation = request.geolocation,
+            notifications = request.notifications,
+            pinCode = request.pinCode,
+            orientation = request.orientation.ifBlank { "auto" },
+            updateUrl = request.updateUrl,
+            themeColor = request.themeColor.ifBlank { BRAND_THEME_COLOR },
+            backgroundColor = request.backgroundColor.ifBlank { BRAND_BACKGROUND_COLOR },
+            windowWidth = request.windowWidth.toInt().takeIf { it > 0 } ?: 1280,
+            windowHeight = request.windowHeight.toInt().takeIf { it > 0 } ?: 800,
+            windowResizable = request.windowResizable,
+        )
+        iconPreview = icon
+    }
+
+    private fun decodeIcon(path: String?): ImageBitmap? {
+        val raw = path?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        return runCatching {
+            val file = File(raw)
+            if (!file.isFile) return null
+            BitmapFactory.decodeFile(raw)?.asImageBitmap()
+        }.getOrNull()
+    }
+
+    /** Импорт бандла `.webify-proj` из выбранного файла. */
+    fun importProjectBundle(uri: Uri) {
+        projectsError = null
+        projectsNotice = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val (file, _) = copyToCache(uri, "project")
+                    Core.importProject(outputDir, file.absolutePath)
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+            result
+                .onSuccess { imported ->
+                    projectsError = null
+                    val keyNote = if (imported.hasSigningKey) {
+                        "Ключ подписи восстановлен — обновления встанут поверх старой версии."
+                    } else {
+                        "Ключ подписи в бандле не найден."
+                    }
+                    projectsNotice = "Проект «${imported.request.appName}» импортирован. $keyNote"
+                    refreshProjects(silent = true)
+                }
+                .onFailure { err ->
+                    projectsError = "Не удалось импортировать бандл: " +
+                        (err.message ?: "неизвестная ошибка")
+                }
+        }
+    }
+
+    /** Экспорт проекта (настройки, иконка и ключи) в `.webify-proj` по URI. */
+    fun exportProject(project: SavedProject, uri: Uri) {
+        val packageId = project.request.packageId
+        projectsError = null
+        projectsNotice = null
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val app = getApplication<Application>()
+                    val dir = File(app.cacheDir, "exports").apply { mkdirs() }
+                    val safe = packageId
+                        .filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }
+                        .ifEmpty { "project" }
+                    val temp = File(dir, "$safe.webify-proj")
+                    if (temp.exists()) temp.delete()
+                    val exported = File(
+                        Core.exportProject(outputDir, packageId, temp.absolutePath).getOrThrow()
+                    )
+                    val out = app.contentResolver.openOutputStream(uri)
+                        ?: throw IOException("Не удалось открыть файл для записи")
+                    out.use { sink ->
+                        exported.inputStream().use { input -> input.copyTo(sink) }
+                    }
+                    runCatching { exported.delete() }
+                    Result.success(Unit)
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+            result
+                .onSuccess {
+                    projectsError = null
+                    projectsNotice = "Бандл «$packageId.webify-proj» сохранён: внутри настройки, иконка и ключ подписи."
+                }
+                .onFailure { err ->
+                    projectsError = "Не удалось экспортировать проект: " +
+                        (err.message ?: "неизвестная ошибка")
+                }
+        }
+    }
+
+    /** Удаляет проект из списка; ключи подписи в `.webify/keys` остаются. */
+    fun deleteProject(project: SavedProject) {
+        val packageId = project.request.packageId
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                Core.deleteProject(outputDir, packageId, deleteKeys = false)
+            }
+            result
+                .onSuccess {
+                    if (updateTarget?.request?.packageId == packageId) updateTarget = null
+                    projectsError = null
+                    projectsNotice = "Проект «${project.request.appName}» удалён. Ключ подписи остался в папке результатов."
+                    refreshProjects(silent = true)
+                }
+                .onFailure { err ->
+                    projectsError = "Не удалось удалить проект: " +
+                        (err.message ?: "неизвестная ошибка")
+                }
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -391,17 +712,23 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
 
+        // В режиме обновления Package ID зафиксирован: иначе APK не встанет
+        // поверх старой версии и ключ подписи не совпадёт.
+        val target = updateTarget
+        val packageId = target?.request?.packageId?.trim()?.takeIf { it.isNotEmpty() }
+            ?: f.packageId.trim()
+
         val base = Core.newRequest(name)
         val request = base.copy(
             appName = name,
-            packageId = f.packageId.trim().ifEmpty { base.packageId },
+            packageId = packageId.ifEmpty { base.packageId },
             sourceKind = kind,
             source = source,
             iconPath = f.iconPath,
             platforms = listOf(Platform.ANDROID, Platform.WINDOWS, Platform.LINUX, Platform.MAC_OS)
                 .filter { it in f.platforms },
-            themeColor = BRAND_THEME_COLOR,
-            backgroundColor = BRAND_BACKGROUND_COLOR,
+            themeColor = f.themeColor.ifBlank { BRAND_THEME_COLOR },
+            backgroundColor = f.backgroundColor.ifBlank { BRAND_BACKGROUND_COLOR },
             versionName = f.versionName.trim().ifEmpty { "1.0.0" },
             versionCode = versionCode,
             fullscreen = f.fullscreen,
@@ -415,14 +742,17 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             microphone = f.microphone,
             geolocation = f.geolocation,
             notifications = f.notifications,
-            windowWidth = 1280u,
-            windowHeight = 800u,
-            windowResizable = true,
+            windowWidth = f.windowWidth.coerceAtLeast(1).toUInt(),
+            windowHeight = f.windowHeight.coerceAtLeast(1).toUInt(),
+            windowResizable = f.windowResizable,
         )
 
         building = true
         error = null
         notice = null
+        projectsError = null
+        projectsNotice = null
+        installApkPath = null
         stage = "Проверяем исходники…"
 
         viewModelScope.launch {
@@ -468,6 +798,20 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                                 ". Файлы остались в служебной папке приложения."
                         }
                     }
+
+                    // После сборки обновления показываем кнопку мгновенной
+                    // установки APK поверх старой версии.
+                    if (target != null) {
+                        installApkPath = outcome.report.artifacts
+                            .firstOrNull { it.platform == Platform.ANDROID }
+                            ?.path
+                        if (installApkPath != null) {
+                            notice = "Обновление «$name» собрано. Нажмите «Установить обновление», " +
+                                "чтобы поставить APK поверх старой версии — данные приложения сохранятся."
+                        }
+                        updateTarget = null
+                    }
+                    refreshProjects(silent = true)
                     screen = Screen.RESULT
                 }
 

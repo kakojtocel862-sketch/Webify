@@ -1,7 +1,7 @@
 {
   "name": "webify-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Webify builder — десктоп-оболочка на Tauri v2",
   "scripts": {
     "tauri": "tauri",

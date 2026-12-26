@@ -20,6 +20,7 @@ use crate::config::{
 use crate::error::{Result, WebifyError};
 use crate::icon::{load_icon, IconRgba};
 use crate::overlay::build_overlay_zip;
+use crate::projects::save_project;
 use crate::source::{self, ExtractedSource};
 use crate::types::{BuildArtifact, BuildReport, BuildRequest, Platform, SourceKind};
 use crate::update::write_update_manifest;
@@ -97,7 +98,7 @@ where
     let total = platforms.len().max(1) as u32;
 
     let mut artifacts: Vec<BuildArtifact> = Vec::with_capacity(platforms.len());
-    let warning_list: Vec<String> = extracted.warnings.clone();
+    let mut warning_list: Vec<String> = extracted.warnings.clone();
     let mut overlay_zip: Option<Vec<u8>> = None;
 
     let ctx = BuildContext {
@@ -150,6 +151,17 @@ where
     if !config.update.url.is_empty() {
         progress("Манифест обновлений", 95);
         write_update_manifest(output_dir, &config, &artifacts, &slug)?;
+    }
+
+    // Автосохранение проекта для обновлений в один клик: запись в
+    // `.webify/projects/<package_id>.json` и копия иконки. Ошибка
+    // сохранения не должна валить уже готовую сборку — только предупреждение.
+    progress("Сохранение проекта", 98);
+    let saved_request = normalized_request(request, &config, &platforms);
+    if let Err(err) = save_project(output_dir, &saved_request, &artifacts, &icon) {
+        warning_list.push(format!(
+            "Не удалось сохранить проект в «Мои проекты»: {err}"
+        ));
     }
 
     progress("Готово", 100);
@@ -222,6 +234,32 @@ fn config_from_request(request: &BuildRequest) -> AppConfig {
     }
     config.desktop.resizable = request.window_resizable;
     config
+}
+
+/// Запрос для сохранения в «Мои проекты»: поля, которые нормализовало
+/// ядро (package id, версия, цвета, обновления, окно), подставляются из
+/// итогового `AppConfig`, а список платформ — без дублей.
+fn normalized_request(
+    request: &BuildRequest,
+    config: &AppConfig,
+    platforms: &[Platform],
+) -> BuildRequest {
+    let mut out = request.clone();
+    out.app_name = config.app_name.clone();
+    out.package_id = config.package_id.clone();
+    out.source = request.source.trim().to_string();
+    out.platforms = platforms.to_vec();
+    out.theme_color = config.theme_color.clone();
+    out.background_color = config.background_color.clone();
+    out.version_name = config.version_name.clone();
+    out.version_code = config.version_code;
+    out.pin_code = config.pin_code.clone();
+    out.orientation = config.android.orientation.clone();
+    out.update_url = config.update.url.clone();
+    out.window_width = config.desktop.width;
+    out.window_height = config.desktop.height;
+    out.window_resizable = config.desktop.resizable;
+    out
 }
 
 /// Размер файла или суммарный размер всех файлов внутри папки (для `.app`).

@@ -2,10 +2,16 @@ package org.webify.builder
 
 import uniffi.webify_core.BuildReport
 import uniffi.webify_core.BuildRequest
+import uniffi.webify_core.SavedProject
 import uniffi.webify_core.TemplateStatus
 import uniffi.webify_core.appVersion
 import uniffi.webify_core.buildApp
+import uniffi.webify_core.deleteSavedProject
+import uniffi.webify_core.exportProjectBundle
+import uniffi.webify_core.importProjectBundle
+import uniffi.webify_core.listSavedProjects
 import uniffi.webify_core.newBuildRequest
+import uniffi.webify_core.prepareUpdateRequest
 import uniffi.webify_core.templatesStatus
 
 /** Итог сборки без исключений наружу: ошибки ядра показываются текстом в UI. */
@@ -41,16 +47,9 @@ object Core {
         return try {
             BuildOutcome.Success(buildApp(request, outputDir))
         } catch (e: UnsatisfiedLinkError) {
-            BuildOutcome.Failure(
-                "Ядро webify-core не подключено к этой сборке: не найдена нативная библиотека " +
-                    "libwebify_core.so или сгенерированные Kotlin-биндинги UniFFI. " +
-                    "Соберите APK через CI (job android-app подкладывает jniLibs и биндинги)."
-            )
+            BuildOutcome.Failure(missingCoreMessage())
         } catch (e: LinkageError) {
-            BuildOutcome.Failure(
-                "Не удалось загрузить нативное ядро webify-core: " +
-                    (e.message ?: e.javaClass.simpleName)
-            )
+            BuildOutcome.Failure(linkageMessage(e))
         } catch (e: Exception) {
             // Сюда приходят WebifyException (flat error UniFFI) и любые другие сбои.
             BuildOutcome.Failure(
@@ -58,4 +57,69 @@ object Core {
             )
         }
     }
+
+    /** Сохранённые проекты из `<storageDir>/.webify/projects` (свежие первыми). */
+    fun listProjects(storageDir: String): Result<List<SavedProject>> = guardCore {
+        listSavedProjects(storageDir)
+    }
+
+    /**
+     * Готовит запрос на обновление: `version_code + 1`, патч-версия
+     * `version_name` и прежние package id / ключ подписи.
+     */
+    fun prepareUpdate(project: SavedProject): Result<BuildRequest> = guardCore {
+        prepareUpdateRequest(project)
+    }
+
+    /** Удаляет сохранённый проект; [deleteKeys] — вместе с ключами подписи. */
+    fun deleteProject(
+        storageDir: String,
+        packageId: String,
+        deleteKeys: Boolean = false,
+    ): Result<Unit> = guardCore {
+        deleteSavedProject(storageDir, packageId, deleteKeys)
+    }
+
+    /** Упаковывает проект, иконку и ключи в `.webify-proj`; возвращает путь бандла. */
+    fun exportProject(
+        storageDir: String,
+        packageId: String,
+        bundlePath: String,
+    ): Result<String> = guardCore {
+        exportProjectBundle(storageDir, packageId, bundlePath)
+    }
+
+    /** Импортирует `.webify-proj` в [storageDir] и возвращает восстановленный проект. */
+    fun importProject(storageDir: String, bundlePath: String): Result<SavedProject> = guardCore {
+        importProjectBundle(storageDir, bundlePath)
+    }
+
+    /**
+     * Прячет `LinkageError` (нативная библиотека не загрузилась) и прочие
+     * исключения UniFFI в `Result`, чтобы UI показывал понятный текст.
+     */
+    private inline fun <T> guardCore(block: () -> T): Result<T> {
+        return try {
+            Result.success(block())
+        } catch (e: UnsatisfiedLinkError) {
+            Result.failure(IllegalStateException(missingCoreMessage()))
+        } catch (e: LinkageError) {
+            Result.failure(IllegalStateException(linkageMessage(e)))
+        } catch (e: Exception) {
+            Result.failure(
+                IllegalStateException(
+                    e.message?.takeIf { it.isNotBlank() } ?: "Ошибка ядра webify-core"
+                )
+            )
+        }
+    }
+
+    private fun missingCoreMessage(): String =
+        "Ядро webify-core не подключено к этой сборке: не найдена нативная библиотека " +
+            "libwebify_core.so или сгенерированные Kotlin-биндинги UniFFI. " +
+            "Соберите APK через CI (job android-app подкладывает jniLibs и биндинги)."
+
+    private fun linkageMessage(e: LinkageError): String =
+        "Не удалось загрузить нативное ядро webify-core: " +
+            (e.message ?: e.javaClass.simpleName)
 }

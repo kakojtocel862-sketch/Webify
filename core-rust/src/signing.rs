@@ -136,7 +136,7 @@ pub fn file_stem(package_id: &str) -> String {
     }
 }
 
-fn write_private_file(path: &Path, bytes: &[u8]) -> Result<()> {
+pub(crate) fn write_private_file(path: &Path, bytes: &[u8]) -> Result<()> {
     fs::write(path, bytes).map_err(|err| {
         WebifyError::Io(format!(
             "Не удалось сохранить ключ подписи «{}»: {err}",

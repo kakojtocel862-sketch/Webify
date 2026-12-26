@@ -8,15 +8,16 @@
 `app_config.json` и API для Android через UniFFI. Оформление демо-страниц и иконок —
 в стиле **Material 3 Expressive** с фирменным цветом `#006A60`.
 
-> **Статус проекта.** Ядро `webify-core` собирается и проходит unit-тесты (28 тестов).
+> **Статус проекта.** Ядро `webify-core` собирается и проходит unit-тесты (35 тестов).
 > Шаблоны раннеров (`base_template.apk`, `runner-win.exe`, `runner-linux`,
 > `runner-macos`) в репозиторий не входят — их собирает CI
 > (`.github/workflows/build.yml`). Приложения-оболочки готовы: `android-app`
 > (Kotlin + Jetpack Compose) и `desktop-app` (Tauri v2 + `ui/index.html`); их job'ы
 > `android-app` и `desktop-app` собирают APK-сборщик и desktop-бандлы под Linux,
 > Windows и macOS. Первый релиз **0.1.0** опубликован в GitHub Releases (тег
-> `Beta`) — см. раздел «Скачать». Лендинг проекта лежит в `site/` (чистые
-> HTML/CSS/JS, без внешних зависимостей).
+> `Beta`) — см. раздел «Скачать». Текущая версия в репозитории — **0.1.1**:
+> «Мои проекты» и обновление собранных приложений в один клик. Лендинг проекта
+> лежит в `site/` (чистые HTML/CSS/JS, без внешних зависимостей).
 
 ---
 
@@ -121,7 +122,7 @@
 Нужен Rust **1.97+** (`rust-version` в `Cargo.toml`).
 
 ```bash
-cargo test -p webify-core --lib      # 28 unit-тестов ядра
+cargo test -p webify-core --lib      # 35 unit-тестов ядра
 cargo check -p webify-core --lib
 cargo build --release -p webify-core --lib
 ```
@@ -300,6 +301,32 @@ APK — в `android-app/app/build/outputs/apk/release/`. Для подписан
 папка-источник здесь не выбирается: SAF не даёт ядру читать произвольное дерево
 как путь (доступны URL, HTML и ZIP).
 
+### «Мои проекты» и обновление в один клик
+
+После каждой успешной сборки `webify-core` сохраняет проект в
+`<папка результатов>/.webify/projects/<package_id>.json` и копирует туда иконку
+(`<package_id>.png`). Рядом, в `.webify/keys/<package_id>.p8` (+ `.crt.der`),
+лежит ключ подписи — если он на месте, обновление Android-приложения встаёт
+поверх старой версии.
+
+- **Ядро** (`core-rust/src/projects.rs`, экспорт в `ffi.rs`):
+  `list_saved_projects`, `prepare_update_request` (`version_code + 1`, патч-версия
+  `version_name`: `1.0.0 → 1.0.1`), `delete_saved_project`,
+  `export_project_bundle` / `import_project_bundle` (архив `.webify-proj` с
+  настройками, иконкой и ключами подписи).
+- **desktop-app**: вкладка «Мои проекты» с карточками (иконка, название,
+  package id, версия, бейдж «Ключ подписи сохранён»), кнопки «Обновить»,
+  «Экспорт», «Удалить» и «Импорт .webify-proj». «Обновить» подставляет
+  настройки, увеличивает версию, подсвечивает режим обновления и блокирует
+  Package ID замком с подсказкой «Зафиксировано для установки поверх старой
+  версии».
+- **android-app**: вкладки «Сборка» / «Проекты»; «Обновить» подставляет
+  параметры и сразу собирает обновление для URL либо открывает форму с баннером
+  обновления для выбора нового ZIP/HTML. После сборки на экране результата
+  появляется кнопка «Установить обновление» — APK ставится поверх старой версии
+  с сохранением данных. Бандлы `.webify-proj` можно экспортировать и
+  импортировать через SAF.
+
 ---
 
 ## Использование ядра из Rust
@@ -345,8 +372,13 @@ fn main() -> webify_core::Result<()> {
 - `templates_status(): TemplateStatus` — какие шаблоны встроены в эту сборку `.so`
 - `new_build_request(app_name: String): BuildRequest` — запрос со значениями по умолчанию
 - `build_app(request: BuildRequest, output_dir: String): BuildReport` — сборка
+- `list_saved_projects(storage_dir: String): Vec<SavedProject>` — сохранённые проекты
+- `prepare_update_request(project: SavedProject): BuildRequest` — запрос на обновление
+- `delete_saved_project(storage_dir: String, package_id: String, delete_keys: bool)`
+- `export_project_bundle(storage_dir: String, package_id: String, bundle_path: String): String`
+- `import_project_bundle(storage_dir: String, bundle_path: String): SavedProject`
 
-Типы `BuildRequest`, `BuildReport`, `BuildArtifact`, `TemplateStatus`, перечисления
+Типы `BuildRequest`, `BuildReport`, `BuildArtifact`, `SavedProject`, `TemplateStatus`, перечисления
 `SourceKind`, `Platform` и ошибка `WebifyError` экспортируются в Kotlin как records,
 enums и flat error. Биндинги генерируются командой:
 

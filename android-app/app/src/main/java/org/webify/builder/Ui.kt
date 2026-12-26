@@ -4,6 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -43,6 +46,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -54,9 +58,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -67,6 +75,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,7 +115,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import uniffi.webify_core.BuildArtifact
 import uniffi.webify_core.Platform
+import uniffi.webify_core.SavedProject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
@@ -310,44 +322,202 @@ private fun BuilderScreen(vm: WebifyViewModel) {
             .onFailure { vm.reportError("На устройстве не нашлось приложения для выбора изображений") }
     }
 
+    var exportTarget by remember { mutableStateOf<SavedProject?>(null) }
+    var pendingDelete by remember { mutableStateOf<SavedProject?>(null) }
+
+    val importBundle = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) vm.importProjectBundle(uri)
+    }
+    val exportBundle = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        val target = exportTarget
+        exportTarget = null
+        if (uri != null && target != null) vm.exportProject(target, uri)
+    }
+    val pickImport: () -> Unit = {
+        runCatching { importBundle.launch("*/*") }
+            .onFailure { vm.reportProjectsError("На устройстве не нашлось приложения для выбора файлов") }
+    }
+    val pickExport: (SavedProject) -> Unit = { project ->
+        exportTarget = project
+        val suggested = project.request.packageId
+            .filter { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }
+            .ifEmpty { "project" } + ".webify-proj"
+        runCatching { exportBundle.launch(suggested) }
+            .onFailure {
+                exportTarget = null
+                vm.reportProjectsError("На устройстве не нашлось приложения для сохранения файла")
+            }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(colors.surface)) {
+        val listState = rememberLazyListState()
+        LaunchedEffect(vm.tab) {
+            listState.scrollToItem(0)
+        }
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
         ) {
             item(key = "header") { BrandHeader(version = vm.coreVersion) }
-            item(key = "hero") {
-                Spacer(Modifier.height(20.dp))
-                HeroPreview(form = vm.form, icon = vm.iconPreview)
+            item(key = "tabs") {
+                Spacer(Modifier.height(18.dp))
+                PillSegmented(
+                    options = listOf(
+                        BuilderTab.BUILD to BuilderTab.BUILD.label,
+                        BuilderTab.PROJECTS to BuilderTab.PROJECTS.label,
+                    ),
+                    selected = vm.tab,
+                    onSelect = vm::selectTab,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentDescription = "Раздел Webify",
+                )
             }
-            item(key = "source") {
-                Spacer(Modifier.height(28.dp))
-                SourceSection(vm, pickHtml = pickHtml, pickZip = pickZip)
+
+            if (vm.tab == BuilderTab.BUILD) {
+                vm.updateTarget?.let { target ->
+                    item(key = "update-banner") {
+                        Spacer(Modifier.height(16.dp))
+                        UpdateBanner(target = target, onCancel = vm::cancelUpdate)
+                    }
+                }
+                item(key = "hero") {
+                    Spacer(Modifier.height(20.dp))
+                    HeroPreview(form = vm.form, icon = vm.iconPreview)
+                }
+                item(key = "source") {
+                    Spacer(Modifier.height(28.dp))
+                    SourceSection(vm, pickHtml = pickHtml, pickZip = pickZip)
+                }
+                item(key = "app") {
+                    Spacer(Modifier.height(28.dp))
+                    AppInfoSection(vm, pickIcon = pickIcon)
+                }
+                item(key = "platforms") {
+                    Spacer(Modifier.height(28.dp))
+                    PlatformsSection(vm)
+                }
+                item(key = "behavior") {
+                    Spacer(Modifier.height(28.dp))
+                    BehaviorSection(vm)
+                }
+                item(key = "access") {
+                    Spacer(Modifier.height(28.dp))
+                    AccessSection(vm)
+                }
+                item(key = "updates") {
+                    Spacer(Modifier.height(28.dp))
+                    UpdatesSection(vm)
+                }
+                item(key = "build") {
+                    Spacer(Modifier.height(28.dp))
+                    BuildSection(vm)
+                }
+            } else {
+                item(key = "projects-hero") {
+                    Spacer(Modifier.height(18.dp))
+                    ProjectsHero(
+                        vm = vm,
+                        onImport = pickImport,
+                        onRefresh = { vm.refreshProjects() },
+                    )
+                }
+                vm.projectsError?.let { message ->
+                    item(key = "projects-error") {
+                        Spacer(Modifier.height(12.dp))
+                        NoticeCard(
+                            text = message,
+                            container = colors.errorContainer,
+                            content = colors.onErrorContainer,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Warning,
+                                    contentDescription = null,
+                                    tint = colors.onErrorContainer,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                        )
+                    }
+                }
+                vm.projectsNotice?.let { message ->
+                    item(key = "projects-notice") {
+                        Spacer(Modifier.height(12.dp))
+                        NoticeCard(
+                            text = message,
+                            container = colors.surfaceContainerHigh,
+                            content = colors.onSurface,
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Info,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                        )
+                    }
+                }
+                if (vm.projectsLoading && vm.projects.isEmpty()) {
+                    item(key = "projects-loading") {
+                        Spacer(Modifier.height(16.dp))
+                        TonalCard {
+                            Text(
+                                "Читаем сохранённые проекты…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else if (vm.projects.isEmpty()) {
+                    item(key = "projects-empty") {
+                        Spacer(Modifier.height(16.dp))
+                        TonalCard {
+                            Text(
+                                "ПОКА ПУСТО",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "Соберите приложение на вкладке «Сборка» — оно появится здесь автоматически. " +
+                                    "Или импортируйте бандл .webify-proj с другого устройства.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = colors.onSurface,
+                            )
+                        }
+                    }
+                } else {
+                    item(key = "projects-label") {
+                        Spacer(Modifier.height(22.dp))
+                        SectionLabel("Сохранённые приложения")
+                    }
+                    items(
+                        items = vm.projects,
+                        key = { it.saved.request.packageId },
+                    ) { item ->
+                        ProjectCard(
+                            item = item,
+                            highlighted = vm.updateTarget?.request?.packageId == item.saved.request.packageId,
+                            busy = vm.building,
+                            onUpdate = { vm.startUpdate(item.saved) },
+                            onExport = { pickExport(item.saved) },
+                            onDelete = { pendingDelete = item.saved },
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                }
+                item(key = "projects-note") {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Проекты хранятся в ${vm.outputDir}/.webify/projects, ключи подписи — в .webify/keys.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp),
+                    )
+                }
             }
-            item(key = "app") {
-                Spacer(Modifier.height(28.dp))
-                AppInfoSection(vm, pickIcon = pickIcon)
-            }
-            item(key = "platforms") {
-                Spacer(Modifier.height(28.dp))
-                PlatformsSection(vm)
-            }
-            item(key = "behavior") {
-                Spacer(Modifier.height(28.dp))
-                BehaviorSection(vm)
-            }
-            item(key = "access") {
-                Spacer(Modifier.height(28.dp))
-                AccessSection(vm)
-            }
-            item(key = "updates") {
-                Spacer(Modifier.height(28.dp))
-                UpdatesSection(vm)
-            }
-            item(key = "build") {
-                Spacer(Modifier.height(28.dp))
-                BuildSection(vm)
-            }
+
             item(key = "footer") {
                 Spacer(Modifier.height(28.dp))
                 FooterNote()
@@ -357,6 +527,42 @@ private fun BuilderScreen(vm: WebifyViewModel) {
         if (vm.building) {
             BuildingOverlay(stage = vm.stage)
         }
+    }
+
+    pendingDelete?.let { project ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = {
+                Text(
+                    "Удалить проект?",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onSurface,
+                )
+            },
+            text = {
+                Text(
+                    "Проект «${project.request.appName}» исчезнет из списка. Ключ подписи останется " +
+                        "в папке результатов — обновления с тем же Package ID продолжат " +
+                        "устанавливаться поверх старой версии.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                WPillButton(
+                    text = "Удалить",
+                    filled = true,
+                    onClick = {
+                        vm.deleteProject(project)
+                        pendingDelete = null
+                    },
+                )
+            },
+            dismissButton = {
+                WPillButton(text = "Отмена", onClick = { pendingDelete = null })
+            },
+            containerColor = colors.surfaceContainerHigh,
+        )
     }
 }
 
@@ -489,6 +695,284 @@ private fun BuildingOverlay(stage: String) {
 }
 
 // =========================================================================
+// Мои проекты и режим обновления
+// =========================================================================
+
+/** Баннер режима обновления: замок, package id, новая версия и выход. */
+@Composable
+private fun UpdateBanner(target: UpdateTarget, onCancel: () -> Unit) {
+    val colors = WTheme.colors
+    val prepared = target.request
+    val versionName = prepared.versionName.trim().ifEmpty { "1.0.0" }
+    val shownVersion = if (versionName.startsWith("v", ignoreCase = true)) {
+        versionName
+    } else {
+        "v$versionName"
+    }
+    val hasKey = target.project.hasSigningKey
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(colors.secondaryContainer)
+            .padding(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.onSecondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = colors.secondaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "РЕЖИМ ОБНОВЛЕНИЯ",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSecondaryContainer.copy(alpha = 0.78f),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Обновление для ${prepared.packageId} · $shownVersion (build ${prepared.versionCode})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSecondaryContainer,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = if (hasKey) {
+                        "Ключ подписи сохранён: APK встанет поверх установленной версии. " +
+                            "Package ID зафиксирован."
+                    } else {
+                        "Ключ подписи для этого Package ID не найден — Android может попросить " +
+                            "удалить старую версию перед установкой."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSecondaryContainer.copy(alpha = 0.86f),
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        WPillButton(
+            text = "Выйти из режима обновления",
+            onClick = onCancel,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Шапка вкладки «Проекты»: пояснение и действия со списком. */
+@Composable
+private fun ProjectsHero(vm: WebifyViewModel, onImport: () -> Unit, onRefresh: () -> Unit) {
+    val colors = WTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(32.dp))
+            .background(colors.primaryContainer)
+            .padding(24.dp),
+    ) {
+        Text(
+            "СОХРАНЁННЫЕ ПРИЛОЖЕНИЯ",
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Мои проекты",
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.onPrimaryContainer,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Каждая сборка сохраняется здесь автоматически. «Обновить» загрузит настройки, " +
+                "увеличит код версии и патч-версию, а ключ подписи останется прежним — новая " +
+                "сборка встанет поверх старой.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onPrimaryContainer.copy(alpha = 0.9f),
+        )
+        Spacer(Modifier.height(16.dp))
+        WPillButton(
+            text = "Импорт .webify-proj",
+            onClick = onImport,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !vm.building,
+            leading = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+        Spacer(Modifier.height(8.dp))
+        WPillButton(
+            text = if (vm.projectsLoading) "Обновляем…" else "Обновить список",
+            onClick = onRefresh,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !vm.projectsLoading && !vm.building,
+            leading = { Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+    }
+}
+
+@Composable
+private fun ProjectCard(
+    item: ProjectItem,
+    highlighted: Boolean,
+    busy: Boolean,
+    onUpdate: () -> Unit,
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = WTheme.colors
+    val saved = item.saved
+    val request = saved.request
+    val versionName = request.versionName.trim().ifEmpty { "1.0.0" }
+    val builtAt = formatBuiltAt(saved.lastBuiltAt)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(colors.surfaceContainerLow)
+            .then(
+                if (highlighted) {
+                    Modifier.border(2.dp, colors.primary, RoundedCornerShape(28.dp))
+                } else {
+                    Modifier
+                }
+            )
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppIconSeat(icon = item.icon, size = 56.dp, corner = 18.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = request.appName.trim().ifEmpty { "Без названия" },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = request.packageId,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ProjectBadge(
+                text = "$versionName (build ${request.versionCode})",
+                container = colors.secondaryContainer,
+                content = colors.onSecondaryContainer,
+            )
+            if (builtAt != null) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = builtAt,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        ProjectBadge(
+            text = if (saved.hasSigningKey) "Ключ подписи сохранён" else "Ключ подписи не найден",
+            container = if (saved.hasSigningKey) colors.primaryContainer else colors.errorContainer,
+            content = if (saved.hasSigningKey) colors.onPrimaryContainer else colors.onErrorContainer,
+            icon = if (saved.hasSigningKey) {
+                { Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(14.dp)) }
+            } else {
+                { Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(14.dp)) }
+            },
+        )
+        if (highlighted) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Проект загружен в режим обновления",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.primary,
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        WPillButton(
+            text = "Обновить",
+            onClick = onUpdate,
+            filled = true,
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+            leading = { Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            WPillButton(
+                text = "Экспорт",
+                onClick = onExport,
+                enabled = !busy,
+                modifier = Modifier.weight(1f),
+                leading = { Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            )
+            WPillButton(
+                text = "Удалить",
+                onClick = onDelete,
+                enabled = !busy,
+                modifier = Modifier.weight(1f),
+                leading = { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ProjectBadge(
+    text: String,
+    container: Color,
+    content: Color,
+    icon: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(container)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            CompositionLocalProvider(LocalContentColor provides content) { icon() }
+            Spacer(Modifier.width(5.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = content,
+            maxLines = 1,
+        )
+    }
+}
+
+private fun formatBuiltAt(seconds: Long): String? {
+    if (seconds <= 0L) return null
+    return runCatching {
+        SimpleDateFormat("d MMM yyyy, HH:mm", Locale.forLanguageTag("ru-RU"))
+            .format(Date(seconds * 1000L))
+    }.getOrNull()
+}
+
+// =========================================================================
 // Секции формы
 // =========================================================================
 
@@ -599,14 +1083,35 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                 imeAction = ImeAction.Next,
             )
             Spacer(Modifier.height(16.dp))
+            val packageLocked = vm.updateTarget != null
             WTextField(
                 value = form.packageId,
-                onValueChange = { value -> vm.update { it.copy(packageId = value) } },
+                onValueChange = { value ->
+                    if (!packageLocked) vm.update { it.copy(packageId = value) }
+                },
                 label = "Package ID",
                 placeholder = previewPackageId(form.appName),
-                supporting = "Оставьте пустым — соберём из названия (org.webify.…)",
+                supporting = if (packageLocked) {
+                    "Зафиксировано для установки поверх старой версии"
+                } else {
+                    "Оставьте пустым — соберём из названия (org.webify.…)"
+                },
+                supportingColor = if (packageLocked) colors.primary else null,
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Next,
+                enabled = !packageLocked,
+                trailingIcon = if (packageLocked) {
+                    {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = "Зафиксировано для установки поверх старой версии",
+                            tint = colors.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                } else {
+                    null
+                },
             )
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1066,12 +1571,37 @@ private fun BuildSection(vm: WebifyViewModel) {
             }
         }
 
+        val updating = vm.updateTarget != null
         WPrimaryButton(
-            text = if (vm.building) "Собираем…" else "Собрать приложение",
+            text = when {
+                vm.building -> "Собираем…"
+                updating -> "Собрать обновление"
+                else -> "Собрать приложение"
+            },
             onClick = vm::build,
             enabled = !vm.building,
-            leading = { SparkGlyph(modifier = Modifier.size(20.dp), color = LocalContentColor.current) },
+            leading = {
+                if (updating) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                } else {
+                    SparkGlyph(modifier = Modifier.size(20.dp), color = LocalContentColor.current)
+                }
+            },
         )
+        if (updating) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Package ID и ключ подписи остаются прежними; код версии и патч-версия уже увеличены. " +
+                    "Для ZIP/HTML можно выбрать новый файл или оставить прежний.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Text(
             text = "Служебная копия: ${vm.outputDir}",
@@ -1205,6 +1735,23 @@ private fun ResultScreen(vm: WebifyViewModel) {
                                     contentDescription = null,
                                     tint = colors.primary,
                                     modifier = Modifier.size(20.dp),
+                                )
+                            },
+                        )
+                    }
+                }
+
+                vm.installApkPath?.let { apkPath ->
+                    item(key = "install-update") {
+                        Spacer(Modifier.height(16.dp))
+                        InstallUpdateCard(
+                            apkPath = apkPath,
+                            onInstall = {
+                                installApkUpdate(
+                                    context = context,
+                                    path = apkPath,
+                                    onNotice = vm::notify,
+                                    onError = vm::reportError,
                                 )
                             },
                         )
@@ -1374,6 +1921,65 @@ private fun ResultHero(
         WPrimaryButton(
             text = "Собрать ещё раз",
             onClick = onAgain,
+            leading = { SparkGlyph(modifier = Modifier.size(20.dp), color = LocalContentColor.current) },
+        )
+    }
+}
+
+/** Карточка мгновенной установки собранного обновления APK. */
+@Composable
+private fun InstallUpdateCard(apkPath: String, onInstall: () -> Unit) {
+    val colors = WTheme.colors
+    TonalCard(color = colors.secondaryContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.onSecondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = colors.secondaryContainer,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "ОБНОВЛЕНИЕ ГОТОВО",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.onSecondaryContainer.copy(alpha = 0.78f),
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "Установить поверх старой версии",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSecondaryContainer,
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "APK подписан тем же ключом, а Package ID совпадает — Android поставит новую версию " +
+                "поверх установленной, данные и настройки сохранятся.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSecondaryContainer.copy(alpha = 0.86f),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = apkPath,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSecondaryContainer.copy(alpha = 0.72f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(14.dp))
+        WPrimaryButton(
+            text = "Установить обновление",
+            onClick = onInstall,
             leading = { SparkGlyph(modifier = Modifier.size(20.dp), color = LocalContentColor.current) },
         )
     }
@@ -1709,7 +2315,11 @@ private fun <T> PillSegmented(
     }
 }
 
-/** Тональное поле ввода: подпись сверху, контейнер 16dp, фокусная рамка primary. */
+/**
+ * Тональное поле ввода: подпись сверху, контейнер 16dp, фокусная рамка primary.
+ * При [enabled] = false поле заблокировано (например, Package ID в режиме
+ * обновления), справа можно показать [trailingIcon] — замок.
+ */
 @Composable
 private fun WTextField(
     value: String,
@@ -1718,16 +2328,20 @@ private fun WTextField(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     supporting: String? = null,
+    supportingColor: Color? = null,
     singleLine: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else 8,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = if (singleLine) ImeAction.Done else ImeAction.Default,
+    enabled: Boolean = true,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val colors = WTheme.colors
     var focused by remember { mutableStateOf(false) }
+    val active = focused && enabled
     val borderColor by animateColorAsState(
-        targetValue = if (focused) colors.primary else colors.outlineVariant,
+        targetValue = if (active) colors.primary else colors.outlineVariant,
         label = "fieldBorder",
     )
 
@@ -1735,44 +2349,54 @@ private fun WTextField(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (focused) colors.primary else colors.onSurfaceVariant,
+            color = if (active) colors.primary else colors.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
         )
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
+            enabled = enabled,
             singleLine = singleLine,
             minLines = if (singleLine) 1 else minLines,
             maxLines = maxLines,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
-            cursorBrush = SolidColor(colors.primary),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant,
+            ),
+            cursorBrush = SolidColor(if (enabled) colors.primary else Color.Transparent),
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
             modifier = Modifier
                 .fillMaxWidth()
-                .onFocusChanged { focused = it.isFocused },
+                .onFocusChanged { focused = it.isFocused && enabled },
             decorationBox = { innerTextField ->
-                Box(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surfaceContainerHigh)
+                        .background(if (enabled) colors.surfaceContainerHigh else colors.surfaceContainerLow)
                         .border(
-                            width = if (focused) 2.dp else 1.dp,
+                            width = if (active) 2.dp else 1.dp,
                             color = borderColor,
                             shape = RoundedCornerShape(16.dp),
                         )
                         .padding(horizontal = 16.dp, vertical = if (singleLine) 15.dp else 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (value.isEmpty() && placeholder.isNotEmpty()) {
-                        Text(
-                            text = placeholder,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.onSurfaceVariant.copy(alpha = 0.65f),
-                            maxLines = if (singleLine) 1 else 4,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (value.isEmpty() && placeholder.isNotEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.65f),
+                                maxLines = if (singleLine) 1 else 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerTextField()
                     }
-                    innerTextField()
+                    if (trailingIcon != null) {
+                        Spacer(Modifier.width(8.dp))
+                        trailingIcon()
+                    }
                 }
             },
         )
@@ -1780,7 +2404,7 @@ private fun WTextField(
             Text(
                 text = supporting,
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
+                color = supportingColor ?: colors.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, top = 6.dp),
             )
         }
@@ -2252,6 +2876,59 @@ private fun shareArtifact(
         }
         .onFailure {
             onError("Не удалось поделиться файлом: ${it.message ?: "неизвестная ошибка"}")
+        }
+}
+
+/**
+ * Запускает установку APK поверх старой версии. На Android 8+ сначала
+ * проверяет разрешение «Установка неизвестных приложений» и при
+ * необходимости открывает системные настройки для Webify.
+ */
+private fun installApkUpdate(
+    context: Context,
+    path: String,
+    onNotice: (String) -> Unit,
+    onError: (String?) -> Unit,
+) {
+    val file = File(path)
+    if (!file.isFile) {
+        onError("APK обновления не найден: $path. Соберите обновление ещё раз.")
+        return
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+        !context.packageManager.canRequestPackageInstalls()
+    ) {
+        onError(null)
+        onNotice(
+            "Разрешите Webify установку неизвестных приложений, затем вернитесь и нажмите " +
+                "«Установить обновление» ещё раз."
+        )
+        val settings = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}"),
+        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        runCatching { context.startActivity(settings) }
+            .onFailure {
+                onError("Не удалось открыть настройки разрешения установки: ${it.message ?: "неизвестная ошибка"}")
+            }
+        return
+    }
+    val result = runCatching {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val install = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            clipData = ClipData.newUri(context.contentResolver, file.name, uri)
+        }
+        context.startActivity(install)
+    }
+    result
+        .onSuccess {
+            onError(null)
+            onNotice("Открыто окно установки обновления. Нажмите «Обновить» — данные приложения сохранятся.")
+        }
+        .onFailure {
+            onError("Не удалось запустить установку обновления: ${it.message ?: "неизвестная ошибка"}")
         }
 }
 

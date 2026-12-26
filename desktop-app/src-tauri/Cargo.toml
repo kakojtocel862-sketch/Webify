@@ -1,6 +1,6 @@
 [package]
 name = "webify-desktop"
-version = "0.1.0"
+version = "0.1.1"
 description = "Webify builder — упаковка URL, HTML и ZIP в нативные приложения"
 authors = ["Webify contributors"]
 edition = "2021"

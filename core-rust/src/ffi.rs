@@ -8,6 +8,7 @@ use std::path::Path;
 use crate::builder::build_with_progress;
 use crate::config::AppConfig;
 use crate::error::{Result, WebifyError};
+use crate::projects::{self, SavedProject};
 use crate::templates::{self, TemplateStatus};
 use crate::types::{BuildReport, BuildRequest, Platform, SourceKind};
 
@@ -79,4 +80,53 @@ pub fn build_app(request: BuildRequest, output_dir: String) -> Result<BuildRepor
         ));
     }
     build_with_progress(&request, Path::new(&output_dir), |_, _| {})
+}
+
+/// Список сохранённых проектов в `storage_dir` (обычно та же папка
+/// результатов, где лежат ключи подписи). Отсортирован по свежести.
+#[uniffi::export]
+pub fn list_saved_projects(storage_dir: String) -> Vec<SavedProject> {
+    projects::list_saved_projects(Path::new(&storage_dir))
+}
+
+/// Запрос на обновление сохранённого проекта: `version_code + 1` и
+/// патч-версия `version_name` (`1.0.0 → 1.0.1`).
+#[uniffi::export]
+pub fn prepare_update_request(project: SavedProject) -> BuildRequest {
+    projects::prepare_update_request(&project)
+}
+
+/// Удаляет сохранённый проект; `delete_keys` — вместе с ключами подписи.
+#[uniffi::export]
+pub fn delete_saved_project(
+    storage_dir: String,
+    package_id: String,
+    delete_keys: bool,
+) -> Result<()> {
+    projects::delete_saved_project(Path::new(&storage_dir), &package_id, delete_keys)
+}
+
+/// Упаковывает проект, иконку и ключи подписи в `.webify-proj` (ZIP).
+/// Возвращает путь к созданному файлу бандла.
+#[uniffi::export]
+pub fn export_project_bundle(
+    storage_dir: String,
+    package_id: String,
+    bundle_path: String,
+) -> Result<String> {
+    let target = bundle_path.trim();
+    if target.is_empty() {
+        return Err(WebifyError::invalid("Не указан файл для экспорта проекта"));
+    }
+    projects::export_project_bundle(Path::new(&storage_dir), &package_id, Path::new(target))
+}
+
+/// Импортирует `.webify-proj` в `storage_dir` и возвращает проект.
+#[uniffi::export]
+pub fn import_project_bundle(storage_dir: String, bundle_path: String) -> Result<SavedProject> {
+    let source = bundle_path.trim();
+    if source.is_empty() {
+        return Err(WebifyError::invalid("Не указан файл бандла проекта"));
+    }
+    projects::import_project_bundle(Path::new(&storage_dir), Path::new(source))
 }
