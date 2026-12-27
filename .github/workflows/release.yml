@@ -1,8 +1,8 @@
 name: Auto Release
 
 # Авто-релиз без Conventional Commits и без release-PR:
-#  * push в main (кроме коммитов с [skip release] и chore(release):) —
-#    patch-версия +1;
+#  * push в main (кроме коммитов, начинающихся с [skip release] или
+#    chore(release):) — patch-версия +1;
 #  * ручной запуск — можно выбрать patch / minor / major.
 # Workflow читает текущую версию из Cargo.toml, обновляет все файлы версии,
 # коммитит, ставит тег, создаёт GitHub Release и запускает Build на этом теге.
@@ -36,7 +36,7 @@ jobs:
     name: Bump version and release
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (!contains(github.event.head_commit.message || '', '[skip release]') &&
+      (!startsWith(github.event.head_commit.message || '', '[skip release]') &&
        !startsWith(github.event.head_commit.message || '', 'chore(release):'))
     runs-on: ubuntu-latest
     steps:
