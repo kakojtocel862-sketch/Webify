@@ -4,8 +4,18 @@
       "release-type": "simple",
       "include-v-in-tag": false,
       "extra-files": [
-        "Cargo.toml",
-        "desktop-app/src-tauri/tauri.conf.json"
+        {
+          "type": "toml",
+          "path": "Cargo.toml",
+          "jsonpath": "$.workspace.package.version"
+        },
+        "desktop-app/src-tauri/tauri.conf.json",
+        "desktop-app/src-tauri/Cargo.toml",
+        "desktop-app/package.json",
+        {
+          "type": "generic",
+          "path": "android-app/app/build.gradle.kts"
+        }
       ]
     }
   }
