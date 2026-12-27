@@ -615,8 +615,14 @@ jobs:
           # Берём имя тега без буквы 'v' в начале (например, 0.1.3)
           VERSION: ${{ github.ref_name }}
         run: |
+        run: |
           set -eu
-          VER="${VERSION#v}"
+          # Если тег вида 0.1.3 или v0.1.3 — берём его, иначе читаем версию из Cargo.toml
+          if [[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            VER="${VERSION#v}"
+          else
+            VER=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)
+          fi
           mkdir -p release-assets
 
           # 1. Распаковываем внутренние .zip архивы (если сборка упаковала их)
