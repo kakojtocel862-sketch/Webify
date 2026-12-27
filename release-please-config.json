@@ -1,0 +1,12 @@
+{
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "include-v-in-tag": false,
+      "extra-files": [
+        "Cargo.toml",
+        "desktop-app/src-tauri/tauri.conf.json"
+      ]
+    }
+  }
+}
