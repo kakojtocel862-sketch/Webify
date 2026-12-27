@@ -7,15 +7,18 @@ name: Build
 #   4. Rust-ядро для Android      → jniLibs + Kotlin-биндинги UniFFI
 #   5. приложения-сборщики       → android-app (APK) и desktop-app (Tauri v2:
 #                                    deb/AppImage, NSIS-установщик, dmg)
-#   6. релиз по тегу v*           → GitHub Release со всеми артефактами
+#   6. релиз по тегу версии      → GitHub Release со всеми артефактами
+#                                    (0.1.3 — формат тегов Release Please,
+#                                     v0.1.3 тоже поддерживается)
 #
-# Теги вида v0.1.0 запускают релиз; push в main/master и pull_request — только
-# сборку и тесты.
+# Теги вида 0.1.0 / v0.1.0 запускают релиз; push в main/master и pull_request —
+# только сборку и тесты. Когда релиз создаёт release-please.yml, Build
+# запускается через workflow_dispatch на его тег.
 
 on:
   push:
     branches: [main, master]
-    tags: ['v*']
+    tags: ['v*', '[0-9]*']
   pull_request:
   workflow_dispatch:
 
@@ -527,7 +530,7 @@ jobs:
           retention-days: 7
 
   # -------------------------------------------------------------------------
-  # 7. Релиз по тегу v*.
+  # 7. Релиз по тегу версии (0.1.3 или v0.1.3).
   #    Запускается только если ядро, шаблоны, .so и оба приложения-сборщика
   #    (android-app, desktop-app) успешно собраны; упавший или отменённый
   #    job не даёт опубликовать релиз.
@@ -544,7 +547,7 @@ jobs:
       - desktop-app
     if: >-
       always()
-      && startsWith(github.ref, 'refs/tags/v')
+      && github.ref_type == 'tag'
       && needs.detect-apps.result == 'success'
       && needs.core-tests.result == 'success'
       && needs.android-template.result == 'success'
@@ -564,62 +567,75 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: base-template
-          path: release-assets/templates
+          path: core-assets/templates
 
       - name: Скачать runner-win.exe
         uses: actions/download-artifact@v4
         with:
           name: runner-windows
-          path: release-assets/templates
+          path: core-assets/templates
 
       - name: Скачать runner-linux
         uses: actions/download-artifact@v4
         with:
           name: runner-linux
-          path: release-assets/templates
+          path: core-assets/templates
 
       - name: Скачать runner-macos
         uses: actions/download-artifact@v4
         with:
           name: runner-macos
-          path: release-assets/templates
+          path: core-assets/templates
 
       - name: Скачать jniLibs
         uses: actions/download-artifact@v4
         with:
           name: webify-jni-libs
-          path: release-assets/jniLibs
+          path: core-assets/jniLibs
 
       - name: Скачать Kotlin-биндинги
         uses: actions/download-artifact@v4
         with:
           name: webify-kotlin-bindings
-          path: release-assets/kotlin
+          path: core-assets/kotlin
 
-      - name: Скачать android-app (если собран)
+      # Только приложения-сборщики: шаблоны и раннеры (base_template.apk,
+      # runner-win.exe) сюда не попадают, иначе их можно спутать с APK/EXE
+      # приложений при переименовании ниже.
+      - name: Скачать приложения-сборщики (если собраны)
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: android-app-release
-          path: release-assets/apps
-
-      - name: Скачать desktop-app (если собран)
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          pattern: desktop-app-*
-          path: release-assets/apps
+          pattern: '*-app-*'
+          path: artifacts
           merge-multiple: true
+
+      - name: Unpack, find and rename release assets
+        env:
+          # Берём имя тега без буквы 'v' в начале (например, 0.1.3)
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -eu
+          VER="${VERSION#v}"
+          mkdir -p release-assets
+
+          # 1. Распаковываем внутренние .zip архивы (если сборка упаковала их)
+          find artifacts -type f -name "*.zip" -exec unzip -o {} -d artifacts/unpacked \;
+
+          # 2. Находим и переименовываем каждый формат под единый стиль
+          find artifacts -type f -name "*.apk" | head -n 1 | xargs -r -I{} cp {} "release-assets/Webify_${VER}_android_universal.apk"
+          find artifacts -type f -name "*.exe" | head -n 1 | xargs -r -I{} cp {} "release-assets/Webify_${VER}_windows_setup.exe"
+          find artifacts -type f -iname "*.appimage" | head -n 1 | xargs -r -I{} cp {} "release-assets/Webify_${VER}_amd64_Linux.appimage"
+          find artifacts -type f -name "*.deb" | head -n 1 | xargs -r -I{} cp {} "release-assets/Webify_${VER}_amd64_Linux.deb"
+          find artifacts -type f -name "*.dmg" | head -n 1 | xargs -r -I{} cp {} "release-assets/Webify_${VER}_universal_MacOS.dmg"
+
+          ls -lh release-assets/
 
       - name: Собрать файлы релиза
         run: |
           set -euo pipefail
-          mkdir -p release-files/apps
-          (cd release-assets && zip -qr "$GITHUB_WORKSPACE/release-files/webify-core-${GITHUB_REF_NAME}.zip" templates jniLibs kotlin)
-          if [ -d release-assets/apps ]; then
-            find release-assets/apps -type f -exec cp {} release-files/apps/ \;
-          fi
-          ls -lhR release-files
+          (cd core-assets && zip -qr "$GITHUB_WORKSPACE/release-assets/webify-core-${GITHUB_REF_NAME}.zip" templates jniLibs kotlin)
+          ls -lhR release-assets
 
       - name: Опубликовать GitHub Release
         env:
@@ -627,7 +643,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          files=(release-files/webify-core-*.zip release-files/apps/*)
+          files=(release-assets/*)
           if [ "${#files[@]}" -eq 0 ]; then
             echo "::error::Нет файлов для релиза"
             exit 1
@@ -642,6 +658,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: release-files
-          path: release-files
+          path: release-assets
           if-no-files-found: error
           retention-days: 14
