@@ -1,0 +1,134 @@
+name: Auto Release
+
+# Авто-релиз без Conventional Commits и без release-PR:
+#  * push в main (кроме коммитов с [skip release] и chore(release):) —
+#    patch-версия +1;
+#  * ручной запуск — можно выбрать patch / minor / major.
+# Workflow читает текущую версию из Cargo.toml, обновляет все файлы версии,
+# коммитит, ставит тег, создаёт GitHub Release и запускает Build на этом теге.
+# (Push и тег, созданные через GITHUB_TOKEN, сами workflow не запускают,
+#  поэтому Build вызывается явно через workflow_dispatch.)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Как поднять версию"
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Bump version and release
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!contains(github.event.head_commit.message || '', '[skip release]') &&
+       !startsWith(github.event.head_commit.message || '', 'chore(release):'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Подготовить версию
+        id: ver
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+        run: |
+          set -euo pipefail
+          CUR=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f 2)
+          NEW=$(python3 - "$CUR" "$BUMP" <<'PY'
+          import re, sys
+          cur, bump = sys.argv[1], sys.argv[2]
+          m = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)', cur)
+          if not m:
+              sys.exit(f'Unsupported version in Cargo.toml: {cur}')
+          major, minor, patch = map(int, m.groups())
+          if bump == 'major':
+              major, minor, patch = major + 1, 0, 0
+          elif bump == 'minor':
+              minor, patch = minor + 1, 0
+          elif bump == 'patch':
+              patch += 1
+          else:
+              sys.exit(f'Unknown bump: {bump}')
+          print(f'{major}.{minor}.{patch}')
+          PY
+          )
+          if git ls-remote --exit-code --tags origin "refs/tags/$NEW" >/dev/null 2>&1; then
+            echo "::error::Тег $NEW уже существует"
+            exit 1
+          fi
+          echo "current=$CUR" >> "$GITHUB_OUTPUT"
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+          echo "Изменение версии: $CUR -> $NEW ($BUMP)"
+
+      - name: Обновить версию во всех файлах
+        env:
+          OLD: ${{ steps.ver.outputs.current }}
+          NEW: ${{ steps.ver.outputs.new }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, re, pathlib, sys
+          old, new = os.environ['OLD'], os.environ['NEW']
+          files = {
+              'Cargo.toml': r'(?m)^(version\s*=\s*")' + re.escape(old) + r'(")',
+              'desktop-app/src-tauri/Cargo.toml': r'(?m)^(version\s*=\s*")' + re.escape(old) + r'(")',
+              'desktop-app/src-tauri/tauri.conf.json': r'(?m)^(\s*"version":\s*")' + re.escape(old) + r'(")',
+              'desktop-app/package.json': r'(?m)^(\s*"version":\s*")' + re.escape(old) + r'(")',
+              'android-app/app/build.gradle.kts': r'(?m)^(\s*versionName\s*=\s*")' + re.escape(old) + r'(")',
+          }
+          for path, pattern in files.items():
+              p = pathlib.Path(path)
+              text = p.read_text()
+              new_text, count = re.subn(
+                  pattern, lambda m: m.group(1) + new + m.group(2), text, count=1
+              )
+              if count != 1:
+                  sys.exit(f'Не найдена версия {old} в {path}')
+              p.write_text(new_text)
+              print(f'updated {path}')
+          PY
+          git diff --stat
+
+      - name: Закоммитить версию и создать тег
+        env:
+          NEW: ${{ steps.ver.outputs.new }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml desktop-app/src-tauri/Cargo.toml desktop-app/src-tauri/tauri.conf.json desktop-app/package.json android-app/app/build.gradle.kts
+          git commit -m "chore(release): $NEW"
+          git tag -a "$NEW" -m "Webify $NEW"
+          git push origin HEAD:main
+          git push origin "refs/tags/$NEW"
+
+      - name: Создать GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEW: ${{ steps.ver.outputs.new }}
+        run: |
+          set -euo pipefail
+          gh release create "$NEW" --title "Webify $NEW" --generate-notes --verify-tag
+
+      - name: Запустить Build на новом теге
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEW: ${{ steps.ver.outputs.new }}
+        run: gh workflow run build.yml --ref "$NEW"
