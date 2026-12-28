@@ -25,6 +25,7 @@ import uniffi.webify_core.BuildArtifact
 import uniffi.webify_core.BuildReport
 import uniffi.webify_core.BuildRequest
 import uniffi.webify_core.Platform
+import uniffi.webify_core.PluginInfo
 import uniffi.webify_core.SavedProject
 import uniffi.webify_core.SourceKind
 import uniffi.webify_core.TemplateStatus
@@ -42,6 +43,8 @@ enum class SourceType(val label: String) {
 enum class BuilderTab(@StringRes val labelRes: Int) {
     BUILD(R.string.tab_build),
     PROJECTS(R.string.tab_projects),
+    THEMES(R.string.tab_themes),
+    PLUGINS(R.string.tab_plugins),
 }
 
 /** Сохранённый проект с уже декодированной иконкой для карточки в списке. */
@@ -160,6 +163,26 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
 
     /** Уменьшенная копия выбранной иконки для превью (или null). */
     var iconPreview by mutableStateOf<ImageBitmap?>(null)
+        private set
+
+    /** Установленные плагины Webify (встроенные + пользовательские). */
+    var plugins by mutableStateOf<List<PluginInfo>>(emptyList())
+        private set
+
+    var pluginsLoading by mutableStateOf(false)
+        private set
+
+    var pluginsInstalling by mutableStateOf(false)
+        private set
+
+    var pluginsError by mutableStateOf<String?>(null)
+        private set
+
+    var pluginsNotice by mutableStateOf<String?>(null)
+        private set
+
+    /** id темы, для которой нужно перезапустить приложение после смены. */
+    var themeRestartId by mutableStateOf<String?>(null)
         private set
 
     /** Папка результатов внутри внешнего хранилища приложения — доступна без разрешений. */
@@ -292,7 +315,150 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     fun selectTab(next: BuilderTab) {
         if (building) return
         tab = next
-        if (next == BuilderTab.PROJECTS) refreshProjects()
+        when (next) {
+            BuilderTab.PROJECTS -> refreshProjects()
+            BuilderTab.PLUGINS -> refreshPlugins()
+            else -> Unit
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // App Themes
+    // ---------------------------------------------------------------------
+
+    /** Выбирает тему приложения, меняет launcher-alias и просит перезапуск. */
+    fun selectAppTheme(themeId: String) {
+        if (themeId == AppThemeRuntime.selectedId) return
+        val app = getApplication<Application>()
+        val theme = AppThemeStore.setSelected(app, themeId)
+        AppThemeRuntime.selectedId = theme.id
+        AppThemeStore.applyLauncherAlias(app, theme.id)
+        themeRestartId = theme.id
+    }
+
+    fun dismissThemeRestart() {
+        themeRestartId = null
+    }
+
+    fun restartForTheme() {
+        themeRestartId = null
+        AppThemeStore.restartApp(getApplication())
+    }
+
+    // ---------------------------------------------------------------------
+    // Plugins
+    // ---------------------------------------------------------------------
+
+    fun clearPluginsNotice() {
+        pluginsError = null
+        pluginsNotice = null
+    }
+
+    /** Перечитывает список плагинов из `<outputDir>/.webify/plugins`. */
+    fun refreshPlugins(silent: Boolean = false) {
+        if (pluginsLoading) return
+        pluginsLoading = true
+        if (!silent) clearPluginsNotice()
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { Core.listPlugins(outputDir) }
+            result
+                .onSuccess { list ->
+                    plugins = list
+                    if (!silent) pluginsError = null
+                }
+                .onFailure { err ->
+                    if (!silent) {
+                        pluginsError = str(
+                            R.string.vm_plugins_load_failed,
+                            err.message ?: str(R.string.unknown_error),
+                        )
+                    }
+                }
+            pluginsLoading = false
+        }
+    }
+
+    fun setPluginEnabled(pluginId: String, enabled: Boolean) {
+        if (pluginsLoading) return
+        clearPluginsNotice()
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                Core.setPluginEnabled(outputDir, pluginId, enabled)
+            }
+            result
+                .onSuccess { updated ->
+                    plugins = plugins.map { if (it.id == updated.id) updated else it }
+                    pluginsNotice = str(
+                        if (enabled) R.string.plugin_enabled_toast else R.string.plugin_disabled_toast,
+                        updated.name,
+                    )
+                }
+                .onFailure { err ->
+                    pluginsError = str(
+                        R.string.vm_plugin_toggle_failed,
+                        err.message ?: str(R.string.unknown_error),
+                    )
+                }
+        }
+    }
+
+    /** Копирует выбранный ZIP во временный файл и устанавливает как плагин. */
+    fun installPluginZip(uri: Uri) {
+        if (pluginsInstalling) return
+        pluginsInstalling = true
+        clearPluginsNotice()
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val app = getApplication<Application>()
+                    val temp = File(app.cacheDir, "plugin-${UUID.randomUUID()}.zip")
+                    val input = app.contentResolver.openInputStream(uri)
+                        ?: throw IOException(str(R.string.vm_empty_stream))
+                    input.use { source ->
+                        temp.outputStream().use { sink -> source.copyTo(sink) }
+                    }
+                    try {
+                        Core.installPlugin(outputDir, temp.absolutePath).getOrThrow()
+                    } finally {
+                        temp.delete()
+                    }
+                }.mapCatching { it }
+            }
+            result
+                .onSuccess { installed ->
+                    pluginsInstalling = false
+                    refreshPlugins(silent = true)
+                    pluginsNotice = str(R.string.plugin_installed_toast, installed.name)
+                }
+                .onFailure { err ->
+                    pluginsInstalling = false
+                    pluginsError = str(
+                        R.string.vm_plugin_install_failed,
+                        err.message ?: str(R.string.unknown_error),
+                    )
+                }
+        }
+    }
+
+    fun removePlugin(pluginId: String) {
+        if (pluginsLoading) return
+        clearPluginsNotice()
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                Core.removePlugin(outputDir, pluginId)
+            }
+            result
+                .onSuccess {
+                    plugins = plugins.filterNot { it.id == pluginId }
+                    pluginsNotice = str(R.string.plugin_removed_toast)
+                }
+                .onFailure { err ->
+                    pluginsError = str(
+                        R.string.vm_plugin_remove_failed,
+                        err.message ?: str(R.string.unknown_error),
+                    )
+                }
+        }
     }
 
     fun clearProjectsNotice() {

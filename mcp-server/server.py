@@ -365,6 +365,115 @@ def webify_check_templates() -> dict[str, Any]:
     return _run_cli(["templates"])
 
 
+@mcp.tool
+def webify_list_plugins(storage_dir: str | None = None) -> dict[str, Any]:
+    """List Webify HTML-injection plugins.
+
+    Built-in plugins are ``ai-studio-fixer`` (fixes Google AI Studio exports
+    on mobile WebView) and ``eruda-devtools`` (embedded Eruda mobile devtools).
+    User plugins are installed from ZIP archives with ``plugin.json`` into
+    ``<storage_dir>/.webify/plugins`` and are injected into the entry HTML
+    during the next build when enabled.
+
+    Args:
+        storage_dir: Folder holding ``.webify/plugins`` (default:
+            $WEBIFY_STORAGE_DIR or ~/Webify).
+
+    Returns:
+        JSON dict with ``count``, ``plugins`` (each with ``id``, ``name``,
+        ``version``, ``description``, ``author``, ``enabled``, ``builtin``,
+        ``has_css``, ``has_js``) and ``plugins_dir``.
+    """
+    storage = _resolve_storage_dir(storage_dir)
+    return _run_cli(["plugins", "--storage", str(storage)])
+
+
+@mcp.tool
+def webify_install_plugin(
+    zip_path: str, storage_dir: str | None = None
+) -> dict[str, Any]:
+    """Install a Webify plugin from a ZIP archive containing ``plugin.json``.
+
+    ``plugin.json`` may sit in the archive root or inside a single top-level
+    folder. Supported fields: ``id`` (a-z, 0-9, ``-``, ``_``), ``name``,
+    ``version``, ``description``, ``author``, ``css``, ``js``, ``settings``.
+    The plugin is enabled automatically after installation.
+
+    Args:
+        zip_path: Path to the plugin ZIP archive.
+        storage_dir: Folder holding ``.webify/plugins`` (default:
+            $WEBIFY_STORAGE_DIR or ~/Webify).
+
+    Returns:
+        JSON dict with ``installed: true`` and the installed ``plugin``.
+    """
+    if not zip_path or not zip_path.strip():
+        raise RuntimeError("zip_path must point to a plugin ZIP archive")
+    storage = _resolve_storage_dir(storage_dir)
+    archive = str(Path(zip_path).expanduser().resolve())
+    return _run_cli(
+        ["plugin-install", "--storage", str(storage), "--zip", archive]
+    )
+
+
+@mcp.tool
+def webify_toggle_plugin(
+    plugin_id: str,
+    enabled: bool,
+    storage_dir: str | None = None,
+) -> dict[str, Any]:
+    """Enable or disable an installed Webify plugin.
+
+    Enabled plugins are injected into the entry HTML (CSS before ``</head>``,
+    settings + JS before ``</body>``) on the next build.
+
+    Args:
+        plugin_id: Plugin id from webify_list_plugins.
+        enabled: True to enable, False to disable.
+        storage_dir: Folder holding ``.webify/plugins`` (default:
+            $WEBIFY_STORAGE_DIR or ~/Webify).
+
+    Returns:
+        JSON dict with the updated ``plugin`` record.
+    """
+    if not plugin_id or not plugin_id.strip():
+        raise RuntimeError("plugin_id is required")
+    storage = _resolve_storage_dir(storage_dir)
+    return _run_cli(
+        [
+            "plugin-toggle",
+            "--storage",
+            str(storage),
+            "--id",
+            plugin_id.strip(),
+            "--enabled",
+            "true" if enabled else "false",
+        ]
+    )
+
+
+@mcp.tool
+def webify_remove_plugin(
+    plugin_id: str, storage_dir: str | None = None
+) -> dict[str, Any]:
+    """Remove a user-installed Webify plugin (built-in plugins cannot be removed).
+
+    Args:
+        plugin_id: Plugin id from webify_list_plugins.
+        storage_dir: Folder holding ``.webify/plugins`` (default:
+            $WEBIFY_STORAGE_DIR or ~/Webify).
+
+    Returns:
+        JSON dict with ``removed`` set to the plugin id.
+    """
+    if not plugin_id or not plugin_id.strip():
+        raise RuntimeError("plugin_id is required")
+    storage = _resolve_storage_dir(storage_dir)
+    return _run_cli(
+        ["plugin-remove", "--storage", str(storage), "--id", plugin_id.strip()]
+    )
+
+
 def main() -> None:
     """Entry point for ``webify-mcp`` and ``python server.py``."""
     mcp.run()

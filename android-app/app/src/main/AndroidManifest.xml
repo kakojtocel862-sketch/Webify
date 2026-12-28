@@ -12,17 +12,85 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.WebifyBuilder">
 
+        <!-- Точка входа без собственного launcher-фильтра: иконку и название
+             в лаунчере задают activity-alias'ы ниже, по одному на тему.
+             Переключение темы включает нужный alias и выключает остальные. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:theme="@style/Theme.WebifyBuilder"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity-alias
+            android:name=".MainActivityWebify"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityWatchDogs"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_watchdogs"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_watchdogs_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivitySynthwave"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_synthwave"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_synthwave_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityNordic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_nordic"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_nordic_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivitySolar"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_solar"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_solar_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- «Поделиться» готовыми APK/EXE/ELF и другими артефактами из папки
              результатов (Android/data/org.webify.builder/files/Webify). -->

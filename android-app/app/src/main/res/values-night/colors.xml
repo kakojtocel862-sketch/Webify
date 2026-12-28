@@ -2,4 +2,8 @@
 <resources>
     <color name="ic_launcher_background">#006A60</color>
     <color name="webify_surface">#0B1F1B</color>
+    <color name="ic_launcher_watchdogs_background">#000000</color>
+    <color name="ic_launcher_synthwave_background">#160A2E</color>
+    <color name="ic_launcher_nordic_background">#07182B</color>
+    <color name="ic_launcher_solar_background">#241207</color>
 </resources>

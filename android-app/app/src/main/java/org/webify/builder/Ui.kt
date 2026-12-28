@@ -100,6 +100,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -310,6 +311,9 @@ private fun BuilderScreen(vm: WebifyViewModel) {
     val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) vm.importIcon(uri)
     }
+    val pluginPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) vm.installPluginZip(uri)
+    }
     val noFilePicker = stringResource(R.string.err_no_file_picker)
     val noImagePicker = stringResource(R.string.err_no_image_picker)
     val noSavePicker = stringResource(R.string.err_no_save_picker)
@@ -324,6 +328,10 @@ private fun BuilderScreen(vm: WebifyViewModel) {
     val pickIcon: () -> Unit = {
         runCatching { iconPicker.launch("image/*") }
             .onFailure { vm.reportError(noImagePicker) }
+    }
+    val pickPluginZip: () -> Unit = {
+        runCatching { pluginPicker.launch("*/*") }
+            .onFailure { vm.reportError(noFilePicker) }
     }
 
     var exportTarget by remember { mutableStateOf<SavedProject?>(null) }
@@ -367,10 +375,9 @@ private fun BuilderScreen(vm: WebifyViewModel) {
             item(key = "tabs") {
                 Spacer(Modifier.height(18.dp))
                 PillSegmented(
-                    options = listOf(
-                        BuilderTab.BUILD to stringResource(BuilderTab.BUILD.labelRes),
-                        BuilderTab.PROJECTS to stringResource(BuilderTab.PROJECTS.labelRes),
-                    ),
+                    options = BuilderTab.entries.map { tab ->
+                        tab to stringResource(tab.labelRes)
+                    },
                     selected = vm.tab,
                     onSelect = vm::selectTab,
                     modifier = Modifier.fillMaxWidth(),
@@ -378,7 +385,8 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                 )
             }
 
-            if (vm.tab == BuilderTab.BUILD) {
+            when (vm.tab) {
+              BuilderTab.BUILD -> {
                 vm.updateTarget?.let { target ->
                     item(key = "update-banner") {
                         Spacer(Modifier.height(16.dp))
@@ -417,7 +425,9 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                     Spacer(Modifier.height(28.dp))
                     BuildSection(vm)
                 }
-            } else {
+              }
+
+              BuilderTab.PROJECTS -> {
                 item(key = "projects-hero") {
                     Spacer(Modifier.height(18.dp))
                     ProjectsHero(
@@ -519,6 +529,19 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                         modifier = Modifier.padding(horizontal = 6.dp),
                     )
                 }
+              }
+
+              BuilderTab.THEMES -> {
+                item(key = "themes-tab") {
+                    ThemesTab(vm)
+                }
+              }
+
+              BuilderTab.PLUGINS -> {
+                item(key = "plugins-tab") {
+                    PluginsTab(vm, pickPluginZip)
+                }
+              }
             }
 
             item(key = "footer") {
@@ -530,6 +553,41 @@ private fun BuilderScreen(vm: WebifyViewModel) {
         if (vm.building) {
             BuildingOverlay(stage = vm.stage)
         }
+    }
+
+    vm.themeRestartId?.let { themeId ->
+        val theme = AppThemeStore.findById(themeId) ?: AppThemeStore.defaultTheme
+        AlertDialog(
+            onDismissRequest = { vm.dismissThemeRestart() },
+            title = {
+                Text(
+                    stringResource(R.string.theme_restart_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onSurface,
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.theme_restart_body, stringResource(theme.nameRes)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            },
+            confirmButton = {
+                WPillButton(
+                    text = stringResource(R.string.theme_restart_now),
+                    filled = true,
+                    onClick = { vm.restartForTheme() },
+                )
+            },
+            dismissButton = {
+                WPillButton(
+                    text = stringResource(R.string.theme_restart_later),
+                    onClick = { vm.dismissThemeRestart() },
+                )
+            },
+            containerColor = colors.surfaceContainerHigh,
+        )
     }
 
     pendingDelete?.let { project ->
@@ -632,6 +690,9 @@ private fun LanguageSettingsDialog(
         AppLocale.SYSTEM to stringResource(R.string.language_system),
         AppLocale.ENGLISH to stringResource(R.string.language_english),
         AppLocale.RUSSIAN to stringResource(R.string.language_russian),
+        AppLocale.UKRAINIAN to stringResource(R.string.language_ukrainian),
+        AppLocale.KAZAKH to stringResource(R.string.language_kazakh),
+        AppLocale.SPANISH to stringResource(R.string.language_spanish),
     )
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -3084,4 +3145,346 @@ private fun copyText(context: Context, text: String): Boolean {
         manager.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.clipboard_label), text))
         true
     }.getOrDefault(false)
+}
+
+
+// =========================================================================
+// Вкладка «Темы»: App Themes и иконка лаунчера
+// =========================================================================
+
+@Composable
+private fun ThemesTab(vm: WebifyViewModel) {
+    val colors = WTheme.colors
+    val activeId = AppThemeRuntime.selectedId
+    Column {
+        Spacer(Modifier.height(18.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(colors.primaryContainer)
+                .padding(20.dp),
+        ) {
+            Text(
+                stringResource(R.string.themes_eyebrow),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.themes_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onPrimaryContainer,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.themes_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onPrimaryContainer.copy(alpha = 0.86f),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        AppThemeStore.themes.forEach { theme ->
+            val selected = activeId == theme.id
+            val preview = theme.previewPalette()
+            val cardColor = if (selected) colors.secondaryContainer else colors.surfaceContainerLow
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(26.dp))
+                    .background(cardColor)
+                    .padding(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(theme.iconRes),
+                        contentDescription = stringResource(R.string.theme_icon_cd),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(16.dp)),
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(theme.nameRes),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = if (selected) colors.onSecondaryContainer else colors.onSurface,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = stringResource(theme.descriptionRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (selected) {
+                                colors.onSecondaryContainer.copy(alpha = 0.82f)
+                            } else {
+                                colors.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ThemeSwatch(preview.surface, preview.primary, preview.highlight, preview.onSurface)
+                    if (theme.id == "watchdogs") {
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "ctOS // GLITCH",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = preview.highlight,
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    WPillButton(
+                        text = if (selected) {
+                            stringResource(R.string.theme_active)
+                        } else {
+                            stringResource(R.string.theme_apply)
+                        },
+                        filled = !selected,
+                        enabled = !selected,
+                        onClick = { vm.selectAppTheme(theme.id) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.themes_restart_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun ThemeSwatch(surface: Color, primary: Color, highlight: Color, onSurface: Color) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(surface)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf(primary, highlight, onSurface).forEach { color ->
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+        }
+    }
+}
+
+// =========================================================================
+// Вкладка «Плагины»: встроенные и пользовательские плагины
+// =========================================================================
+
+@Composable
+private fun PluginsTab(vm: WebifyViewModel, pickPluginZip: () -> Unit) {
+    val colors = WTheme.colors
+    Column {
+        Spacer(Modifier.height(18.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(colors.primaryContainer)
+                .padding(20.dp),
+        ) {
+            Text(
+                stringResource(R.string.plugins_eyebrow),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onPrimaryContainer.copy(alpha = 0.78f),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.plugins_title),
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.onPrimaryContainer,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.plugins_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onPrimaryContainer.copy(alpha = 0.86f),
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            WPillButton(
+                text = if (vm.pluginsInstalling) {
+                    stringResource(R.string.plugins_installing)
+                } else {
+                    stringResource(R.string.plugins_install)
+                },
+                filled = true,
+                enabled = !vm.pluginsInstalling,
+                onClick = pickPluginZip,
+                leading = {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+            )
+            WPillButton(
+                text = stringResource(R.string.plugins_refresh),
+                enabled = !vm.pluginsLoading,
+                onClick = { vm.refreshPlugins() },
+                leading = {
+                    Icon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        vm.pluginsError?.let { message ->
+            NoticeCard(
+                text = message,
+                container = colors.errorContainer,
+                content = colors.onErrorContainer,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Warning,
+                        contentDescription = null,
+                        tint = colors.onErrorContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        vm.pluginsNotice?.let { message ->
+            NoticeCard(
+                text = message,
+                container = colors.secondaryContainer,
+                content = colors.onSecondaryContainer,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+        when {
+            vm.pluginsLoading && vm.plugins.isEmpty() -> {
+                TonalCard {
+                    Text(
+                        stringResource(R.string.plugins_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+
+            vm.plugins.isEmpty() -> {
+                TonalCard {
+                    Text(
+                        stringResource(R.string.plugins_empty_eyebrow),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.plugins_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurface,
+                    )
+                }
+            }
+
+            else -> {
+                vm.plugins.forEach { plugin ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(colors.surfaceContainerLow)
+                            .padding(16.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = plugin.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = colors.onSurface,
+                                    )
+                                    if (plugin.builtin) {
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = stringResource(R.string.plugins_builtin_badge),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.primary,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = plugin.id + " · " + plugin.version,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = plugin.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                )
+                                if (plugin.author.isNotBlank()) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.plugins_author, plugin.author),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Switch(
+                                checked = plugin.enabled,
+                                onCheckedChange = { checked ->
+                                    vm.setPluginEnabled(plugin.id, checked)
+                                },
+                                enabled = !vm.pluginsLoading,
+                            )
+                        }
+                        if (!plugin.builtin) {
+                            Spacer(Modifier.height(10.dp))
+                            WPillButton(
+                                text = stringResource(R.string.plugins_remove),
+                                onClick = { vm.removePlugin(plugin.id) },
+                                leading = {
+                                    Icon(
+                                        imageVector = Icons.Filled.Delete,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(R.string.plugins_note, vm.outputDir),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 6.dp),
+        )
+    }
 }

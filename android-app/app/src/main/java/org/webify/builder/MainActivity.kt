@@ -17,6 +17,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppThemeRuntime.selectedId = AppThemeStore.selectedId(this)
+        AppThemeStore.syncLauncherAlias(this)
         enableEdgeToEdge()
         setContent {
             WebifyTheme {

@@ -3,15 +3,20 @@ package org.webify.builder
 import uniffi.webify_core.BuildReport
 import uniffi.webify_core.BuildRequest
 import uniffi.webify_core.SavedProject
+import uniffi.webify_core.PluginInfo
 import uniffi.webify_core.TemplateStatus
 import uniffi.webify_core.appVersion
 import uniffi.webify_core.buildApp
 import uniffi.webify_core.deleteSavedProject
 import uniffi.webify_core.exportProjectBundle
 import uniffi.webify_core.importProjectBundle
+import uniffi.webify_core.listPlugins as listPluginsNative
 import uniffi.webify_core.listSavedProjects
 import uniffi.webify_core.newBuildRequest
 import uniffi.webify_core.prepareUpdateRequest
+import uniffi.webify_core.removePlugin as removePluginNative
+import uniffi.webify_core.setPluginEnabled as setPluginEnabledNative
+import uniffi.webify_core.installPluginZip as installPluginZipNative
 import uniffi.webify_core.templatesStatus
 
 /** Итог сборки без исключений наружу: ошибки ядра показываются текстом в UI. */
@@ -92,6 +97,30 @@ object Core {
     /** Импортирует `.webify-proj` в [storageDir] и возвращает восстановленный проект. */
     fun importProject(storageDir: String, bundlePath: String): Result<SavedProject> = guardCore {
         importProjectBundle(storageDir, bundlePath)
+    }
+
+    /** Список плагинов Webify из `<storageDir>/.webify/plugins` (включая встроенные). */
+    fun listPlugins(storageDir: String): Result<List<PluginInfo>> = guardCore {
+        listPluginsNative(storageDir)
+    }
+
+    /** Устанавливает ZIP-плагин с `plugin.json` в `<storageDir>/.webify/plugins`. */
+    fun installPlugin(storageDir: String, zipPath: String): Result<PluginInfo> = guardCore {
+        installPluginZipNative(storageDir, zipPath)
+    }
+
+    /** Включает или выключает установленный плагин. */
+    fun setPluginEnabled(
+        storageDir: String,
+        pluginId: String,
+        enabled: Boolean,
+    ): Result<PluginInfo> = guardCore {
+        setPluginEnabledNative(storageDir, pluginId, enabled)
+    }
+
+    /** Удаляет пользовательский плагин (встроенные удалить нельзя). */
+    fun removePlugin(storageDir: String, pluginId: String): Result<Unit> = guardCore {
+        removePluginNative(storageDir, pluginId)
     }
 
     /**

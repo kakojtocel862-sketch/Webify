@@ -15,6 +15,7 @@ use webify_core::ffi::{
     app_version, delete_saved_project, export_project_bundle, import_project_bundle,
     list_saved_projects, new_build_request, prepare_update_request, templates_status,
 };
+use webify_core::plugins::{self, PluginInfo};
 use webify_core::{build_with_progress, BuildReport, BuildRequest, SavedProject, TemplateStatus};
 
 /// Сведения о ядре и окружении для стартового экрана.
@@ -90,6 +91,9 @@ async fn pick_source_file(app: AppHandle, kind: String) -> Option<String> {
                 "Изображение",
                 &["png", "jpg", "jpeg", "webp", "ico", "bmp", "gif"],
             ),
+        "plugin" => dialog
+            .set_title("Выберите ZIP-архив плагина (plugin.json)")
+            .add_filter("ZIP-плагин", &["zip"]),
         _ => dialog.set_title("Выберите файл"),
     };
 
@@ -296,6 +300,59 @@ async fn open_path(path: String) -> Result<(), String> {
         .map_err(|err| format!("Не удалось открыть «{}»: {err}", directory.display()))
 }
 
+/// Список плагинов Webify из `<storage_dir>/.webify/plugins`.
+#[tauri::command]
+async fn list_plugins(storage_dir: String) -> Vec<PluginInfo> {
+    let dir = storage_dir.trim();
+    if dir.is_empty() {
+        return Vec::new();
+    }
+    plugins::list_plugins(Path::new(dir))
+}
+
+/// Установка ZIP-плагина с `plugin.json`.
+#[tauri::command]
+async fn install_plugin_zip(
+    storage_dir: String,
+    zip_path: String,
+) -> Result<PluginInfo, String> {
+    let storage = storage_dir.trim();
+    let archive = zip_path.trim();
+    if storage.is_empty() {
+        return Err("Не указана папка хранилища плагинов".to_string());
+    }
+    if archive.is_empty() {
+        return Err("Не указан ZIP-файл плагина".to_string());
+    }
+    plugins::install_plugin_zip(Path::new(storage), Path::new(archive))
+        .map_err(|err| err.to_string())
+}
+
+/// Включение или выключение установленного плагина.
+#[tauri::command]
+async fn set_plugin_enabled(
+    storage_dir: String,
+    plugin_id: String,
+    enabled: bool,
+) -> Result<PluginInfo, String> {
+    let storage = storage_dir.trim();
+    if storage.is_empty() {
+        return Err("Не указана папка хранилища плагинов".to_string());
+    }
+    plugins::set_plugin_enabled(Path::new(storage), &plugin_id, enabled)
+        .map_err(|err| err.to_string())
+}
+
+/// Удаление пользовательского плагина (встроенные удалить нельзя).
+#[tauri::command]
+async fn remove_plugin(storage_dir: String, plugin_id: String) -> Result<(), String> {
+    let storage = storage_dir.trim();
+    if storage.is_empty() {
+        return Err("Не указана папка хранилища плагинов".to_string());
+    }
+    plugins::remove_plugin(Path::new(storage), &plugin_id).map_err(|err| err.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -313,6 +370,10 @@ fn main() {
             export_project,
             import_project,
             read_icon_data_url,
+            list_plugins,
+            install_plugin_zip,
+            set_plugin_enabled,
+            remove_plugin,
         ])
         .run(tauri::generate_context!())
         .expect("не удалось запустить Webify");

@@ -8,6 +8,7 @@ use std::path::Path;
 use crate::builder::build_with_progress;
 use crate::config::AppConfig;
 use crate::error::{Result, WebifyError};
+use crate::plugins::{self, PluginInfo};
 use crate::projects::{self, SavedProject};
 use crate::templates::{self, TemplateStatus};
 use crate::types::{BuildReport, BuildRequest, Platform, SourceKind};
@@ -136,6 +137,56 @@ pub fn import_project_bundle(storage_dir: String, bundle_path: String) -> Result
         return Err(WebifyError::invalid("Не указан файл бандла проекта"));
     }
     projects::import_project_bundle(Path::new(&storage_dir), Path::new(source))
+}
+
+
+/// Список плагинов Webify: встроенные (`ai-studio-fixer`, `eruda-devtools`)
+/// и установленные пользователем из `<storage_dir>/.webify/plugins`.
+#[uniffi::export]
+pub fn list_plugins(storage_dir: String) -> Vec<PluginInfo> {
+    let dir = storage_dir.trim();
+    if dir.is_empty() {
+        return Vec::new();
+    }
+    plugins::list_plugins(Path::new(dir))
+}
+
+/// Устанавливает ZIP-плагин (с `plugin.json`) в `<storage_dir>/.webify/plugins`.
+#[uniffi::export]
+pub fn install_plugin_zip(storage_dir: String, zip_path: String) -> Result<PluginInfo> {
+    let storage = storage_dir.trim();
+    let source = zip_path.trim();
+    if storage.is_empty() {
+        return Err(WebifyError::invalid("Не указана папка хранилища плагинов"));
+    }
+    if source.is_empty() {
+        return Err(WebifyError::invalid("Не указан ZIP-файл плагина"));
+    }
+    plugins::install_plugin_zip(Path::new(storage), Path::new(source))
+}
+
+/// Включает или выключает установленный плагин.
+#[uniffi::export]
+pub fn set_plugin_enabled(
+    storage_dir: String,
+    plugin_id: String,
+    enabled: bool,
+) -> Result<PluginInfo> {
+    let storage = storage_dir.trim();
+    if storage.is_empty() {
+        return Err(WebifyError::invalid("Не указана папка хранилища плагинов"));
+    }
+    plugins::set_plugin_enabled(Path::new(storage), &plugin_id, enabled)
+}
+
+/// Удаляет пользовательский плагин (встроенные плагины удалить нельзя).
+#[uniffi::export]
+pub fn remove_plugin(storage_dir: String, plugin_id: String) -> Result<()> {
+    let storage = storage_dir.trim();
+    if storage.is_empty() {
+        return Err(WebifyError::invalid("Не указана папка хранилища плагинов"));
+    }
+    plugins::remove_plugin(Path::new(storage), &plugin_id)
 }
 
 #[cfg(test)]

@@ -76,7 +76,11 @@ where
     let mut config = config_from_request(request);
     config.normalize();
 
-    let extracted = source::extract(request.source_kind, request.source.trim())?;
+    let mut extracted = source::extract(request.source_kind, request.source.trim())?;
+    // Плагины из `<output_dir>/.webify/plugins` внедряются в HTML-точку
+    // входа до упаковки в APK/оверлей. Ошибки плагинов не валят сборку.
+    let plugin_warnings = crate::plugins::inject_into_source(&mut extracted, output_dir);
+    extracted.warnings.extend(plugin_warnings);
     config.source_kind = extracted.kind.as_str().to_string();
     config.launch_mode = extracted.launch_mode.clone();
     config.start_url = extracted.start_url.clone();

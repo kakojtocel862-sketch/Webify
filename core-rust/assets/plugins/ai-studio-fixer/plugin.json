@@ -1,0 +1,15 @@
+{
+  "id": "ai-studio-fixer",
+  "name": "AI Studio Fixer",
+  "version": "1.0.0",
+  "author": "Webify",
+  "description": "Fixes Google AI Studio exports on mobile WebView: viewport, safe areas, 100dvh and stuck controls.",
+  "css": "ai-studio-fixer.css",
+  "js": "ai-studio-fixer.js",
+  "settings": {
+    "fixViewport": true,
+    "safeArea": true,
+    "fixDynamicViewport": true,
+    "cleanExport": true
+  }
+}

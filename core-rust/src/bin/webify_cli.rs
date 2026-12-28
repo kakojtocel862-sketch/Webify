@@ -25,6 +25,7 @@ use serde_json::{json, Value};
 use webify_core::builder::build_with_progress;
 use webify_core::config::sanitize_version_name;
 use webify_core::ffi::new_build_request;
+use webify_core::plugins::{self, PluginInfo};
 use webify_core::projects::{list_saved_projects, prepare_update_request};
 use webify_core::signing::{file_stem, key_store_dir};
 use webify_core::templates::{
@@ -43,6 +44,10 @@ webify-cli — сборка приложений Webify для ИИ-агенто
   list --storage <dir>
   update --storage <dir> --package-id <id> [--output <dir>]
          [--platforms android,windows,linux,macos] [--version-name X]
+  plugins --storage <dir>
+  plugin-install --storage <dir> --zip <plugin.zip>
+  plugin-toggle --storage <dir> --id <plugin-id> --enabled <true|false>
+  plugin-remove --storage <dir> --id <plugin-id>
 
 JSON-запрос для build (все поля кроме app_name и source необязательны):
   {
@@ -109,8 +114,12 @@ fn run(args: &[String]) -> Result<Value, String> {
         "build" => cmd_build(rest),
         "list" | "projects" => cmd_list(rest),
         "update" => cmd_update(rest),
+        "plugins" | "plugin-list" => cmd_plugins(rest),
+        "plugin-install" | "install-plugin" => cmd_plugin_install(rest),
+        "plugin-toggle" | "toggle-plugin" => cmd_plugin_toggle(rest),
+        "plugin-remove" | "remove-plugin" => cmd_plugin_remove(rest),
         other => Err(format!(
-            "неизвестная команда «{other}». Доступно: version, templates, defaults, build, list, update"
+            "неизвестная команда «{other}». Доступно: version, templates, defaults, build, list, update, plugins, plugin-install, plugin-toggle, plugin-remove"
         )),
     }
 }
@@ -643,4 +652,74 @@ fn cmd_update(args: &[String]) -> Result<Value, String> {
         obj.insert("previous_version_name".to_string(), json!(project.request.version_name));
     }
     Ok(result)
+}
+
+// ---------------------------------------------------------------------------
+// plugins
+// ---------------------------------------------------------------------------
+
+fn cmd_plugins(args: &[String]) -> Result<Value, String> {
+    let flags = Flags::parse(args)?;
+    let storage = flags.require("storage")?;
+    let storage_dir = PathBuf::from(storage);
+    let list: Vec<PluginInfo> = plugins::list_plugins(&storage_dir);
+    Ok(json!({
+        "ok": true,
+        "storage_dir": storage_dir.to_string_lossy(),
+        "count": list.len(),
+        "plugins": list,
+        "plugins_dir": plugins::plugins_dir(&storage_dir).to_string_lossy(),
+    }))
+}
+
+fn cmd_plugin_install(args: &[String]) -> Result<Value, String> {
+    let flags = Flags::parse(args)?;
+    let storage = flags.require("storage")?;
+    let zip_path = flags.require("zip").or_else(|_| flags.require("path"))?;
+    let storage_dir = PathBuf::from(storage);
+    let info = plugins::install_plugin_zip(&storage_dir, Path::new(zip_path))
+        .map_err(|err| err.to_string())?;
+    Ok(json!({
+        "ok": true,
+        "storage_dir": storage_dir.to_string_lossy(),
+        "installed": true,
+        "plugin": info,
+    }))
+}
+
+fn cmd_plugin_toggle(args: &[String]) -> Result<Value, String> {
+    let flags = Flags::parse(args)?;
+    let storage = flags.require("storage")?;
+    let plugin_id = flags.require("id")?.trim().to_string();
+    let raw = flags.require("enabled")?;
+    let enabled = match raw.trim().to_ascii_lowercase().as_str() {
+        "1" | "true" | "yes" | "on" | "enable" | "enabled" => true,
+        "0" | "false" | "no" | "off" | "disable" | "disabled" => false,
+        other => {
+            return Err(format!(
+                "некорректное значение --enabled «{other}» (ожидается true или false)"
+            ))
+        }
+    };
+    let storage_dir = PathBuf::from(storage);
+    let info = plugins::set_plugin_enabled(&storage_dir, &plugin_id, enabled)
+        .map_err(|err| err.to_string())?;
+    Ok(json!({
+        "ok": true,
+        "storage_dir": storage_dir.to_string_lossy(),
+        "plugin": info,
+    }))
+}
+
+fn cmd_plugin_remove(args: &[String]) -> Result<Value, String> {
+    let flags = Flags::parse(args)?;
+    let storage = flags.require("storage")?;
+    let plugin_id = flags.require("id")?.trim().to_string();
+    let storage_dir = PathBuf::from(storage);
+    plugins::remove_plugin(&storage_dir, &plugin_id).map_err(|err| err.to_string())?;
+    Ok(json!({
+        "ok": true,
+        "storage_dir": storage_dir.to_string_lossy(),
+        "removed": plugin_id,
+    }))
 }

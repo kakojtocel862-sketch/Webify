@@ -1,0 +1,12 @@
+{
+  "id": "eruda-devtools",
+  "name": "Eruda DevTools",
+  "version": "3.4.3",
+  "author": "Webify",
+  "description": "Embedded mobile DevTools console, elements inspector, network log and sources.",
+  "js": "eruda.min.js",
+  "settings": {
+    "defaultAtRoot": false,
+    "tool": ["console", "elements", "network", "resources", "sources", "info"]
+  }
+}

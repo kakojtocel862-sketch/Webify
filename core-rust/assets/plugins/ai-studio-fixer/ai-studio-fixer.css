@@ -1,0 +1,29 @@
+/* Webify plugin: ai-studio-fixer */
+html[data-webify-ai-studio-fixer] {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html[data-webify-ai-studio-fixer] body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overscroll-behavior-y: contain;
+}
+html[data-webify-ai-studio-fixer] #root,
+html[data-webify-ai-studio-fixer] #app {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+html[data-webify-ai-studio-fixer][data-webify-safe-area] body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  box-sizing: border-box;
+}
+html[data-webify-ai-studio-fixer] button,
+html[data-webify-ai-studio-fixer] [role="button"] {
+  touch-action: manipulation;
+}
+html[data-webify-ai-studio-fixer] .webify-fixed-overlay-fix {
+  pointer-events: auto !important;
+}

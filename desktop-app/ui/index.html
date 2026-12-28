@@ -1113,6 +1113,251 @@
     }
     .wavy-shift { animation: none !important; }
   }
+
+  /* ---------- App Themes (desktop palette override) ---------- */
+  html[data-theme="watchdogs"] {
+    color-scheme: dark;
+    --surface: #000000;
+    --surface-container-lowest: #020405;
+    --surface-container-low: #0A0E10;
+    --surface-container: #0F1518;
+    --surface-container-high: #161E22;
+    --surface-container-highest: #1F2A2F;
+    --on-surface: #F4F7F8;
+    --on-surface-variant: #9AA7AC;
+    --outline: #58686E;
+    --outline-variant: #273338;
+    --primary: #19E3FF;
+    --on-primary: #001418;
+    --primary-container: #06323C;
+    --on-primary-container: #B8F6FF;
+    --secondary: #E8EDEF;
+    --on-secondary: #0A0E10;
+    --secondary-container: #232D31;
+    --on-secondary-container: #F4F7F8;
+    --highlight: #FF2B3E;
+    --on-highlight: #FFFFFF;
+    --positive: #55E6A5;
+    --error: #FF4657;
+    --on-error: #1F0004;
+    --error-container: #5C0A14;
+    --on-error-container: #FFD9DC;
+    --inverse-surface: #F4F7F8;
+    --inverse-on-surface: #050809;
+    --scrim: rgba(0, 0, 0, 0.82);
+    --focus: #19E3FF;
+  }
+  html[data-theme="watchdogs"] body {
+    background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px);
+  }
+  html[data-theme="watchdogs"] .brand,
+  html[data-theme="watchdogs"] .btn-primary,
+  html[data-theme="watchdogs"] .main-tab[aria-selected="true"] {
+    box-shadow: 3px 0 0 #FF2B3E, -3px 0 0 #19E3FF;
+  }
+  html[data-theme="watchdogs"] .title-large,
+  html[data-theme="watchdogs"] .display {
+    letter-spacing: 0.4px;
+    text-shadow: 1px 0 #FF2B3E, -1px 0 #19E3FF;
+  }
+  html[data-theme="synthwave"] {
+    color-scheme: dark;
+    --surface: #120725;
+    --surface-container-lowest: #0B0418;
+    --surface-container-low: #1A0C32;
+    --surface-container: #22113F;
+    --surface-container-high: #2C1850;
+    --surface-container-highest: #382063;
+    --on-surface: #F7E9FF;
+    --on-surface-variant: #C6AEDB;
+    --outline: #8D74A6;
+    --outline-variant: #453061;
+    --primary: #FF4FA8;
+    --on-primary: #3A0020;
+    --primary-container: #641340;
+    --on-primary-container: #FFD8EA;
+    --secondary: #40E4FF;
+    --on-secondary: #002A33;
+    --secondary-container: #133D52;
+    --on-secondary-container: #C7F6FF;
+    --highlight: #FFE45C;
+    --on-highlight: #2C2300;
+    --positive: #6DFFC4;
+    --error: #FF6B81;
+    --on-error: #3B0010;
+    --error-container: #6B0B23;
+    --on-error-container: #FFD9DF;
+    --inverse-surface: #F7E9FF;
+    --inverse-on-surface: #170729;
+    --scrim: rgba(8, 1, 18, 0.82);
+    --focus: #40E4FF;
+  }
+  html[data-theme="nordic"] {
+    color-scheme: dark;
+    --surface: #07182B;
+    --surface-container-lowest: #040F1C;
+    --surface-container-low: #0D2238;
+    --surface-container: #122B45;
+    --surface-container-high: #193652;
+    --surface-container-highest: #224462;
+    --on-surface: #E4F2FF;
+    --on-surface-variant: #A7C0D6;
+    --outline: #7B98AF;
+    --outline-variant: #2C4862;
+    --primary: #8BD3FF;
+    --on-primary: #00293F;
+    --primary-container: #0D4B71;
+    --on-primary-container: #D6EEFF;
+    --secondary: #B8D9CC;
+    --on-secondary: #16332A;
+    --secondary-container: #23473D;
+    --on-secondary-container: #D5F4E8;
+    --highlight: #E8F6FF;
+    --on-highlight: #0B2940;
+    --positive: #7DE0B0;
+    --error: #FF9A9A;
+    --on-error: #3F0000;
+    --error-container: #6E1117;
+    --on-error-container: #FFDAD9;
+    --inverse-surface: #E4F2FF;
+    --inverse-on-surface: #07182B;
+    --scrim: rgba(2, 10, 20, 0.82);
+    --focus: #8BD3FF;
+  }
+  html[data-theme="solar"] {
+    color-scheme: dark;
+    --surface: #1B0F06;
+    --surface-container-lowest: #110803;
+    --surface-container-low: #26160A;
+    --surface-container: #301D0E;
+    --surface-container-high: #3D2613;
+    --surface-container-highest: #4C3019;
+    --on-surface: #FFF0DD;
+    --on-surface-variant: #D6B797;
+    --outline: #AA8B6C;
+    --outline-variant: #553C24;
+    --primary: #FFB224;
+    --on-primary: #3A2400;
+    --primary-container: #6A4208;
+    --on-primary-container: #FFE1B5;
+    --secondary: #FF8F5E;
+    --on-secondary: #3D1300;
+    --secondary-container: #572510;
+    --on-secondary-container: #FFDCCB;
+    --highlight: #E8FF6A;
+    --on-highlight: #232E00;
+    --positive: #9EE073;
+    --error: #FF736B;
+    --on-error: #3D0000;
+    --error-container: #6B100C;
+    --on-error-container: #FFDAD6;
+    --inverse-surface: #FFF0DD;
+    --inverse-on-surface: #1B0F06;
+    --scrim: rgba(20, 11, 3, 0.82);
+    --focus: #FFB224;
+  }
+
+  /* ---------- Страницы «Темы» и «Плагины» ---------- */
+  .page-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 980px;
+    margin: 0 auto;
+    animation: enter var(--motion-spatial-default) both;
+  }
+  .page-layout[hidden] { display: none; }
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .page-title { margin: 4px 0 0; }
+  .theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .theme-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--shape-xl);
+    background: var(--surface-container-low);
+    border: 2px solid transparent;
+    min-width: 0;
+  }
+  .theme-card.is-active { border-color: var(--primary); }
+  .theme-card-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .theme-avatar {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    overflow: hidden;
+  }
+  .theme-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .theme-card-name { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
+  .theme-card-desc { margin: 0; font-size: 13px; line-height: 19px; color: var(--on-surface-variant); }
+  .theme-swatches { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .theme-swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--on-surface) 22%, transparent);
+  }
+  .theme-card-actions { display: flex; justify-content: flex-end; margin-top: auto; }
+  .theme-card-actions .btn-tonal,
+  .theme-card-actions .btn-primary { min-height: 40px; padding: 0 16px; font-size: 13px; }
+  .plugin-list { display: flex; flex-direction: column; gap: 12px; }
+  .plugin-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--shape-xl);
+    background: var(--surface-container-low);
+  }
+  .plugin-card-main { display: flex; align-items: flex-start; gap: 14px; }
+  .plugin-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .plugin-name { margin: 0; font-size: 17px; line-height: 24px; font-weight: 700; overflow-wrap: anywhere; }
+  .plugin-meta { margin: 0; font-family: var(--font-mono); font-size: 11px; line-height: 16px; color: var(--on-surface-variant); overflow-wrap: anywhere; }
+  .plugin-desc { margin: 0; font-size: 13px; line-height: 19px; color: var(--on-surface-variant); }
+  .plugin-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: var(--shape-full);
+    background: var(--primary-container);
+    color: var(--on-primary-container);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    vertical-align: middle;
+  }
+  .plugin-switch { display: inline-flex; align-items: center; gap: 8px; flex: none; cursor: pointer; }
+  .plugin-switch input { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; }
+  .plugin-card-actions { display: flex; justify-content: flex-end; }
+  .plugin-card-actions .btn-tonal { min-height: 38px; padding: 0 14px; font-size: 13px; }
+  .plugin-empty {
+    padding: 24px 20px;
+    border-radius: var(--shape-xl);
+    background: var(--surface-container-low);
+    text-align: center;
+  }
+  @media (max-width: 560px) {
+    .theme-grid { grid-template-columns: minmax(0, 1fr); }
+    .main-tabs { flex-wrap: wrap; }
+  }
 </style>
 </head>
 <body>
@@ -1146,6 +1391,9 @@
         <div class="lang-switch" role="group" aria-label="Interface language" data-i18n-attrs="aria-label:langSwitchAria">
           <button class="lang-btn" type="button" data-lang="en" aria-pressed="true">EN</button>
           <button class="lang-btn" type="button" data-lang="ru" aria-pressed="false">RU</button>
+          <button class="lang-btn" type="button" data-lang="uk" aria-pressed="false">UK</button>
+          <button class="lang-btn" type="button" data-lang="kk" aria-pressed="false">KZ</button>
+          <button class="lang-btn" type="button" data-lang="es" aria-pressed="false">ES</button>
         </div>
       </div>
     </header>
@@ -1155,6 +1403,8 @@
     <nav class="main-tabs" id="main-tabs" role="tablist" aria-label="Webify sections" data-i18n-attrs="aria-label:sectionsAria">
       <button class="main-tab" id="tab-builder" type="button" role="tab" aria-selected="true" aria-controls="view-builder" data-i18n="tabBuilder">Build</button>
       <button class="main-tab" id="tab-projects" type="button" role="tab" aria-selected="false" aria-controls="view-projects" data-i18n="tabProjects">My projects</button>
+      <button class="main-tab" id="tab-themes" type="button" role="tab" aria-selected="false" aria-controls="view-themes" data-i18n="tabThemes">Themes</button>
+      <button class="main-tab" id="tab-plugins" type="button" role="tab" aria-selected="false" aria-controls="view-plugins" data-i18n="tabPlugins">Plugins</button>
     </nav>
 
     <!-- Первый запуск: куда сохранять готовые приложения -->
@@ -1553,6 +1803,35 @@
       </div>
       <p class="body-small footnote" id="projects-dir-note" data-i18n="projectsDirNoteInitial">Output folder: —</p>
     </main>
+    <!-- ================= ЭКРАН «ТЕМЫ ОФОРМЛЕНИЯ» ================= -->
+    <main class="page-layout" id="view-themes" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow" data-i18n="themesEyebrow">App themes</p>
+          <h2 class="display page-title" data-i18n="themesTitle">Choose the look of Webify</h2>
+        </div>
+      </div>
+      <p class="body-medium" data-i18n="themesIntro">Themes change the palette of the Webify desktop interface immediately. In the Android app the same theme also switches the launcher icon and asks for a restart.</p>
+      <div class="theme-grid" id="theme-list"></div>
+      <p class="body-small footnote" data-i18n="themesDesktopNote">Your choice is saved on this device. The Android app uses the same themes, including Watch_Dogs ctOS and its launcher icon.</p>
+    </main>
+    <!-- ================= ЭКРАН «ПЛАГИНЫ» ================= -->
+    <main class="page-layout" id="view-plugins" hidden>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow" data-i18n="pluginsEyebrow">Plugin system</p>
+          <h2 class="display page-title" data-i18n="pluginsTitle">Extend Webify builds</h2>
+        </div>
+        <div class="projects-actions">
+          <button class="btn-primary" id="plugins-install" type="button" data-i18n="pluginsInstall">Install ZIP</button>
+          <button class="btn-tonal" id="plugins-refresh" type="button" data-i18n="pluginsRefresh">Refresh</button>
+        </div>
+      </div>
+      <p class="body-medium" data-i18n="pluginsIntro">Install ZIP plugins with plugin.json. Enabled plugins inject their CSS, settings and JavaScript into index.html during the build — on-device and offline.</p>
+      <div class="notice-host" id="plugins-notices" aria-live="polite"></div>
+      <div class="plugin-list" id="plugin-list"></div>
+      <p class="body-small footnote" id="plugins-storage-note"></p>
+    </main>
     <!-- ================= ЭКРАН 2: РЕЗУЛЬТАТ ================= -->
     <main class="result-layout" id="view-result" hidden>
       <div class="result-top">
@@ -1685,8 +1964,14 @@
         projectsLoading: false,
         iconCache: {},
         updateMode: null,
+        theme: 'webify',
+        plugins: [],
+        pluginsLoading: false,
+        pluginsInstalling: false,
+        pluginsLoaded: false,
         window: { width: 1280, height: 800, resizable: true }
       };
+      var THEME_KEY = 'webify.theme';
 
       var OUTPUT_KEY = 'webify.outputDir';
       var LOCATION_KEY = 'webify.locationOnboarded';
@@ -1896,7 +2181,47 @@
     "errUpdateUrl": "The update manifest link must start with http:// or https://",
     "errOutputDir": "Choose a folder to save the result",
     "errPrepareRequest": "Could not prepare the request: {error}",
-    "coreInfoFailed": "Could not get core information: {error}"
+    "coreInfoFailed": "Could not get core information: {error}",
+    "tabThemes": "Themes",
+    "tabPlugins": "Plugins",
+    "themesEyebrow": "App themes",
+    "themesTitle": "Choose the look of Webify",
+    "themesIntro": "Themes change the palette of the Webify desktop interface immediately. In the Android app the same theme also switches the launcher icon and asks for a restart.",
+    "themesDesktopNote": "Your choice is saved on this device. The Android app uses the same themes, including Watch_Dogs ctOS and its launcher icon.",
+    "themesActive": "Active",
+    "themesApply": "Apply",
+    "themeIconCd": "Theme preview",
+    "themeWatchdogsName": "Watch_Dogs · ctOS",
+    "themeWatchdogsDescription": "DedSec vigilante look inspired by the first Watch_Dogs: black and white ctOS interface, cyan data links and red glitch accents.",
+    "themeSynthwaveName": "Synthwave",
+    "themeSynthwaveDescription": "Neon magenta and cyan over a violet night sky with a striped retro sun and horizon grid.",
+    "themeNordicName": "Nordic Frost",
+    "themeNordicDescription": "Deep Arctic navy with ice-blue accents and snow-capped mountain silhouettes.",
+    "themeSolarName": "Solar Flare",
+    "themeSolarDescription": "Charred umber surfaces with molten amber rays and ember-red highlights.",
+    "themeWebifyName": "Webify Classic",
+    "themeWebifyDescription": "The native Webify look: Material 3 Expressive teal, soft mint surfaces and spark highlights, adapting to light and dark system themes.",
+    "pluginsEyebrow": "Plugin system",
+    "pluginsTitle": "Extend Webify builds",
+    "pluginsIntro": "Install ZIP plugins with plugin.json. Enabled plugins inject their CSS, settings and JavaScript into index.html during the build — on-device and offline.",
+    "pluginsInstall": "Install ZIP",
+    "pluginsRefresh": "Refresh",
+    "pluginsLoading": "Loading plugins…",
+    "pluginsEmpty": "No plugins yet. Refresh to load built-in plugins or install a ZIP with plugin.json.",
+    "pluginsBuiltin": "BUILT-IN",
+    "pluginsAuthor": "by {author}",
+    "pluginsRemove": "Remove",
+    "pluginsRemoveConfirm": "Remove plugin “{name}”?",
+    "pluginsNote": "Plugins are stored in {dir}/.webify/plugins. Enabled plugins are injected into index.html during the next build.",
+    "pluginsStorageUnknown": "Choose an output folder on the Build tab first.",
+    "pluginsInstalledToast": "Plugin “{name}” installed.",
+    "pluginsEnabledToast": "Plugin “{name}” enabled for the next build.",
+    "pluginsDisabledToast": "Plugin “{name}” disabled.",
+    "pluginsRemovedToast": "Plugin removed.",
+    "pluginsLoadFailed": "Could not read plugins: {error}",
+    "pluginsInstallFailed": "Could not install the plugin: {error}",
+    "pluginsToggleFailed": "Could not toggle the plugin: {error}",
+    "pluginsRemoveFailed": "Could not remove the plugin: {error}"
   },
   "ru": {
     "appTitle": "Webify — сборщик приложений",
@@ -2091,18 +2416,778 @@
     "errUpdateUrl": "Ссылка на манифест обновлений должна начинаться с http:// или https://",
     "errOutputDir": "Выберите папку для сохранения результата",
     "errPrepareRequest": "Не удалось подготовить запрос: {error}",
-    "coreInfoFailed": "Не удалось получить сведения о ядре: {error}"
+    "coreInfoFailed": "Не удалось получить сведения о ядре: {error}",
+    "tabThemes": "Темы",
+    "tabPlugins": "Плагины",
+    "themesEyebrow": "Темы оформления",
+    "themesTitle": "Выберите облик Webify",
+    "themesIntro": "Темы сразу меняют палитру интерфейса Webify на компьютере. В Android-приложении та же тема также переключает иконку в лаунчере и просит перезапуск.",
+    "themesDesktopNote": "Выбор сохраняется на этом устройстве. В Android-приложении используются те же темы, включая Watch_Dogs ctOS и её иконку лаунчера.",
+    "themesActive": "Активна",
+    "themesApply": "Применить",
+    "themeIconCd": "Превью темы",
+    "themeWatchdogsName": "Watch_Dogs · ctOS",
+    "themeWatchdogsDescription": "Облик DedSec в духе первой Watch_Dogs: чёрно-белый интерфейс ctOS, голубые линии данных и красные глитч-акценты.",
+    "themeSynthwaveName": "Synthwave",
+    "themeSynthwaveDescription": "Неоновый пурпур и циан на фиолетовом ночном небе с полосатым ретро-солнцем и сеткой горизонта.",
+    "themeNordicName": "Nordic Frost",
+    "themeNordicDescription": "Глубокий арктический синий с ледяными акцентами и силуэтами заснеженных гор.",
+    "themeSolarName": "Solar Flare",
+    "themeSolarDescription": "Обугленные коричневые поверхности с расплавленными янтарными лучами и красно-оранжевыми бликами.",
+    "themeWebifyName": "Webify Classic",
+    "themeWebifyDescription": "Фирменный облик Webify: бирюзовый Material 3 Expressive, мягкие мятные поверхности и искры-акценты с адаптацией к светлой и тёмной теме системы.",
+    "pluginsEyebrow": "Система плагинов",
+    "pluginsTitle": "Расширьте сборки Webify",
+    "pluginsIntro": "Устанавливайте ZIP-плагины с plugin.json. Включённые плагины внедряют свой CSS, настройки и JavaScript в index.html во время сборки — прямо на устройстве и офлайн.",
+    "pluginsInstall": "Установить ZIP",
+    "pluginsRefresh": "Обновить",
+    "pluginsLoading": "Загрузка плагинов…",
+    "pluginsEmpty": "Плагинов пока нет. Обновите список, чтобы загрузить встроенные, или установите ZIP с plugin.json.",
+    "pluginsBuiltin": "ВСТРОЕННЫЙ",
+    "pluginsAuthor": "от {author}",
+    "pluginsRemove": "Удалить",
+    "pluginsRemoveConfirm": "Удалить плагин «{name}»?",
+    "pluginsNote": "Плагины хранятся в {dir}/.webify/plugins. Включённые плагины внедряются в index.html при следующей сборке.",
+    "pluginsStorageUnknown": "Сначала выберите папку результатов на вкладке «Сборка».",
+    "pluginsInstalledToast": "Плагин «{name}» установлен.",
+    "pluginsEnabledToast": "Плагин «{name}» включён для следующей сборки.",
+    "pluginsDisabledToast": "Плагин «{name}» выключен.",
+    "pluginsRemovedToast": "Плагин удалён.",
+    "pluginsLoadFailed": "Не удалось прочитать плагины: {error}",
+    "pluginsInstallFailed": "Не удалось установить плагин: {error}",
+    "pluginsToggleFailed": "Не удалось переключить плагин: {error}",
+    "pluginsRemoveFailed": "Не удалось удалить плагин: {error}"
+  },
+  "uk": {
+    "appTitle": "Webify — Конструктор додатків",
+    "tagline": "Конструктор додатків",
+    "sectionsAria": "Розділи Webify",
+    "langSwitchAria": "Мова інтерфейсу",
+    "coreChipEmpty": "основне —",
+    "coreChip": "основне {version}",
+    "tabBuilder": "Збірка",
+    "tabProjects": "Мої проєкти",
+    "locationTitle": "Де зберігати додатки?",
+    "locationBody": "Готові APK, EXE, ELF та .app пакети потрапляють у цю папку. Ви можете змінити це пізніше на вкладці Збірка.",
+    "locationPick": "Вибрати іншу папку",
+    "locationContinue": "Продовжити",
+    "updateModeLabel": "Режим оновлення",
+    "updateTitleDefault": "Оновити",
+    "updateTitle": "Оновити для {packageId} · {version} (збірка {code})",
+    "updateSubDefault": "Пакет і ключ підпису заблоковані — нова збірка встановлюється поверх попередньої версії.",
+    "updateSubWithKey": "Ключ підпису збережено: APK встановлюється поверх вже встановленої версії. ID пакету заблоковано.",
+    "updateSubNoKey": "Ключ підпису для цього package_id не знайдено — Android може попросити спочатку видалити стару версію.",
+    "updateExit": "Вийти з режиму оновлення",
+    "sectionSource": "Джерело",
+    "sourceTypeLegend": "Тип джерела",
+    "sourceFolder": "Папка",
+    "fieldUrl": "URL сайту",
+    "fieldUrlHelp": "Додаток відкриває сайт у вбудованому WebView і показує офлайн-сторінку, коли немає мережі.",
+    "htmlModeLegend": "Як надати HTML",
+    "htmlModeText": "Розмітка",
+    "htmlModeFile": "Файл",
+    "fieldHtml": "HTML-розмітка",
+    "fieldHtmlHelp": "Одна сторінка: скрипти та стилі залишаються без змін.",
+    "fileHtmlName": "Файл не вибрано",
+    "fileHtmlHelp": "Один файл .html або .htm",
+    "pickFile": "Вибрати файл",
+    "fileZipName": "Архів не обрано",
+    "fileZipHelp": "Експорт з Google AI Studio або статична збірка сайту",
+    "pickZip": "Вибрати ZIP",
+    "folderNotSelected": "Папку не обрано",
+    "fileFolderHelp": "Папка з готовим сайтом: index.html та ресурси",
+    "pickFolder": "Вибрати папку",
+    "remove": "Видалити",
+    "sectionApp": "Додаток",
+    "fieldName": "Назва",
+    "defaultAppName": "Мій додаток",
+    "fieldNameHelp": "Відображається на головному екрані та у заголовку вікна",
+    "packageHelp": "Залишити порожнім — Webify згенерує унікальний ідентифікатор пакета (org.webify….xxxxxx)",
+    "packageLocked": "Заблоковано для встановлення поверх попередньої версії",
+    "previewPackageAuto": "{base}.xxxxxx",
+    "fieldVersion": "Версія",
+    "fieldVersionCode": "Код версії",
+    "fileIconName": "Іконка за замовчуванням",
+    "fileIconHelp": "Ми згенеруємо підписану іконку Webify",
+    "pickIcon": "Вибрати іконку",
+    "iconFormats": "PNG, JPG, WebP, ICO, BMP або GIF — 512×512 або більше, інакше іконка буде розтягнута.",
+    "sectionPlatforms": "Платформи",
+    "platformsFootnote": "Збірки для десктопу зберігаються у вихідній папці поруч із APK; macOS як .app пакет.",
+    "sectionBehavior": "Поводження",
+    "fieldOrientation": "Орієнтація екрану",
+    "orientAuto": "Авто",
+    "orientPortrait": "Портрет",
+    "orientLandscape": "Ландшафт",
+    "orientHelp": "Авто слідує за сенсором та системними налаштуваннями; портрет і ландшафт заблоковані.",
+    "fullscreenTitle": "Повноекранний режим",
+    "fullscreenHelp": "Приховати системні панелі в додатку",
+    "zoomTitle": "Щипкове збільшення",
+    "zoomHelp": "Дозволити щипкове збільшення сторінок",
+    "pullRefreshTitle": "Оновити потягнувши",
+    "pullRefreshHelp": "Потягніть сторінку вниз, щоб перезавантажити її",
+    "devtoolsTitle": "Налагодження WebView",
+    "devtoolsHelp": "Дозволити інспектор сторінок (для розробки)",
+    "sectionAccess": "Дозволи та безпека",
+    "cameraTitle": "Камера",
+    "cameraHelp": "Фотозйомка та сканування QR-кодів всередині додатку",
+    "micTitle": "Мікрофон",
+    "micHelp": "Аудіозапис та голосовий ввід",
+    "geoTitle": "Геолокація",
+    "geoHelp": "Виявлення місцезнаходження",
+    "notifTitle": "Сповіщення",
+    "notifHelp": "Запит дозволу на push-сповіщення",
+    "pinLabel": "Запуск PIN-коду",
+    "pinPlaceholder": "Не встановлено",
+    "pinHelp": "4–10 цифр; залиште порожнім для відсутності блокування",
+    "sectionUpdates": "Оновлення",
+    "fieldUpdateUrl": "Оновити маніфест",
+    "updateUrlHelp": "Посилання на JSON маніфест (webify-update.json). Збірка додатку перевіряє його при запуску та пропонує встановити новішу версію, якщо код версії в маніфесту більший за поточний. Порожньо — перевірка вимкнена. Чернетка маніфеста з хешами файлів збережена у вихідній папці.",
+    "sectionOutput": "Вихід",
+    "outputFolderLabel": "Папка для збереження",
+    "chooseOutputFolder": "Виберіть папку для збереження результату",
+    "outputSavedTo": "Результати будуть збережені у {dir}",
+    "change": "Змінити",
+    "open": "Відкрити",
+    "buildApp": "Збірка додатку",
+    "buildUpdate": "Оновлення збірки",
+    "asideAria": "Попередній перегляд та основна інформація",
+    "previewAria": "Попередній перегляд додатка",
+    "previewEyebrow": "Ваш майбутній додаток",
+    "newAppName": "Новий додаток",
+    "templatesEmbedded": "Шаблони в основі",
+    "localFootnote": "Збірка відбувається локально, офлайн. Джерела та вихідні файли ніколи не завантажуються.",
+    "savedAppsEyebrow": "Збережені додатки",
+    "importBundle": "Імпортувати .webify-proj",
+    "refreshList": "Оновити список",
+    "projectsIntro": "Додатки, створені у вихідній папці, автоматично зберігаються тут. «Оновити» завантажує налаштування, збільшує код версії та патч-версію, і зберігає ключ підпису — нова збірка встановлюється поверх старої.",
+    "projectsEmptyTitle": "Ще немає збережених проектів",
+    "projectsEmptyBody": "Створіть додаток на вкладці <strong>Збірка</strong> — він з’явиться тут. Або імпортуйте пакет <code>.webify-proj</code> з іншого пристрою.",
+    "projectsDirNoteInitial": "Вихідна папка: —",
+    "projectsDir": "Вихідна папка: {dir}",
+    "projectsDirEmpty": "Папка для вихідних файлів не вибрана — оберіть її на вкладці «Збірка»",
+    "backToFormAria": "Назад до форми",
+    "resultEyebrow": "Результат збірки",
+    "buildDoneEyebrow": "Збірка завершена",
+    "doneTitle": "Готово",
+    "zeroFiles": "0 файлів",
+    "resultHint": "APK можна відразу встановити на Android; перемістіть увесь .app пакет на Mac; інші збірки поруч із ними.",
+    "buildAgain": "Зібрати знову",
+    "openFolder": "Відкрити папку",
+    "copyPath": "Скопіювати шлях",
+    "sectionArtifacts": "Артефакти",
+    "sectionWarnings": "Попередження",
+    "sectionConfig": "Фінальний app_config.json",
+    "showFull": "Показати все",
+    "collapse": "Згорнути",
+    "copyJson": "Скопіювати JSON",
+    "localFootnoteDone": "Створено локально, офлайн.",
+    "buildingTitle": "Будуємо додаток",
+    "buildingPreparing": "Підготовка до збірки…",
+    "envMessage": "Збірка працює лише в десктоп-додатку Webify (Tauri). Запустіть його за допомогою “npm run tauri dev” або встановленого Webify — ця сторінка тут лише для перегляду.",
+    "unknownError": "Невідома помилка",
+    "copied": "Скопійовано",
+    "copyFailed": "Не вдалося скопіювати — виберіть текст вручну",
+    "collectedFiles": "Зібрано {n} {word}",
+    "fileWordOne": "файл",
+    "fileWordFew": "файли",
+    "fileWordMany": "файли",
+    "unitByte": "B",
+    "unitKB": "КБ",
+    "unitMB": "МБ",
+    "unitGB": "ГБ",
+    "envNeedDesktopFilePick": "Вибір файлів доступний лише в десктоп-додатку Webify.",
+    "pickFolderDialogTitle": "Виберіть папку з готовим сайтом (index.html та ресурси)",
+    "errUrlRequired": "Введіть посилання на сайт, наприклад https://example.com",
+    "errHtmlRequired": "Вставте HTML-код або виберіть HTML-файл",
+    "errHtmlFile": "Виберіть HTML-файл",
+    "errZipFile": "Виберіть ZIP-архів (наприклад, експорт Google AI Studio)",
+    "errFolder": "Виберіть папку з готовим сайтом (index.html та ресурси)",
+    "errUnknownSource": "Невідомий тип джерела",
+    "platformsNotSelected": "Жодна платформа не вибрана",
+    "tplAndroidDesc": "base_template.apk · Виконавчий файл WebView APK",
+    "tplBuiltIn": "вбудовано",
+    "tplMissing": "не вбудовано",
+    "tplNoData": "немає даних",
+    "tplMissingNotice": "Шаблони не вбудовані в ядро: {missing}. Збірка для цих платформ завершиться помилкою шаблону — перебудуйте ядро через CI.",
+    "pickOutputDialogTitle": "Де зберігати збудовані додатки",
+    "fileFallback": "Файл",
+    "noArtifacts": "Немає артефактів — перевірте обрані платформи та повідомлення про помилки.",
+    "envNeedDesktopOpen": "Відкривати папки можна лише у десктопному додатку Webify.",
+    "pathCopied": "Шлях скопійовано",
+    "jsonCopied": "JSON скопійовано",
+    "updateModeCancelled": "Режим оновлення скасовано",
+    "updatePrepareFailed": "Не вдалося підготувати оновлення: {error}",
+    "updateEmptyRequest": "Ядро повернуло порожній запит на оновлення",
+    "updateLoaded": "Налаштування проєкту завантажено. Код версії збільшено до {versionCode} — виберіть новий ZIP/HTML, якщо потрібно, і збудуйте оновлення.",
+    "updateModeToast": "Режим оновлення: {packageId}",
+    "untitled": "Без назви",
+    "keySaved": "Ключ підпису збережено",
+    "keyMissing": "Ключ підпису не знайдено",
+    "updateMode": "Режим оновлення",
+    "lastBuilt": "Останнє збирання: {date}",
+    "update": "Оновити",
+    "export": "Експорт",
+    "delete": "Видалити",
+    "projectsChooseFolderFirst": "Спершу оберіть папку виводу на вкладці Збірки.",
+    "projectsLoadFailed": "Не вдалося прочитати список проєктів: {error}",
+    "exportSaved": "Пакет проєкту збережено: {path}. Перенесіть його на інший пристрій і імпортуйте там.",
+    "exportSavedToast": "Пакет .webify-proj збережено",
+    "exportFailed": "Не вдалося експортувати проєкт: {error}",
+    "projectFallback": "Проєкт",
+    "keyStateSaved": "збережено",
+    "keyStateMissing": "не знайдено",
+    "imported": "Проєкт “{name}” імпортовано. Ключ підпису: {keyState}.",
+    "projectImported": "Проєкт імпортовано",
+    "importFailed": "Не вдалося імпортувати пакет: {error}",
+    "projectFallbackLower": "проект",
+    "deleteConfirm": "Видалити проєкт “{name}” зі списку «Мої проєкти»? Ключ підпису залишається у вихідній папці — оновлення з тим самим package_id продовжуватимуть встановлюватися поверх старої версії.",
+    "projectDeleted": "Проект видалено",
+    "deleteFailed": "Не вдалося видалити проект: {error}",
+    "envNeedDesktopBuild": "Збірка доступна лише в десктоп-додатку Webify (Tauri).",
+    "errAppName": "Введіть назву додатку",
+    "errPlatforms": "Виберіть принаймні одну платформу для збірки",
+    "errVersionCode": "Код версії має бути цілим числом від 1 до 2100000000",
+    "errPin": "PIN-код має містити 4–10 цифр або залишатися порожнім",
+    "errUpdateUrl": "Посилання на манифест оновлення має починатися з http:// або https://",
+    "errOutputDir": "Виберіть папку для збереження результату",
+    "errPrepareRequest": "Не вдалося підготувати запит: {error}",
+    "coreInfoFailed": "Не вдалося отримати основну інформацію: {error}",
+    "tabThemes": "Теми",
+    "tabPlugins": "Плагіни",
+    "themesEyebrow": "Теми додатка",
+    "themesTitle": "Виберіть вигляд Webify",
+    "themesIntro": "Теми змінюють палітру інтерфейсу робочого столу Webify одразу. В Android-додатку та сама тема також змінює іконку лаунчера та пропонує перезапуск.",
+    "themesDesktopNote": "Ваш вибір зберігається на цьому пристрої. Android-додаток використовує ті ж теми, включно з Watch_Dogs ctOS та його іконкою лаунчера.",
+    "themesActive": "Активна",
+    "themesApply": "Застосувати",
+    "themeIconCd": "Попередній перегляд теми",
+    "themeWatchdogsName": "Watch_Dogs · ctOS",
+    "themeWatchdogsDescription": "Стиль месника DedSec, натхненний першою грою Watch_Dogs: чорно-білий інтерфейс ctOS, бірюзові лінії даних та червоні акценти глічу.",
+    "themeSynthwaveName": "Synthwave",
+    "themeSynthwaveDescription": "Неонова маджента та бірюза на фіолетовому нічному небі зі смугастим ретро-сонцем і сіткою на горизонті.",
+    "themeNordicName": "Nordic Frost",
+    "themeNordicDescription": "Глибокий арктичний темно-синій з крижано-блакитними акцентами та силуетами засніжених гір.",
+    "themeSolarName": "Сонячна спалах",
+    "themeSolarDescription": "Обвуглені коричневі поверхні з розплавленими бурштиновими променями та вогняно-червоними відблисками.",
+    "themeWebifyName": "Webify Classic",
+    "themeWebifyDescription": "Рідний вигляд Webify: бірюзовий Material 3 Expressive, ніжні м'ятні поверхні та яскраві акценти, що адаптуються до світлої та темної тем системи.",
+    "pluginsEyebrow": "Система плагінів",
+    "pluginsTitle": "Розширюйте збірки Webify",
+    "pluginsIntro": "Встановлюйте ZIP-плагіни з plugin.json. Увімкнені плагіни додають свій CSS, налаштування та JavaScript у index.html під час збірки — на пристрої та офлайн.",
+    "pluginsInstall": "Встановити ZIP",
+    "pluginsRefresh": "Оновити",
+    "pluginsLoading": "Завантаження плагінів…",
+    "pluginsEmpty": "Плагінів ще немає. Оновіть, щоб завантажити вбудовані плагіни або встановіть ZIP з plugin.json.",
+    "pluginsBuiltin": "ВБУДОВАНІ",
+    "pluginsAuthor": "від {author}",
+    "pluginsRemove": "Видалити",
+    "pluginsRemoveConfirm": "Видалити плагін “{name}”?",
+    "pluginsNote": "Плагіни зберігаються у {dir}/.webify/plugins. Увімкнені плагіни додаються в index.html під час наступної збірки.",
+    "pluginsStorageUnknown": "Спочатку оберіть вихідну папку на вкладці «Збірка».",
+    "pluginsInstalledToast": "Плагін “{name}” встановлений.",
+    "pluginsEnabledToast": "Плагін “{name}” увімкнено для наступної збірки.",
+    "pluginsDisabledToast": "Плагін “{name}” вимкнено.",
+    "pluginsRemovedToast": "Плагін видалено.",
+    "pluginsLoadFailed": "Не вдалося прочитати плагіни: {error}",
+    "pluginsInstallFailed": "Не вдалося встановити плагін: {error}",
+    "pluginsToggleFailed": "Не вдалося перемкнути плагін: {error}",
+    "pluginsRemoveFailed": "Не вдалося видалити плагін: {error}"
+  },
+  "kk": {
+    "appTitle": "Webify — Қосымша Жасау Құралы",
+    "tagline": "Қосымша Жасау Құралы",
+    "sectionsAria": "Webify бөлімдері",
+    "langSwitchAria": "Интерфейс тілі",
+    "coreChipEmpty": "негізгі —",
+    "coreChip": "негізгі {version}",
+    "tabBuilder": "Құрастыру",
+    "tabProjects": "Менің жобаларым",
+    "locationTitle": "Қосымшалар қайда сақталуы керек?",
+    "locationBody": "Аяқталған APK, EXE, ELF және .app пакеттері осы қалтаға барады. Кейінірек оны Құрастыру бөлігінде өзгертуге болады.",
+    "locationPick": "Басқа қалтаны таңдаңыз",
+    "locationContinue": "Жалғастыру",
+    "updateModeLabel": "Жаңарту режимі",
+    "updateTitleDefault": "Жаңарту",
+    "updateTitle": "{packageId} · {version} үшін жаңарту (құрастыру {code})",
+    "updateSubDefault": "Пакет пен қол қою кілті құлыпталған — жаңа жинақ бұрынғы нұсқаға орнатылады.",
+    "updateSubWithKey": "Қол қою кілті сақталды: APK орнатылған нұсқаға орнатылады. Пакет ID құлыпталған.",
+    "updateSubNoKey": "Бұл package_id үшін қол қою кілті табылған жоқ — Android ескі нұсқаны алдымен жоюды сұрауы мүмкін.",
+    "updateExit": "Жаңарту режимінен шығу",
+    "sectionSource": "Дереккөзі",
+    "sourceTypeLegend": "Дереккөзі түрі",
+    "sourceFolder": "Қалтa",
+    "fieldUrl": "Веб-сайт URL",
+    "fieldUrlHelp": "Қолданба сайтты кірістірілген WebView-де ашады және желі жоқ кезде офлайн бетті көрсетеді.",
+    "htmlModeLegend": "HTML қалай беруге болады",
+    "htmlModeText": "Маркировка",
+    "htmlModeFile": "Файл",
+    "fieldHtml": "HTML маркировкасы",
+    "fieldHtmlHelp": "Бір бет: скрипттер мен стильдер сол қалпында сақталады.",
+    "fileHtmlName": "Файл таңдалмаған",
+    "fileHtmlHelp": "Бір .html немесе .htm файл",
+    "pickFile": "Файлды таңдау",
+    "fileZipName": "Сақталған архив таңдалмады",
+    "fileZipHelp": "Google AI Studio экспорт немесе статикалық сайт құру",
+    "pickZip": "ZIP таңдау",
+    "folderNotSelected": "Қалтаны таңдамады",
+    "fileFolderHelp": "Дайын сайтпен қалта: index.html және assets",
+    "pickFolder": "Қалтаны таңдау",
+    "remove": "Жою",
+    "sectionApp": "Қосымша",
+    "fieldName": "Аты",
+    "defaultAppName": "Менің Қосымшам",
+    "fieldNameHelp": "Басты экранда және терезе тақырыбында көрсетіледі",
+    "packageHelp": "Бос қалдыр — Webify бірегей пакет идентификаторын жасайды (org.webify.….xxxxxx)",
+    "packageLocked": "Алдыңғы нұсқаға орнатуға шектеу",
+    "previewPackageAuto": "{base}.xxxxxx",
+    "fieldVersion": "Нұсқа",
+    "fieldVersionCode": "Нұсқа коды",
+    "fileIconName": "Әдепкі белгіше",
+    "fileIconHelp": "Біз Webify қолтаңба белгішесін жасаймыз",
+    "pickIcon": "Белгішені таңдау",
+    "iconFormats": "PNG, JPG, WebP, ICO, BMP немесе GIF — 512×512 немесе үлкенірек, әйтпесе белгіше созылады.",
+    "sectionPlatforms": "Платформалар",
+    "platformsFootnote": "Десктоп жинақтары APK жанындағы шығару қалтасына сақталады; macOS .app пакеті ретінде.",
+    "sectionBehavior": "Әдеттері",
+    "fieldOrientation": "Экран бағыты",
+    "orientAuto": "Авто",
+    "orientPortrait": "Портрет",
+    "orientLandscape": "Ландшафт",
+    "orientHelp": "Авто сенсор мен жүйе баптауларын қояды; портрет пен ландшафт бекітілген.",
+    "fullscreenTitle": "Толық экран",
+    "fullscreenHelp": "Қолданба ішіндегі жүйелік панельдерді жасыру",
+    "zoomTitle": "Сеуіп үлкейту",
+    "zoomHelp": "Беттерде сеуіп үлкейтуге рұқсат беру",
+    "pullRefreshTitle": "Жаңарту үшін тарту",
+    "pullRefreshHelp": "Бетті қайта жүктеу үшін төмен тарту",
+    "devtoolsTitle": "WebView қателерін түзету",
+    "devtoolsHelp": "Беттің инспекторы (дамыту үшін) қолдануға рұқсат беру",
+    "sectionAccess": "Рұқсаттар & қауіпсіздік",
+    "cameraTitle": "Камера",
+    "cameraHelp": "Қолданба ішінде фото түсіру және QR кодтарын сканерлеу",
+    "micTitle": "Микрофон",
+    "micHelp": "Дыбыс жазу және дауыстық енгізу",
+    "geoTitle": "Геолокация",
+    "geoHelp": "Орналасқан жерді анықтау",
+    "notifTitle": "Хабарландырулар",
+    "notifHelp": "Push-хабарландыруларға рұқсат сұрау",
+    "pinLabel": "PIN кодын іске қосу",
+    "pinPlaceholder": "Орнатылмаған",
+    "pinHelp": "4–10 цифр; құлпынсыз қалдыру үшін бос қалдырыңыз",
+    "sectionUpdates": "Жаңартулар",
+    "fieldUpdateUrl": "Манифестті жаңарту",
+    "updateUrlHelp": "JSON манифестіне сілтеме (webify-update.json). Дайындалған қосымша іске қосқанда оны тексереді және егер манифесттің нұсқа коды ағымдағыдан жоғары болса, жаңа нұсқаны орнатуды ұсынады. Бос — тексерулер өшірілген. Файл хэштері бар манифест жобасы шығыс қалтаға сақталады.",
+    "sectionOutput": "Шығыс",
+    "outputFolderLabel": "Шығыс қалтасы",
+    "chooseOutputFolder": "Нәтижені сақтайтын қалтаны таңдаңыз",
+    "outputSavedTo": "Нәтижелер {dir}-ке сақталады",
+    "change": "Өзгерту",
+    "open": "Ашу",
+    "buildApp": "Қосымшаны құру",
+    "buildUpdate": "Жаңарту құру",
+    "asideAria": "Алдын ала қарау және негізгі ақпарат",
+    "previewAria": "Қолданба алдын ала қарау",
+    "previewEyebrow": "Сіздің болашақ қолданбаңыз",
+    "newAppName": "Жаңа қолданба",
+    "templatesEmbedded": "Негізге арналған шаблондар",
+    "localFootnote": "Құру жергілікті, офлайн режимде жүзеге асады. Дереккөздер мен шығыс файлдары ешқашан жүктелмейді.",
+    "savedAppsEyebrow": "Сақталған қолданбалар",
+    "importBundle": ".webify-proj импорттау",
+    "refreshList": "Тізімді жаңарту",
+    "projectsIntro": "Шығыс қалтасында құрылған қолданбалар мұнда автоматты түрде сақталады. «Жаңарту» параметрлерді жүктейді, нұсқаның кодын және патч нұсқасын арттырады, және қолтаңба кілтін сақтайды — жаңа нұсқасы ескіге орнатылады.",
+    "projectsEmptyTitle": "Әлі ешқандай сақталған жобалар жоқ",
+    "projectsEmptyBody": "<strong>Құрастыру</strong> қойындысында қолданба құрыңыз — ол мұнда көрсетіледі. Немесе басқа құрылғыдан <code>.webify-proj</code> пакетін импорттаңыз.",
+    "projectsDirNoteInitial": "Шығыс қалтасы: —",
+    "projectsDir": "Шығыс қалтасы: {dir}",
+    "projectsDirEmpty": "Шығыс қалтасы таңдалмаған — оны «Құрастыру» қойындысынан таңдаңыз",
+    "backToFormAria": "Формаға қайту",
+    "resultEyebrow": "Құрастыру нәтижесі",
+    "buildDoneEyebrow": "Құрастыру аяқталды",
+    "doneTitle": "Дайын",
+    "zeroFiles": "0 файл",
+    "resultHint": "APK-ны бірден Android-ке орнатуға болады; бүкіл .app жинағын Mac-қа көшіріңіз; басқа құрастырулар олардың жанында.",
+    "buildAgain": "Қайта құрастыру",
+    "openFolder": "Қалтаны ашу",
+    "copyPath": "Жолды көшіру",
+    "sectionArtifacts": "Артефактілер",
+    "sectionWarnings": "Ескертулер",
+    "sectionConfig": "Соңғы app_config.json",
+    "showFull": "Барлығын көрсету",
+    "collapse": "Жасыру",
+    "copyJson": "JSON көшірілді",
+    "localFootnoteDone": "Жергілікті түрде, офлайн.",
+    "buildingTitle": "Қосымшаны құру",
+    "buildingPreparing": "Құруға дайындалу…",
+    "envMessage": "Құру тек Webify жұмыс үстелі қосымшасында (Tauri) жұмыс істейді. Оны “npm run tauri dev” арқылы немесе орнатылған Webify арқылы іске қосыңыз — бұл бетте тек оқу үшін.",
+    "unknownError": "Белгісіз қате",
+    "copied": "Көшірілді",
+    "copyFailed": "Көшіру сәтсіз болды — мәтінді қолмен таңдап көшіру",
+    "collectedFiles": "Жиналған {n} {word}",
+    "fileWordOne": "файл",
+    "fileWordFew": "файлдар",
+    "fileWordMany": "файлдар",
+    "unitByte": "B",
+    "unitKB": "КБ",
+    "unitMB": "МБ",
+    "unitGB": "GB",
+    "envNeedDesktopFilePick": "Файлдарды таңдау тек Webify десктоп қосымшасында ғана қолжетімді.",
+    "pickFolderDialogTitle": "Дайын сайт болған қалтаны таңдаңыз (index.html және активтер)",
+    "errUrlRequired": "Веб-сайт сілтемесін енгізіңіз, мысалы https://example.com",
+    "errHtmlRequired": "HTML белгілерін қою немесе HTML файлын таңдау",
+    "errHtmlFile": "HTML файлын таңдау",
+    "errZipFile": "ZIP архивін таңдау (мысалы Google AI Studio экспорт)",
+    "errFolder": "Дайын сайттың қалтасын таңдаңыз (index.html және активтер)",
+    "errUnknownSource": "Белгісіз дерек көзі",
+    "platformsNotSelected": "Платформалар таңдалмаған",
+    "tplAndroidDesc": "base_template.apk · WebView APK іске қосқыш",
+    "tplBuiltIn": "кірістірілген",
+    "tplMissing": "кірістірілмеген",
+    "tplNoData": "мәліметтер жоқ",
+    "tplMissingNotice": "Ядроға кірістірілмеген шаблондар: {missing}. Осы платформалар үшін жинау шаблон қатесімен сәтсіз болады — ядроны CI арқылы қайта жинаңыз.",
+    "pickOutputDialogTitle": "Құрылған қосымшаларды қайда сақтау керек",
+    "fileFallback": "Файл",
+    "noArtifacts": "Ешқандай файлдар жоқ — таңдаулы платформаларды және қате хабарламаларды тексеріңіз.",
+    "envNeedDesktopOpen": "Қалталарды ашу тек Webify жұмыс үстелі қосымшасында қолжетімді.",
+    "pathCopied": "Жол көшірілді",
+    "jsonCopied": "JSON көшірілді",
+    "updateModeCancelled": "Жаңарту режимі тоқтатылды",
+    "updatePrepareFailed": "Жаңартуды дайындау мүмкін болмады: {error}",
+    "updateEmptyRequest": "Ядро бос жаңарту сұрауын қайтарды",
+    "updateLoaded": "Жоба параметрлері жүктелді. Нұсқа коды {versionCode} — қажет болса жаңа ZIP/HTML таңдаңыз да жаңартуды құрыңыз.",
+    "updateModeToast": "Жаңарту режимі: {packageId}",
+    "untitled": "Атаусыз",
+    "keySaved": "Қол қою кілті сақталды",
+    "keyMissing": "Қол қою кілті табылмады",
+    "updateMode": "Жаңарту режимі",
+    "lastBuilt": "Соңғы құрастырма: {date}",
+    "update": "Жаңарту",
+    "export": "Экспорттау",
+    "delete": "Жою",
+    "projectsChooseFolderFirst": "Бірінші кезекте Құрастыру табында шығару қалтасын таңдаңыз.",
+    "projectsLoadFailed": "Жоба тізімін оқу мүмкін болмады: {error}",
+    "exportSaved": "Жоба бандлы сақталды: {path}. Оны басқа құрылғыға жылжытып, сол жерден импорттаңыз.",
+    "exportSavedToast": ".webify-proj бандлы сақталды",
+    "exportFailed": "Жобаны экспорттау мүмкін болмады: {error}",
+    "projectFallback": "Жоба",
+    "keyStateSaved": "сақталды",
+    "keyStateMissing": "табылмады",
+    "imported": "“{name}” жобасы импортталды. Қолтаңба кілті: {keyState}.",
+    "projectImported": "Жоба импортталды",
+    "importFailed": "Бандлы импорттау мүмкін болмады: {error}",
+    "projectFallbackLower": "жоба",
+    "deleteConfirm": "«{name}» жобасын «Менің жобаларым» тізімінен өшіргіңіз келе ме? Қолтаңба кілті шығыс қалтасында қалады — сол package_id-пен жаңартулар ескі нұсқаның үстіне орнатыла береді.",
+    "projectDeleted": "Жоба өшірілді",
+    "deleteFailed": "Жобаны өшіруге мүмкіндік жоқ: {error}",
+    "envNeedDesktopBuild": "Құрастыру тек Webify десктоп қосымшасында (Tauri) мүмкін.",
+    "errAppName": "Қосымшаның атын енгізіңіз",
+    "errPlatforms": "Құрастыру үшін кемінде бір платформаны таңдаңыз",
+    "errVersionCode": "Нұсқа коды 1-ден 2100000000-ге дейінгі бүтін сан болуы керек",
+    "errPin": "PIN коды 4–10 цифрдан тұруы немесе бос қалдыруы керек",
+    "errUpdateUrl": "Жаңарту манифестінің сілтемесі http:// немесе https://-ден басталуы керек",
+    "errOutputDir": "Нәтижені сақтау үшін қалтаны таңдаңыз",
+    "errPrepareRequest": "Сұранысты дайындау мүмкін болмады: {error}",
+    "coreInfoFailed": "Негізгі ақпаратты алу мүмкін болмады: {error}",
+    "tabThemes": "Тақырыптар",
+    "tabPlugins": "Плагиндер",
+    "themesEyebrow": "Қосымша тақырыптары",
+    "themesTitle": "Webify сыртқы көрінісін таңдаңыз",
+    "themesIntro": "Тақырыптар Webify жұмыс үстелі интерфейсінің палитрасын бірден өзгертеді. Android қосымшасында сол тақырып лончер белгішесін де ауыстырады және қайта іске қосуды сұрайды.",
+    "themesDesktopNote": "Сіздің таңдауыңыз осы құрылғыда сақталады. Android қосымшасы сол тақырыптарды қолданады, соның ішінде Watch_Dogs ctOS және оның лончер белгішесі.",
+    "themesActive": "Белсенді",
+    "themesApply": "Қолдану",
+    "themeIconCd": "Тақырыпты алдын ала қарау",
+    "themeWatchdogsName": "Watch_Dogs · ctOS",
+    "themeWatchdogsDescription": "Бірінші Watch_Dogs ойынынан шабыт алған DedSec стилі: қара және ақ ctOS интерфейсі, көк деректер желілері және қызыл глитч акценттері.",
+    "themeSynthwaveName": "Synthwave",
+    "themeSynthwaveDescription": "Неондық магента және көк түстер күлгін түсті түн аспанында, жолақты ретро күн мен хоризонт торымен.",
+    "themeNordicName": "Nordic Frost",
+    "themeNordicDescription": "Терең арктикалық көк түс, мұзды-көк акценттер және қар басқан таулардың силуэттері.",
+    "themeSolarName": "Күн жүзігі",
+    "themeSolarDescription": "Күйіп кеткен қоңыр беттер, балқыған кәріптас сәулелері және қызыл жалын реңктері.",
+    "themeWebifyName": "Webify Classic",
+    "themeWebifyDescription": "Түпнұсқа Webify көрінісі: Material 3 Expressive көгілдір-жасыл, жұмсақ жалтыраған беттер және жарқыраған бөлектемелер, жарық және қара жүйе тақырыптарына бейімделеді.",
+    "pluginsEyebrow": "Плагин жүйесі",
+    "pluginsTitle": "Webify құрастырмаларын кеңейтіңіз",
+    "pluginsIntro": "plugin.json файлы бар ZIP плагиндерін орнатыңыз. Қосылған плагиндер құрылыс кезінде өздерінің CSS, баптауларын және JavaScript кодын index.html-ге енгізеді — құрылғыда және офлайнда.",
+    "pluginsInstall": "ZIP орнату",
+    "pluginsRefresh": "Жаңарту",
+    "pluginsLoading": "Плагиндер жүктелуде…",
+    "pluginsEmpty": "Әлі плагин жоқ. Кірістірілген плагиндерді жүктеу үшін жаңартыңыз немесе plugin.json бар ZIP орнатыңыз.",
+    "pluginsBuiltin": "КІРІСТІРІЛГЕН",
+    "pluginsAuthor": "авторы {author}",
+    "pluginsRemove": "Өшіру",
+    "pluginsRemoveConfirm": "“{name}” плагинін өшіру керек пе?",
+    "pluginsNote": "Плагиндер {dir}/.webify/plugins қалтасында сақталады. Қосылған плагиндер келесі құрастыру кезінде index.html-ге енгізіледі.",
+    "pluginsStorageUnknown": "Алдымен «Құрастыру» қойындысынан шығыс қалтасын таңдаңыз.",
+    "pluginsInstalledToast": "“{name}” плагині орнатылды.",
+    "pluginsEnabledToast": "Келесі құрастыру үшін “{name}” плагині қосылды.",
+    "pluginsDisabledToast": "“{name}” плагині өшірілді.",
+    "pluginsRemovedToast": "Плагин жойылды.",
+    "pluginsLoadFailed": "Плагиндерді оқу мүмкін болмады: {error}",
+    "pluginsInstallFailed": "Плагинді орнату мүмкін болмады: {error}",
+    "pluginsToggleFailed": "Плагинді ауыстыру мүмкін болмады: {error}",
+    "pluginsRemoveFailed": "Плагинді жою мүмкін болмады: {error}"
+  },
+  "es": {
+    "appTitle": "Webify — Creador de Apps",
+    "tagline": "Creador de Apps",
+    "sectionsAria": "Secciones de Webify",
+    "langSwitchAria": "Idioma de la interfaz",
+    "coreChipEmpty": "núcleo —",
+    "coreChip": "core {version}",
+    "tabBuilder": "Construir",
+    "tabProjects": "Mis proyectos",
+    "locationTitle": "¿Dónde se deben guardar las apps?",
+    "locationBody": "Los APKs, EXEs, ELFs y paquetes .app terminados se guardan en esta carpeta. Puedes cambiarla más tarde en la pestaña Construir.",
+    "locationPick": "Elegir otra carpeta",
+    "locationContinue": "Continuar",
+    "updateModeLabel": "Modo de actualización",
+    "updateTitleDefault": "Actualizar",
+    "updateTitle": "Actualizar para {packageId} · {version} (compilación {code})",
+    "updateSubDefault": "El paquete y la clave de firma están bloqueados: la nueva compilación se instala sobre la versión anterior.",
+    "updateSubWithKey": "Clave de firma guardada: el APK se instala sobre la versión instalada. El ID del paquete está bloqueado.",
+    "updateSubNoKey": "No se encontró clave de firma para este package_id: Android puede pedir desinstalar la versión anterior primero.",
+    "updateExit": "Salir del modo de actualización",
+    "sectionSource": "Fuente",
+    "sourceTypeLegend": "Tipo de fuente",
+    "sourceFolder": "Carpeta",
+    "fieldUrl": "URL del sitio web",
+    "fieldUrlHelp": "La app abre el sitio en un WebView incorporado y muestra una página offline cuando no hay red.",
+    "htmlModeLegend": "Cómo proporcionar el HTML",
+    "htmlModeText": "Marcado",
+    "htmlModeFile": "Archivo",
+    "fieldHtml": "Marcado HTML",
+    "fieldHtmlHelp": "Página única: los scripts y estilos se conservan tal cual.",
+    "fileHtmlName": "Ningún archivo seleccionado",
+    "fileHtmlHelp": "Un único archivo .html o .htm",
+    "pickFile": "Elegir archivo",
+    "fileZipName": "No se ha seleccionado ningún archivo",
+    "fileZipHelp": "Exportación de Google AI Studio o compilación de sitio estático",
+    "pickZip": "Elegir ZIP",
+    "folderNotSelected": "No se ha seleccionado ninguna carpeta",
+    "fileFolderHelp": "Carpeta con un sitio listo: index.html y recursos",
+    "pickFolder": "Elegir carpeta",
+    "remove": "Eliminar",
+    "sectionApp": "Aplicación",
+    "fieldName": "Nombre",
+    "defaultAppName": "Mi App",
+    "fieldNameHelp": "Mostrado en la pantalla de inicio y en el título de la ventana",
+    "packageHelp": "Dejar vacío — Webify generará un ID de paquete único (org.webify.….xxxxxx)",
+    "packageLocked": "Bloqueado para instalar sobre la versión anterior",
+    "previewPackageAuto": "{base}.xxxxxx",
+    "fieldVersion": "Versión",
+    "fieldVersionCode": "Código de versión",
+    "fileIconName": "Ícono predeterminado",
+    "fileIconHelp": "Generaremos el ícono Webify de firma",
+    "pickIcon": "Elegir ícono",
+    "iconFormats": "PNG, JPG, WebP, ICO, BMP o GIF — 512×512 o más grande, de lo contrario el ícono se estirará.",
+    "sectionPlatforms": "Plataformas",
+    "platformsFootnote": "Las compilaciones de escritorio se guardan en la carpeta de salida junto al APK; macOS como un paquete .app.",
+    "sectionBehavior": "Comportamiento",
+    "fieldOrientation": "Orientación de pantalla",
+    "orientAuto": "Automática",
+    "orientPortrait": "Vertical",
+    "orientLandscape": "Horizontal",
+    "orientHelp": "Automática sigue el sensor y la configuración del sistema; vertical y horizontal están bloqueadas.",
+    "fullscreenTitle": "Pantalla completa",
+    "fullscreenHelp": "Ocultar barras del sistema dentro de la app",
+    "zoomTitle": "Acercar con pellizco",
+    "zoomHelp": "Permitir acercar/alejar con pellizco en las páginas",
+    "pullRefreshTitle": "Tirar para actualizar",
+    "pullRefreshHelp": "Baja la página para recargarla",
+    "devtoolsTitle": "Depuración de WebView",
+    "devtoolsHelp": "Permitir el inspector de páginas (para desarrollo)",
+    "sectionAccess": "Permisos y seguridad",
+    "cameraTitle": "Cámara",
+    "cameraHelp": "Tomar fotos y escanear códigos QR dentro de la app",
+    "micTitle": "Micrófono",
+    "micHelp": "Grabación de audio e ingreso de voz",
+    "geoTitle": "Geolocalización",
+    "geoHelp": "Detección de ubicación",
+    "notifTitle": "Notificaciones",
+    "notifHelp": "Solicitar permiso para notificaciones push",
+    "pinLabel": "Código PIN de inicio",
+    "pinPlaceholder": "No establecido",
+    "pinHelp": "4–10 dígitos; dejar vacío para sin bloqueo",
+    "sectionUpdates": "Actualizaciones",
+    "fieldUpdateUrl": "Actualizar manifiesto",
+    "updateUrlHelp": "Enlace a un manifiesto JSON (webify-update.json). La app construida lo verifica al iniciar y ofrece instalar una versión más reciente cuando el código de versión del manifiesto es mayor que el actual. Vacío — comprobaciones desactivadas. Se guarda un borrador del manifiesto con los hashes de los archivos en la carpeta de salida.",
+    "sectionOutput": "Salida",
+    "outputFolderLabel": "Carpeta de salida",
+    "chooseOutputFolder": "Elige una carpeta para guardar el resultado",
+    "outputSavedTo": "Los resultados se guardarán en {dir}",
+    "change": "Cambiar",
+    "open": "Abrir",
+    "buildApp": "Construir app",
+    "buildUpdate": "Actualizar compilación",
+    "asideAria": "Vista previa e información principal",
+    "previewAria": "Vista previa de la app",
+    "previewEyebrow": "Tu futura app",
+    "newAppName": "Nueva app",
+    "templatesEmbedded": "Plantillas en el núcleo",
+    "localFootnote": "La compilación sucede localmente, sin conexión. Los archivos fuente y de salida nunca se suben.",
+    "savedAppsEyebrow": "Apps guardadas",
+    "importBundle": "Importar .webify-proj",
+    "refreshList": "Actualizar lista",
+    "projectsIntro": "Las apps compiladas en la carpeta de salida se guardan aquí automáticamente. “Actualizar” carga la configuración, aumenta el código de versión y la versión de parche, y mantiene la clave de firma; la nueva compilación se instala sobre la antigua.",
+    "projectsEmptyTitle": "Aún no hay proyectos guardados",
+    "projectsEmptyBody": "Crea una app en la pestaña <strong>Construir</strong> — aparecerá aquí. O importa un paquete <code>.webify-proj</code> desde otro dispositivo.",
+    "projectsDirNoteInitial": "Carpeta de salida: —",
+    "projectsDir": "Carpeta de salida: {dir}",
+    "projectsDirEmpty": "No se seleccionó ninguna carpeta de salida — elige una en la pestaña Construir",
+    "backToFormAria": "Volver al formulario",
+    "resultEyebrow": "Resultado de la compilación",
+    "buildDoneEyebrow": "Compilación finalizada",
+    "doneTitle": "Hecho",
+    "zeroFiles": "0 archivos",
+    "resultHint": "El APK se puede instalar en Android de inmediato; mueve todo el paquete .app a una Mac; otras compilaciones están al lado de ellos.",
+    "buildAgain": "Compilar de nuevo",
+    "openFolder": "Abrir carpeta",
+    "copyPath": "Copiar ruta",
+    "sectionArtifacts": "Artefactos",
+    "sectionWarnings": "Advertencias",
+    "sectionConfig": "Archivo final app_config.json",
+    "showFull": "Mostrar todo",
+    "collapse": "Colapsar",
+    "copyJson": "Copiar JSON",
+    "localFootnoteDone": "Construido localmente, sin conexión.",
+    "buildingTitle": "Construyendo la app",
+    "buildingPreparing": "Preparando la compilación…",
+    "envMessage": "La compilación solo funciona dentro de la app de escritorio Webify (Tauri). Iníciala con “npm run tauri dev” o con Webify instalado — esta página es solo de lectura aquí.",
+    "unknownError": "Error desconocido",
+    "copied": "Copiado",
+    "copyFailed": "Error al copiar — selecciona el texto manualmente",
+    "collectedFiles": "Recopilado {n} {word}",
+    "fileWordOne": "archivo",
+    "fileWordFew": "archivos",
+    "fileWordMany": "archivos",
+    "unitByte": "B",
+    "unitKB": "KB",
+    "unitMB": "MB",
+    "unitGB": "GB",
+    "envNeedDesktopFilePick": "Seleccionar archivos solo está disponible en la app de escritorio de Webify.",
+    "pickFolderDialogTitle": "Elige la carpeta con tu sitio listo (index.html y recursos)",
+    "errUrlRequired": "Ingresa un enlace de sitio web, por ejemplo, https://example.com",
+    "errHtmlRequired": "Pega el código HTML o elige un archivo HTML",
+    "errHtmlFile": "Elige un archivo HTML",
+    "errZipFile": "Elige un archivo ZIP (por ejemplo, una exportación de Google AI Studio)",
+    "errFolder": "Elige la carpeta con tu sitio listo (index.html y recursos)",
+    "errUnknownSource": "Tipo de fuente desconocido",
+    "platformsNotSelected": "No se seleccionaron plataformas",
+    "tplAndroidDesc": "base_template.apk · Ejecutador de APK WebView",
+    "tplBuiltIn": "incrustado",
+    "tplMissing": "no incrustado",
+    "tplNoData": "sin datos",
+    "tplMissingNotice": "Plantillas no incrustadas en el núcleo: {missing}. Construir para estas plataformas fallará con un error de plantilla: reconstruye el núcleo vía CI.",
+    "pickOutputDialogTitle": "Dónde guardar las apps compiladas",
+    "fileFallback": "Archivo",
+    "noArtifacts": "Sin artefactos — revisa las plataformas seleccionadas y los mensajes de error.",
+    "envNeedDesktopOpen": "Abrir carpetas solo está disponible en la app de escritorio de Webify.",
+    "pathCopied": "Ruta copiada",
+    "jsonCopied": "JSON copiado",
+    "updateModeCancelled": "Modo de actualización cancelado",
+    "updatePrepareFailed": "No se pudo preparar la actualización: {error}",
+    "updateEmptyRequest": "El núcleo devolvió una solicitud de actualización vacía",
+    "updateLoaded": "Configuración del proyecto cargada. Código de versión actualizado a {versionCode} — elige un nuevo ZIP/HTML si es necesario y construye la actualización.",
+    "updateModeToast": "Modo de actualización: {packageId}",
+    "untitled": "Sin título",
+    "keySaved": "Clave de firma guardada",
+    "keyMissing": "Clave de firma no encontrada",
+    "updateMode": "Modo de actualización",
+    "lastBuilt": "Última compilación: {date}",
+    "update": "Actualizar",
+    "export": "Exportar",
+    "delete": "Eliminar",
+    "projectsChooseFolderFirst": "Primero elige la carpeta de salida en la pestaña Compilar.",
+    "projectsLoadFailed": "No se pudo leer la lista de proyectos: {error}",
+    "exportSaved": "Paquete de proyecto guardado: {path}. Muévelo a otro dispositivo e impórtalo allí.",
+    "exportSavedToast": "Paquete .webify-proj guardado",
+    "exportFailed": "No se pudo exportar el proyecto: {error}",
+    "projectFallback": "Proyecto",
+    "keyStateSaved": "guardado",
+    "keyStateMissing": "no encontrado",
+    "imported": "Proyecto “{name}” importado. Clave de firma: {keyState}.",
+    "projectImported": "Proyecto importado",
+    "importFailed": "No se pudo importar el paquete: {error}",
+    "projectFallbackLower": "proyecto",
+    "deleteConfirm": "¿Eliminar el proyecto “{name}” de Mis proyectos? La clave de firma se queda en la carpeta de salida — las actualizaciones con el mismo package_id seguirán instalándose sobre la versión antigua.",
+    "projectDeleted": "Proyecto eliminado",
+    "deleteFailed": "No se pudo eliminar el proyecto: {error}",
+    "envNeedDesktopBuild": "La compilación solo está disponible en la app de escritorio Webify (Tauri).",
+    "errAppName": "Ingresa el nombre de la app",
+    "errPlatforms": "Elige al menos una plataforma para compilar",
+    "errVersionCode": "El código de versión debe ser un número entero del 1 al 2100000000",
+    "errPin": "El código PIN debe tener entre 4 y 10 dígitos o dejarse vacío",
+    "errUpdateUrl": "El enlace del manifiesto de actualización debe comenzar con http:// o https://",
+    "errOutputDir": "Elige una carpeta para guardar el resultado",
+    "errPrepareRequest": "No se pudo preparar la solicitud: {error}",
+    "coreInfoFailed": "No se pudo obtener información del núcleo: {error}",
+    "tabThemes": "Temas",
+    "tabPlugins": "Plugins",
+    "themesEyebrow": "Temas de la aplicación",
+    "themesTitle": "Elige el aspecto de Webify",
+    "themesIntro": "Los temas cambian inmediatamente la paleta de la interfaz de escritorio de Webify. En la app de Android, el mismo tema también cambia el ícono del launcher y solicita un reinicio.",
+    "themesDesktopNote": "Tu elección se guarda en este dispositivo. La app de Android usa los mismos temas, incluido Watch_Dogs ctOS y su ícono de launcher.",
+    "themesActive": "Activo",
+    "themesApply": "Aplicar",
+    "themeIconCd": "Vista previa del tema",
+    "themeWatchdogsName": "Watch_Dogs · ctOS",
+    "themeWatchdogsDescription": "Aspecto vigilante de DedSec inspirado en el primer Watch_Dogs: interfaz ctOS en blanco y negro, enlaces de datos en cian y acentos glitch en rojo.",
+    "themeSynthwaveName": "Synthwave",
+    "themeSynthwaveDescription": "Neón magenta y cian sobre un cielo nocturno violeta con un sol retro a rayas y cuadrícula en el horizonte.",
+    "themeNordicName": "Nordic Frost",
+    "themeNordicDescription": "Azul marino ártico profundo con acentos de azul hielo y siluetas de montañas nevadas.",
+    "themeSolarName": "Llama Solar",
+    "themeSolarDescription": "Superficies marrones carbonizadas con rayos de ámbar fundido y reflejos rojos como brasas.",
+    "themeWebifyName": "Webify Clásico",
+    "themeWebifyDescription": "El aspecto nativo de Webify: verde azulado de Material 3 Expressive, superficies suaves color menta y toques brillantes, adaptándose a los temas claros y oscuros del sistema.",
+    "pluginsEyebrow": "Sistema de plugins",
+    "pluginsTitle": "Amplía las compilaciones de Webify",
+    "pluginsIntro": "Instala plugins ZIP con plugin.json. Los plugins habilitados inyectan su CSS, configuración y JavaScript en index.html durante la compilación, tanto en el dispositivo como sin conexión.",
+    "pluginsInstall": "Instalar ZIP",
+    "pluginsRefresh": "Actualizar",
+    "pluginsLoading": "Cargando plugins…",
+    "pluginsEmpty": "Aún no hay plugins. Actualiza para cargar plugins integrados o instala un ZIP con plugin.json.",
+    "pluginsBuiltin": "INTEGRADOS",
+    "pluginsAuthor": "por {author}",
+    "pluginsRemove": "Eliminar",
+    "pluginsRemoveConfirm": "¿Eliminar el plugin “{name}”?",
+    "pluginsNote": "Los plugins se almacenan en {dir}/.webify/plugins. Los plugins habilitados se inyectan en index.html durante la próxima compilación.",
+    "pluginsStorageUnknown": "Primero elige una carpeta de salida en la pestaña Construir.",
+    "pluginsInstalledToast": "Plugin “{name}” instalado.",
+    "pluginsEnabledToast": "Plugin “{name}” habilitado para la próxima compilación.",
+    "pluginsDisabledToast": "Plugin “{name}” deshabilitado.",
+    "pluginsRemovedToast": "Plugin eliminado.",
+    "pluginsLoadFailed": "No se pudieron leer los plugins: {error}",
+    "pluginsInstallFailed": "No se pudo instalar el plugin: {error}",
+    "pluginsToggleFailed": "No se pudo activar/desactivar el plugin: {error}",
+    "pluginsRemoveFailed": "No se pudo eliminar el plugin: {error}"
   }
 };
 
       var LANG_KEY = 'webify.lang';
-      var DEFAULT_APP_NAMES = [I18N.en.defaultAppName, I18N.ru.defaultAppName];
+      var SUPPORTED_LANGS = ['en', 'ru', 'uk', 'kk', 'es'];
+      var DEFAULT_APP_NAMES = SUPPORTED_LANGS.map(function (code) {
+        return I18N[code] && I18N[code].defaultAppName ? I18N[code].defaultAppName : I18N.en.defaultAppName;
+      });
 
       function detectLanguage() {
         var saved = storageGet(LANG_KEY);
-        if (saved === 'en' || saved === 'ru') return saved;
+        if (SUPPORTED_LANGS.indexOf(saved) !== -1) return saved;
         var nav = String(navigator.language || (navigator.languages && navigator.languages[0]) || 'en').toLowerCase();
-        return nav.indexOf('ru') === 0 ? 'ru' : 'en';
+        if (nav.indexOf('ru') === 0) return 'ru';
+        if (nav.indexOf('uk') === 0) return 'uk';
+        if (nav.indexOf('kk') === 0 || nav.indexOf('kz') === 0) return 'kk';
+        if (nav.indexOf('es') === 0) return 'es';
+        return 'en';
+      }
+
+      function localeCode() {
+        if (lang === 'ru') return 'ru-RU';
+        if (lang === 'uk') return 'uk-UA';
+        if (lang === 'kk') return 'kk-KZ';
+        if (lang === 'es') return 'es-ES';
+        return 'en-US';
       }
 
       var lang = detectLanguage();
@@ -2164,10 +3249,12 @@
         renderTemplates(state.info && state.info.templates ? state.info.templates : null);
         applyUpdateUi();
         if (state.view === 'result' && state.report) renderResult(state.report);
+        renderThemes();
+        renderPlugins();
       }
 
       function setLanguage(next) {
-        if (next !== 'en' && next !== 'ru') return;
+        if (SUPPORTED_LANGS.indexOf(next) === -1) return;
         lang = next;
         storageSet(LANG_KEY, lang);
         applyLanguage();
@@ -2932,19 +4019,28 @@
       }
 
       function renderTabs() {
-        var builderTab = $('tab-builder');
-        var projectsTab = $('tab-projects');
-        if (builderTab) builderTab.setAttribute('aria-selected', state.view === 'builder' ? 'true' : 'false');
-        if (projectsTab) projectsTab.setAttribute('aria-selected', state.view === 'projects' ? 'true' : 'false');
+        var map = {
+          builder: $('tab-builder'),
+          projects: $('tab-projects'),
+          themes: $('tab-themes'),
+          plugins: $('tab-plugins')
+        };
+        Object.keys(map).forEach(function (name) {
+          if (map[name]) map[name].setAttribute('aria-selected', state.view === name ? 'true' : 'false');
+        });
       }
 
       function showView(name) {
         state.view = name;
         var isBuilder = name === 'builder';
         var isProjects = name === 'projects';
+        var isThemes = name === 'themes';
+        var isPlugins = name === 'plugins';
         var isResult = name === 'result';
         $('view-builder').hidden = !isBuilder;
         $('view-projects').hidden = !isProjects;
+        $('view-themes').hidden = !isThemes;
+        $('view-plugins').hidden = !isPlugins;
         $('view-result').hidden = !isResult;
         var tabs = $('main-tabs');
         if (tabs) tabs.hidden = isResult;
@@ -2952,6 +4048,8 @@
         try { window.scrollTo(0, 0); } catch (e) { /* ничего */ }
         if (isResult) focusSoft('result-back');
         else if (isProjects) focusSoft('tab-projects');
+        else if (isThemes) { renderThemes(); focusSoft('tab-themes'); }
+        else if (isPlugins) { renderPlugins(); focusSoft('tab-plugins'); }
         else focusSoft('build-btn');
       }
 
@@ -3133,7 +4231,7 @@
         var n = Number(seconds) || 0;
         if (n <= 0) return '';
         try {
-          return new Date(n * 1000).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', {
+          return new Date(n * 1000).toLocaleString(localeCode(), {
             day: 'numeric', month: 'short', year: 'numeric',
             hour: '2-digit', minute: '2-digit'
           });
@@ -3539,6 +4637,226 @@
       }
 
       // -----------------------------------------------------------------
+      // 9b. App Themes
+      // -----------------------------------------------------------------
+      var APP_THEMES = [
+        { id: 'watchdogs', nameKey: 'themeWatchdogsName', descKey: 'themeWatchdogsDescription',
+          palette: { surface: '#000000', primary: '#19E3FF', highlight: '#FF2B3E', secondary: '#E8EDEF', onSurface: '#F4F7F8' }, glyph: 'ctOS',
+          image: 'data:image/jpeg;base64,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' },
+        { id: 'synthwave', nameKey: 'themeSynthwaveName', descKey: 'themeSynthwaveDescription',
+          palette: { surface: '#120725', primary: '#FF4FA8', highlight: '#FFE45C', secondary: '#40E4FF', onSurface: '#F7E9FF' }, glyph: 'SYN' },
+        { id: 'nordic', nameKey: 'themeNordicName', descKey: 'themeNordicDescription',
+          palette: { surface: '#07182B', primary: '#8BD3FF', highlight: '#E8F6FF', secondary: '#B8D9CC', onSurface: '#E4F2FF' }, glyph: 'ICE' },
+        { id: 'solar', nameKey: 'themeSolarName', descKey: 'themeSolarDescription',
+          palette: { surface: '#1B0F06', primary: '#FFB224', highlight: '#E8FF6A', secondary: '#FF8F5E', onSurface: '#FFF0DD' }, glyph: 'SOL' },
+        { id: 'webify', nameKey: 'themeWebifyName', descKey: 'themeWebifyDescription',
+          palette: { surface: '#006A60', primary: '#7BE2D2', highlight: '#E8F5A2', secondary: '#26A69A', onSurface: '#FFFFFF' }, glyph: 'W' }
+      ];
+
+      function themeById(id) {
+        for (var i = 0; i < APP_THEMES.length; i++) {
+          if (APP_THEMES[i].id === id) return APP_THEMES[i];
+        }
+        return APP_THEMES[APP_THEMES.length - 1];
+      }
+
+      function applyDesktopTheme(id, persist) {
+        var theme = themeById(id);
+        state.theme = theme.id;
+        if (theme.id === 'webify') document.documentElement.removeAttribute('data-theme');
+        else document.documentElement.setAttribute('data-theme', theme.id);
+        if (persist) storageSet(THEME_KEY, theme.id);
+        renderThemes();
+      }
+
+      function escapeHtml(text) {
+        return String(text === null || text === undefined ? '' : text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function renderThemes() {
+        var host = $('theme-list');
+        if (!host) return;
+        var html = '';
+        APP_THEMES.forEach(function (theme) {
+          var active = theme.id === state.theme;
+          var p = theme.palette;
+          html += '<article class="theme-card' + (active ? ' is-active' : '') + '" data-theme-card="' + theme.id + '">';
+          html += '<div class="theme-card-head">';
+          var avatar = theme.image
+            ? '<img src="' + theme.image + '" alt="">'
+            : escapeHtml(theme.glyph);
+          html += '<span class="theme-avatar" aria-hidden="true" style="background:' + p.surface + ';color:' + p.onSurface + ';border:2px solid ' + p.primary + ';">' + avatar + '</span>';
+          html += '<div><h3 class="theme-card-name">' + escapeHtml(t(theme.nameKey)) + '</h3>';
+          html += '<p class="plugin-meta">' + escapeHtml(t('themeIconCd')) + '</p></div></div>';
+          html += '<p class="theme-card-desc">' + escapeHtml(t(theme.descKey)) + '</p>';
+          html += '<div class="theme-swatches" aria-hidden="true">';
+          ['surface', 'primary', 'highlight', 'secondary', 'onSurface'].forEach(function (key) {
+            html += '<span class="theme-swatch" style="background:' + p[key] + '"></span>';
+          });
+          html += '</div>';
+          html += '<div class="theme-card-actions">';
+          if (active) {
+            html += '<button class="btn-tonal" type="button" disabled>' + escapeHtml(t('themesActive')) + '</button>';
+          } else {
+            html += '<button class="btn-primary" type="button" data-theme-apply="' + theme.id + '">' + escapeHtml(t('themesApply')) + '</button>';
+          }
+          html += '</div></article>';
+        });
+        host.innerHTML = html;
+      }
+
+      // -----------------------------------------------------------------
+      // 9c. Plugins
+      // -----------------------------------------------------------------
+      function renderPlugins() {
+        var host = $('plugin-list');
+        if (!host) return;
+        var note = $('plugins-storage-note');
+        var dir = state.outputDir.trim();
+        if (note) {
+          note.textContent = dir
+            ? t('pluginsNote', { dir: dir })
+            : t('pluginsStorageUnknown');
+        }
+        var installBtn = $('plugins-install');
+        var refreshBtn = $('plugins-refresh');
+        if (installBtn) installBtn.disabled = state.pluginsInstalling;
+        if (refreshBtn) refreshBtn.disabled = state.pluginsLoading;
+        if (state.pluginsLoading && state.plugins.length === 0) {
+          host.innerHTML = '<div class="plugin-empty"><p class="body-medium">' + escapeHtml(t('pluginsLoading')) + '</p></div>';
+          return;
+        }
+        if (!state.plugins.length) {
+          host.innerHTML = '<div class="plugin-empty"><p class="body-medium">' + escapeHtml(t('pluginsEmpty')) + '</p></div>';
+          return;
+        }
+        var html = '';
+        state.plugins.forEach(function (plugin) {
+          var id = String(plugin.id || '');
+          var name = String(plugin.name || id);
+          var htmlId = 'plugin-toggle-' + id.replace(/[^a-zA-Z0-9_-]/g, '_');
+          html += '<article class="plugin-card" data-plugin-card="' + escapeHtml(id) + '">';
+          html += '<div class="plugin-card-main">';
+          html += '<div class="plugin-info">';
+          html += '<h3 class="plugin-name">' + escapeHtml(name) + (plugin.builtin ? '<span class="plugin-badge">' + escapeHtml(t('pluginsBuiltin')) + '</span>' : '') + '</h3>';
+          html += '<p class="plugin-meta">' + escapeHtml(id + ' · ' + String(plugin.version || '')) + (plugin.author ? ' · ' + escapeHtml(t('pluginsAuthor', { author: plugin.author })) : '') + '</p>';
+          html += '<p class="plugin-desc">' + escapeHtml(plugin.description || '') + '</p>';
+          html += '</div>';
+          html += '<label class="plugin-switch" for="' + htmlId + '">';
+          html += '<input id="' + htmlId + '" type="checkbox" role="switch" data-plugin-toggle="' + escapeHtml(id) + '"' + (plugin.enabled ? ' checked' : '') + ' />';
+          html += '</label>';
+          html += '</div>';
+          if (!plugin.builtin) {
+            html += '<div class="plugin-card-actions"><button class="btn-tonal" type="button" data-plugin-remove="' + escapeHtml(id) + '">' + escapeHtml(t('pluginsRemove')) + '</button></div>';
+          }
+          html += '</article>';
+        });
+        host.innerHTML = html;
+      }
+
+      async function loadPlugins() {
+        clearNotice('plugins-notices');
+        if (!hasTauri) {
+          showEnvBanner();
+          renderPlugins();
+          return;
+        }
+        var dir = state.outputDir.trim();
+        if (!dir) {
+          state.plugins = [];
+          state.pluginsLoaded = true;
+          renderPlugins();
+          showNotice('plugins-notices', 'warn', t('pluginsStorageUnknown'));
+          return;
+        }
+        state.pluginsLoading = true;
+        renderPlugins();
+        try {
+          var list = await invoke('list_plugins', { storageDir: dir });
+          state.plugins = Array.isArray(list) ? list : [];
+          state.pluginsLoaded = true;
+        } catch (err) {
+          state.plugins = [];
+          showNotice('plugins-notices', 'error', t('pluginsLoadFailed', { error: errorText(err) }));
+        }
+        state.pluginsLoading = false;
+        renderPlugins();
+      }
+
+      async function installPlugin() {
+        clearNotice('plugins-notices');
+        if (!hasTauri) { showEnvBanner(); return; }
+        var dir = state.outputDir.trim();
+        if (!dir) {
+          showNotice('plugins-notices', 'warn', t('pluginsStorageUnknown'));
+          return;
+        }
+        try {
+          var zipPath = await invoke('pick_source_file', { kind: 'plugin' });
+          if (!zipPath) return;
+          state.pluginsInstalling = true;
+          renderPlugins();
+          var installed = await invoke('install_plugin_zip', { storageDir: dir, zipPath: String(zipPath) });
+          showToast(t('pluginsInstalledToast', { name: String((installed && installed.name) || '') }));
+          await loadPlugins();
+        } catch (err) {
+          showNotice('plugins-notices', 'error', t('pluginsInstallFailed', { error: errorText(err) }));
+        }
+        state.pluginsInstalling = false;
+        renderPlugins();
+      }
+
+      async function togglePlugin(pluginId, enabled) {
+        clearNotice('plugins-notices');
+        if (!hasTauri) { showEnvBanner(); return; }
+        var dir = state.outputDir.trim();
+        if (!dir) return;
+        try {
+          var updated = await invoke('set_plugin_enabled', {
+            storageDir: dir,
+            pluginId: pluginId,
+            enabled: !!enabled
+          });
+          state.plugins = state.plugins.map(function (plugin) {
+            return plugin.id === pluginId && updated ? updated : plugin;
+          });
+          renderPlugins();
+          showToast(t(enabled ? 'pluginsEnabledToast' : 'pluginsDisabledToast', {
+            name: String((updated && updated.name) || pluginId)
+          }));
+        } catch (err) {
+          showNotice('plugins-notices', 'error', t('pluginsToggleFailed', { error: errorText(err) }));
+          renderPlugins();
+        }
+      }
+
+      async function removePlugin(pluginId) {
+        clearNotice('plugins-notices');
+        if (!hasTauri) { showEnvBanner(); return; }
+        var dir = state.outputDir.trim();
+        if (!dir) return;
+        var plugin = null;
+        for (var i = 0; i < state.plugins.length; i++) {
+          if (state.plugins[i].id === pluginId) { plugin = state.plugins[i]; break; }
+        }
+        var name = plugin ? plugin.name : pluginId;
+        if (!window.confirm(t('pluginsRemoveConfirm', { name: name }))) return;
+        try {
+          await invoke('remove_plugin', { storageDir: dir, pluginId: pluginId });
+          state.plugins = state.plugins.filter(function (item) { return item.id !== pluginId; });
+          renderPlugins();
+          showToast(t('pluginsRemovedToast'));
+        } catch (err) {
+          showNotice('plugins-notices', 'error', t('pluginsRemoveFailed', { error: errorText(err) }));
+        }
+      }
+
+      // -----------------------------------------------------------------
       // 10. События
       // -----------------------------------------------------------------
       function onInputFilter(event, pattern, maxLen) {
@@ -3641,6 +4959,35 @@
           showView('projects');
           loadProjects();
         });
+        $('tab-themes').addEventListener('click', function () {
+          if (state.building) return;
+          showView('themes');
+        });
+        $('tab-plugins').addEventListener('click', function () {
+          if (state.building) return;
+          showView('plugins');
+          loadPlugins();
+        });
+        $('theme-list').addEventListener('click', function (event) {
+          var target = event.target;
+          var button = target && target.closest ? target.closest('button[data-theme-apply]') : null;
+          if (!button) return;
+          applyDesktopTheme(button.getAttribute('data-theme-apply'), true);
+        });
+        $('plugin-list').addEventListener('change', function (event) {
+          var input = event.target;
+          if (!input || !input.getAttribute) return;
+          var id = input.getAttribute('data-plugin-toggle');
+          if (id) togglePlugin(id, !!input.checked);
+        });
+        $('plugin-list').addEventListener('click', function (event) {
+          var target = event.target;
+          var button = target && target.closest ? target.closest('button[data-plugin-remove]') : null;
+          if (!button) return;
+          removePlugin(button.getAttribute('data-plugin-remove'));
+        });
+        $('plugins-install').addEventListener('click', installPlugin);
+        $('plugins-refresh').addEventListener('click', loadPlugins);
         $('update-cancel').addEventListener('click', function () { exitUpdateMode(false); });
         $('projects-refresh').addEventListener('click', loadProjects);
         $('projects-import').addEventListener('click', importProject);
@@ -3651,6 +4998,8 @@
       // 11. Старт
       // -----------------------------------------------------------------
       function init() {
+        var savedTheme = storageGet(THEME_KEY);
+        applyDesktopTheme(themeById(savedTheme || 'webify').id, false);
         bindEvents();
         applyLanguage();
         renderHero();

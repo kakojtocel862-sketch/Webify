@@ -290,6 +290,7 @@ Workflow запускается на push в `main`/`master`, pull request, `wor
 
 | Job | Что делает | Артефакт |
 | --- | --- | --- |
+| `prepare-release` | Для push в `main`/`master` и `workflow_dispatch` вычисляет следующую версию (для тега берёт версию из `Cargo.toml`) и готовит файлы версии для сборок, пока не коммитя их | `release-version-files` |
 | `core-tests` | `cargo test -p webify-core --lib` | — |
 | `detect-apps` | Проверяет, есть ли в репозитории `android-app` / `desktop-app` | outputs `android`, `desktop` |
 | `android-template` | Перегенерирует иконки, собирает `app-release-unsigned.apk` шаблона | `base-template` |
@@ -297,7 +298,7 @@ Workflow запускается на push в `main`/`master`, pull request, `wor
 | `rust-android-libs` | Скачивает шаблоны в `core-rust/templates/`, собирает `libwebify_core.so` под `arm64-v8a`, `armeabi-v7a`, `x86_64` (NDK `27.0.12077973`, `cargo-ndk`, API 24) и генерирует Kotlin-биндинги UniFFI | `webify-jni-libs`, `webify-kotlin-bindings` |
 | `android-app` | Собирает APK-сборщик Webify: Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, Compose; jniLibs и Kotlin-биндинги UniFFI кладутся в `app/src/main/` | `android-app-release` (APK, AAB) |
 | `desktop-app` | Матрица Linux / Windows / macOS: `npm run tauri build -- --bundles deb,appimage` / `nsis` / `app,dmg`; шаблоны раннеров кладутся в `core-rust/templates` | `desktop-app-linux`, `desktop-app-windows`, `desktop-app-macos` |
-| `release` | По тегу `v*` (когда обязательные job'ы успешны) собирает архив `webify-core-<тег>.zip`, APK и desktop-бандлы и публикует GitHub Release через `gh` | `release-files` |
+| `release` | Финальный шаг после успешной сборки и тестов: распаковывает архивы сборки, находит файлы приложений, именует ассеты `Webify_<версия>_<платформа>_<архитектура>.<расширение>`, затем (для `main`/`master` и `workflow_dispatch`) коммитит бамп версии, создаёт тег и публикует GitHub Release через `gh` | `release-files` |
 
 Что ожидают job'ы приложений:
 
@@ -314,7 +315,14 @@ Workflow запускается на push в `main`/`master`, pull request, `wor
 `release` не публикуется, если упал или отменён любой из job'ов, включая приложения.
 
 Релизы **0.1.0** (тег `Beta`) и **0.1.1** (тег `0.1.1`) опубликованы из
-артефактов CI; job `release` для следующих версий запускается по тегам `v*`.
+артефактов CI. Следующие релизы создаёт финальный job `release` в `build.yml`:
+push в `main`/`master` по умолчанию поднимает patch-версию (`workflow_dispatch`
+позволяет выбрать patch/minor/major), а теги `0.1.3` / `v0.1.3` публикуют
+существующий тег. Ассеты релиза именуются по шаблону
+`Webify_<версия>_<платформа>_<архитектура>.<расширение>` (например,
+`Webify_0.1.4_android_universal.apk`, `Webify_0.1.4_windows_x64.exe`,
+`Webify_0.1.4_linux_x64.deb`, `Webify_0.1.4_linux_x64.appimage`,
+`Webify_0.1.4_macos_universal.dmg` и `Webify_0.1.4_core_universal.zip`).
 
 ---
 

@@ -298,9 +298,11 @@ fun rememberReducedMotion(): Boolean {
 
 @Composable
 fun WebifyTheme(content: @Composable () -> Unit) {
+    val themeId = AppThemeRuntime.selectedId
+    val theme = AppThemeStore.findById(themeId) ?: AppThemeStore.defaultTheme
     val dark = isSystemInDarkTheme()
-    val palette = if (dark) DarkWColors else LightWColors
-    val scheme = remember(dark) { palette.toColorScheme(dark) }
+    val palette = theme.palette(dark)
+    val scheme = remember(theme.id, dark) { palette.toColorScheme(dark) }
     val reducedMotion = rememberReducedMotion()
 
     CompositionLocalProvider(

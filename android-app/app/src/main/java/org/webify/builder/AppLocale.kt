@@ -7,7 +7,8 @@ import android.content.res.Configuration
 import java.util.Locale
 
 /**
- * Язык интерфейса: системный (по умолчанию), English или Русский.
+ * Язык интерфейса: системный (по умолчанию), English, Русский, Українська,
+ * Қазақша или Español.
  *
  * Выбор хранится в SharedPreferences. Activity оборачивает базовый контекст
  * в [attachBaseContext] до создания разметки, а ViewModel (у которого контекст
@@ -20,6 +21,9 @@ object AppLocale {
     const val SYSTEM = "system"
     const val ENGLISH = "en"
     const val RUSSIAN = "ru"
+    const val UKRAINIAN = "uk"
+    const val KAZAKH = "kk"
+    const val SPANISH = "es"
 
     fun selected(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -36,6 +40,9 @@ object AppLocale {
         val choice = selected(base)
         val locale = when (choice) {
             RUSSIAN -> Locale.forLanguageTag("ru")
+            UKRAINIAN -> Locale.forLanguageTag("uk")
+            KAZAKH -> Locale.forLanguageTag("kk")
+            SPANISH -> Locale.forLanguageTag("es")
             ENGLISH -> Locale.ENGLISH
             else -> base.resources.configuration.locales[0]
         }
