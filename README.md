@@ -293,7 +293,7 @@ The workflow runs on pushes to `main`/`master`, pull requests,
 
 | Job | What it does | Artifact |
 | --- | --- | --- |
-| `prepare-release` | Computes the next version for pushes to `main`/`master` and `workflow_dispatch` (or uses `Cargo.toml` for a tag) and prepares version files for the builds without committing them yet | `release-version-files` |
+| `prepare-release` | For pushes to `main`/`master` and `workflow_dispatch`: releases the current `Cargo.toml` version if its tag does not exist yet, otherwise computes the next version (or uses `Cargo.toml` for a tag); prepares version files for the builds without committing them yet | `release-version-files` |
 | `core-tests` | `cargo test -p webify-core --lib` | — |
 | `detect-apps` | Checks whether `android-app` / `desktop-app` exist in the repository | outputs `android`, `desktop` |
 | `android-template` | Regenerates icons and builds the template's `app-release-unsigned.apk` | `base-template` |
@@ -301,7 +301,7 @@ The workflow runs on pushes to `main`/`master`, pull requests,
 | `rust-android-libs` | Downloads the templates into `core-rust/templates/`, builds `libwebify_core.so` for `arm64-v8a`, `armeabi-v7a`, `x86_64` (NDK `27.0.12077973`, `cargo-ndk`, API 24) and generates UniFFI Kotlin bindings | `webify-jni-libs`, `webify-kotlin-bindings` |
 | `android-app` | Builds the Webify APK builder: Gradle 8.11.1, AGP 8.7.3, Kotlin 2.0.21, Compose; jniLibs and UniFFI Kotlin bindings are copied into `app/src/main/` | `android-app-release` (APK, AAB) |
 | `desktop-app` | Linux / Windows / macOS matrix: `npm run tauri build -- --bundles deb,appimage` / `nsis` / `app,dmg`; runner templates are placed into `core-rust/templates` | `desktop-app-linux`, `desktop-app-windows`, `desktop-app-macos` |
-| `release` | Final step after all builds/tests succeed: unpacks build archives, finds the app files, names assets `Webify_<version>_<platform>_<architecture>.<ext>`, then (for `main`/`master` and `workflow_dispatch`) commits the version bump, creates the tag and publishes the GitHub Release via `gh` | `release-files` |
+| `release` | Final step after all builds/tests succeed: unpacks build archives, finds the app files, names assets `Webify_<version>_<platform>_<architecture>.<ext>`, then (for `main`/`master` and `workflow_dispatch`) commits the version bump when needed, creates the tag and publishes the GitHub Release via `gh` | `release-files` |
 
 What the app jobs expect:
 
@@ -322,13 +322,15 @@ cancelled.
 
 Releases **0.1.0** (tag `Beta`) and **0.1.1** (tag `0.1.1`) were published from
 CI artifacts. Future releases are created automatically by the final `release`
-job of `build.yml`: pushes to `main`/`master` bump the patch version by default
-(`workflow_dispatch` can choose patch/minor/major), while tags `0.1.3` / `v0.1.3`
-publish an existing tag. Release assets use the naming pattern
+job of `build.yml`: pushes to `main`/`master` and `workflow_dispatch` publish
+the current `Cargo.toml` version (for example **0.1.3**) if its tag does not
+exist yet; once that tag exists, the next release bumps the patch version by
+default (`workflow_dispatch` can choose patch/minor/major). Tags `0.1.3` /
+`v0.1.3` publish an existing tag. Release assets use the naming pattern
 `Webify_<version>_<platform>_<architecture>.<ext>` (for example
-`Webify_0.1.4_android_universal.apk`, `Webify_0.1.4_windows_x64.exe`,
-`Webify_0.1.4_linux_x64.deb`, `Webify_0.1.4_linux_x64.appimage`,
-`Webify_0.1.4_macos_universal.dmg`, and `Webify_0.1.4_core_universal.zip`).
+`Webify_0.1.3_android_universal.apk`, `Webify_0.1.3_windows_x64.exe`,
+`Webify_0.1.3_linux_x64.deb`, `Webify_0.1.3_linux_x64.appimage`,
+`Webify_0.1.3_macos_universal.dmg`, and `Webify_0.1.3_core_universal.zip`).
 
 ---
 

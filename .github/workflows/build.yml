@@ -12,9 +12,11 @@ name: Build
 #                                    с ассетами Webify_ВЕРСИЯ_ПЛАТФОРМА_АРХИТЕКТУРА
 #
 # Push в main/master и workflow_dispatch запускают сборку и автоматический
-# релиз (patch по умолчанию, можно выбрать minor/major; коммиты с
-# [skip release] или chore(release): только собираются). Теги 0.1.3 / v0.1.3
-# публикуют релиз существующего тега. Pull request — только сборка и тесты.
+# релиз: если тега для версии из Cargo.toml ещё нет, публикуется она без бампа
+# (например, 0.1.3), иначе версия поднимается (patch по умолчанию, можно
+# выбрать minor/major; коммиты с [skip release] или chore(release): только
+# собираются). Теги 0.1.3 / v0.1.3 публикуют релиз существующего тега.
+# Pull request — только сборка и тесты.
 # GitHub Release публикуется только в финальном job `release` после успешной
 # сборки всех платформ и тестов.
 
@@ -52,11 +54,13 @@ env:
 jobs:
   # -------------------------------------------------------------------------
   # 0. Подготовка версии релиза.
-  #    Для push в main/master и workflow_dispatch заранее считает следующую
-  #    версию и готовит обновлённые файлы версии, чтобы все сборки получили
-  #    новый versionName. Сам коммит/тег/релиз создаётся только в финальном
-  #    job `release` после успешной сборки. Для тега версия берётся из
-  #    Cargo.toml, для pull request — только сборка без релиза.
+  #    Для push в main/master и workflow_dispatch: если тега для текущей
+  #    версии из Cargo.toml ещё нет на origin, релизит её как есть без бампа;
+  #    если тег уже есть — считает следующую версию и готовит обновлённые
+  #    файлы версии, чтобы все сборки получили новый versionName. Сам
+  #    коммит/тег/релиз создаётся только в финальном job `release` после
+  #    успешной сборки. Для тега версия берётся из Cargo.toml, для pull
+  #    request — только сборка без релиза.
   # -------------------------------------------------------------------------
   prepare-release:
     name: Prepare release version
@@ -67,6 +71,7 @@ jobs:
       old_version: ${{ steps.plan.outputs.old_version }}
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
+      needs_tag: ${{ steps.plan.outputs.needs_tag }}
     steps:
       - uses: actions/checkout@v4
 
@@ -87,20 +92,35 @@ jobs:
           fi
           RELEASE=false
           NEEDS_BUMP=false
+          NEEDS_TAG=false
           VERSION="$CUR"
           TAG=""
+          CUR_TAG_EXISTS=false
+          if git ls-remote --exit-code --tags origin "refs/tags/$CUR" >/dev/null 2>&1; then
+            CUR_TAG_EXISTS=true
+          fi
           if [ "$REF_TYPE" = "tag" ]; then
             RELEASE=true
             TAG="$REF_NAME"
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             RELEASE=true
-            NEEDS_BUMP=true
+            if [ "$CUR_TAG_EXISTS" = "true" ]; then
+              NEEDS_BUMP=true
+            else
+              TAG="$CUR"
+              NEEDS_TAG=true
+            fi
           elif [ "$EVENT_NAME" = "push" ]; then
             case "$COMMIT_MESSAGE" in
               "[skip release]"*|"chore(release):"*) ;;
               *)
                 RELEASE=true
-                NEEDS_BUMP=true
+                if [ "$CUR_TAG_EXISTS" = "true" ]; then
+                  NEEDS_BUMP=true
+                else
+                  TAG="$CUR"
+                  NEEDS_TAG=true
+                fi
                 ;;
             esac
           fi
@@ -129,6 +149,7 @@ jobs:
             fi
             VERSION="$NEW"
             TAG="$NEW"
+            NEEDS_TAG=true
           fi
           {
             echo "old_version=$CUR"
@@ -136,8 +157,9 @@ jobs:
             echo "tag=$TAG"
             echo "release=$RELEASE"
             echo "needs_bump=$NEEDS_BUMP"
+            echo "needs_tag=$NEEDS_TAG"
           } >> "$GITHUB_OUTPUT"
-          echo "Версия: $CUR -> $VERSION, релиз=$RELEASE, бамп=$NEEDS_BUMP, тег=$TAG"
+          echo "Версия: $CUR -> $VERSION, релиз=$RELEASE, бамп=$NEEDS_BUMP, тег=$TAG, создать тег=$NEEDS_TAG"
 
       - name: Обновить версию в файлах для сборок
         if: steps.plan.outputs.needs_bump == 'true'
@@ -920,7 +942,7 @@ jobs:
           (cd core-assets && zip -qr "$GITHUB_WORKSPACE/release-assets/Webify_${VERSION}_core_universal.zip" templates jniLibs kotlin)
           ls -lhR release-assets
 
-      - name: Закоммитить версию и создать тег
+      - name: Закоммитить новую версию
         if: needs.prepare-release.outputs.needs_bump == 'true'
         env:
           OLD: ${{ needs.prepare-release.outputs.old_version }}
@@ -938,8 +960,21 @@ jobs:
             exit 1
           fi
           git commit -m "chore(release): $NEW"
-          git tag -a "$TAG" -m "Webify $NEW"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Создать тег и запушить
+        if: needs.prepare-release.outputs.needs_tag == 'true'
+        env:
+          VERSION: ${{ needs.prepare-release.outputs.version }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+          NEEDS_BUMP: ${{ needs.prepare-release.outputs.needs_bump }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$NEEDS_BUMP" = "true" ]; then
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+          git tag -a "$TAG" -m "Webify $VERSION"
           git push origin "refs/tags/$TAG"
 
       - name: Опубликовать GitHub Release
