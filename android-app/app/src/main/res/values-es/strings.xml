@@ -233,8 +233,8 @@
     <string name="theme_icon_cd">Icono del tema de la aplicación</string>
     <string name="theme_apply">Aplicar</string>
     <string name="theme_active">Activo</string>
-    <string name="theme_watchdogs_name">Watch_Dogs · ctOS</string>
-    <string name="theme_watchdogs_description">Aspecto de vigilante de DedSec inspirado en el primer Watch_Dogs: interfaz ctOS en blanco y negro, enlaces de datos cian y detalles de fallas en rojo.</string>
+    <string name="theme_fox_name">Zorro</string>
+    <string name="theme_fox_description">Interfaz sigilosa en blanco y negro con un emblema de zorro dibujado a pincel, enlaces de datos cian y acentos de fallo en rojo.</string>
     <string name="theme_synthwave_name">Synthwave</string>
     <string name="theme_synthwave_description">Neón magenta y cian sobre un cielo nocturno violeta con un sol retro rayado y una cuadrícula de horizonte.</string>
     <string name="theme_nordic_name">Escarcha nórdica</string>

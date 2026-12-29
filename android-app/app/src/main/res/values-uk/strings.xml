@@ -233,8 +233,8 @@
     <string name="theme_icon_cd">Значок теми програми</string>
     <string name="theme_apply">Застосувати</string>
     <string name="theme_active">Активний</string>
-    <string name="theme_watchdogs_name">Watch_Dogs · ctOS</string>
-    <string name="theme_watchdogs_description">Стиль месника DedSec, натхненний першою Watch_Dogs: чорно-білий інтерфейс ctOS, блакитні лінії даних і червоні глітч-акценти.</string>
+    <string name="theme_fox_name">Лис</string>
+    <string name="theme_fox_description">Чорно-білий інтерфейс у стилі скритності з намальованою пензлем емблемою лиса, блакитними лініями даних і червоними глітч-акцентами.</string>
     <string name="theme_synthwave_name">Synthwave</string>
     <string name="theme_synthwave_description">Неоновий пурпуровий і блакитний над фіолетовим нічним небом із смугастою ретро сонцем і сіткою горизонту.</string>
     <string name="theme_nordic_name">Nordic Frost</string>

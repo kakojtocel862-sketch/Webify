@@ -4,7 +4,7 @@
     <color name="ic_launcher_background">#006A60</color>
     <!-- Цвет системного фона окна до первой отрисовки Compose. -->
     <color name="webify_surface">#F4FBF7</color>
-    <color name="ic_launcher_watchdogs_background">#000000</color>
+    <color name="ic_launcher_fox_background">#000000</color>
     <color name="ic_launcher_synthwave_background">#160A2E</color>
     <color name="ic_launcher_nordic_background">#07182B</color>
     <color name="ic_launcher_solar_background">#241207</color>

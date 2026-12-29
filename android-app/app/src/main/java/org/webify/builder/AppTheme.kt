@@ -43,10 +43,10 @@ data class AppThemeOption(
 }
 
 // ---------------------------------------------------------------------------
-// Палитры авторских тем (первая — Watch_Dogs 1 / ctOS)
+// Палитры авторских тем (первая — «Лис» / Fox)
 // ---------------------------------------------------------------------------
 
-private val WatchDogsColors = WColors(
+private val FoxColors = WColors(
     surface = Color(0xFF000000),
     onSurface = Color(0xFFF4F7F8),
     onSurfaceVariant = Color(0xFF9AA7AC),
@@ -171,13 +171,13 @@ object AppThemeStore {
     /** Порядок карточек в разделе «Темы»: авторские темы, затем базовые. */
     val themes: List<AppThemeOption> = listOf(
         AppThemeOption(
-            id = "watchdogs",
-            nameRes = R.string.theme_watchdogs_name,
-            descriptionRes = R.string.theme_watchdogs_description,
-            aliasName = "org.webify.builder.MainActivityWatchDogs",
-            iconRes = R.drawable.theme_preview_watchdogs,
-            lightPalette = WatchDogsColors,
-            darkPalette = WatchDogsColors,
+            id = "fox",
+            nameRes = R.string.theme_fox_name,
+            descriptionRes = R.string.theme_fox_description,
+            aliasName = "org.webify.builder.MainActivityFox",
+            iconRes = R.drawable.theme_preview_fox,
+            lightPalette = FoxColors,
+            darkPalette = FoxColors,
         ),
         AppThemeOption(
             id = "synthwave",

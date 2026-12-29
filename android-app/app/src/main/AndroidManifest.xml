@@ -37,12 +37,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityWatchDogs"
+            android:name=".MainActivityFox"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_watchdogs"
+            android:icon="@mipmap/ic_launcher_fox"
             android:label="@string/app_name"
-            android:roundIcon="@mipmap/ic_launcher_watchdogs_round"
+            android:roundIcon="@mipmap/ic_launcher_fox_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

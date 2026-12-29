@@ -233,8 +233,8 @@
     <string name="theme_icon_cd">Иконка темы приложения</string>
     <string name="theme_apply">Применить</string>
     <string name="theme_active">Активна</string>
-    <string name="theme_watchdogs_name">Watch_Dogs · ctOS</string>
-    <string name="theme_watchdogs_description">Облик DedSec в духе первой Watch_Dogs: чёрно-белый интерфейс ctOS, голубые линии данных и красные глитч-акценты.</string>
+    <string name="theme_fox_name">Лис</string>
+    <string name="theme_fox_description">Чёрно-белый скрытный интерфейс с нарисованной кистью эмблемой лиса, голубыми линиями данных и красными глитч-акцентами.</string>
     <string name="theme_synthwave_name">Synthwave</string>
     <string name="theme_synthwave_description">Неоновый пурпур и циан на фиолетовом ночном небе с полосатым ретро-солнцем и сеткой горизонта.</string>
     <string name="theme_nordic_name">Nordic Frost</string>

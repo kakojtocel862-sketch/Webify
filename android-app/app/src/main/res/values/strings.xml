@@ -233,8 +233,8 @@
     <string name="theme_icon_cd">App theme icon</string>
     <string name="theme_apply">Apply</string>
     <string name="theme_active">Active</string>
-    <string name="theme_watchdogs_name">Watch_Dogs · ctOS</string>
-    <string name="theme_watchdogs_description">DedSec vigilante look inspired by the first Watch_Dogs: black and white ctOS interface, cyan data links and red glitch accents.</string>
+    <string name="theme_fox_name">Fox</string>
+    <string name="theme_fox_description">Black-and-white stealth interface with a brush-drawn fox emblem, cyan data links and red glitch accents.</string>
     <string name="theme_synthwave_name">Synthwave</string>
     <string name="theme_synthwave_description">Neon magenta and cyan over a violet night sky with a striped retro sun and horizon grid.</string>
     <string name="theme_nordic_name">Nordic Frost</string>

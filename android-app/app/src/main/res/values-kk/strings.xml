@@ -233,8 +233,8 @@
     <string name="theme_icon_cd">Қолданба тақырыбы белгішесі</string>
     <string name="theme_apply">Қолдану</string>
     <string name="theme_active">Белсенді</string>
-    <string name="theme_watchdogs_name">Watch_Dogs · ctOS</string>
-    <string name="theme_watchdogs_description">Бірінші Watch_Dogs ойынынан шабыт алған DedSec стилі: ақ-қара ctOS интерфейсі, көк деректер желілері және қызыл глитч акценттері.</string>
+    <string name="theme_fox_name">Түлкі</string>
+    <string name="theme_fox_description">Қылқаламмен салынған түлкі белгісі, көк деректер желілері және қызыл глитч акценттері бар қара-ақ жасырын интерфейс.</string>
     <string name="theme_synthwave_name">Synthwave</string>
     <string name="theme_synthwave_description">Жолақты ретро күн мен көкжиек торы бар күлгін түнгі аспан үстіндегі неон күлгін және көгілдір.</string>
     <string name="theme_nordic_name">Солтүстік аяз</string>

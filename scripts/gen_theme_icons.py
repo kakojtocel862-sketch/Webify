@@ -3,9 +3,8 @@
 
 Each theme gets its own legacy + round + adaptive foreground/monochrome
 mipmaps named ``ic_launcher_<id>*`` plus an adaptive-icon XML in
-``mipmap-anydpi-v26``. The Watch_Dogs ctOS icon is derived from the
-attached user picture ``assets/themes/watchdogs.jpg``; the remaining
-themes are drawn procedurally so they can be regenerated offline.
+``mipmap-anydpi-v26``. Every theme icon is drawn procedurally so the
+whole set can be regenerated offline without external artwork.
 
 It also writes plain raster previews to ``drawable-xxhdpi/theme_preview_<id>.png``.
 They deliberately have no adaptive-icon XML counterpart: Compose
@@ -18,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import random
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DENSITIES = {"mdpi": 1.0, "hdpi": 1.5, "xhdpi": 2.0, "xxhdpi": 3.0, "xxxhdpi": 4.0}
 
 THEME_BACKGROUNDS = {
-    "watchdogs": "#000000",
+    "fox": "#000000",
     "synthwave": "#160A2E",
     "nordic": "#07182B",
     "solar": "#241207",
@@ -53,18 +53,127 @@ def adaptive_layer(layer: Image.Image, canvas_px: int, scale: float = 0.72) -> I
     return canvas
 
 
-def watchdogs_assets() -> tuple[Image.Image, Image.Image, Image.Image]:
-    src = Image.open(ROOT / "assets" / "themes" / "watchdogs.jpg").convert("RGB")
-    src = src.resize((1024, 1024), Image.Resampling.LANCZOS)
-    master = src.convert("RGBA")
-    # Extract the white ctOS mark as alpha and put it on transparency.
-    gray = src.convert("L")
-    white = Image.new("RGBA", src.size, (255, 255, 255, 0))
-    # Boost contrast so JPEG noise in the black background stays clear.
-    alpha = gray.point(lambda v: 0 if v < 38 else min(255, int((v - 38) * 255 / 150)))
-    white.putalpha(alpha)
-    fg = white
-    mono = white
+def _brush_stroke(draw: ImageDraw.ImageDraw, points: list[tuple[float, float]],
+                  width: float, color: tuple[int, int, int, int],
+                  rng: random.Random, taper: float = 0.35) -> None:
+    """Draw a dry-brush stroke as densely packed ellipses with pressure noise."""
+    if len(points) < 2:
+        return
+    dists = [0.0]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        dists.append(dists[-1] + math.hypot(x1 - x0, y1 - y0))
+    total = dists[-1]
+    if total <= 0:
+        return
+    step = 2.5
+    n = max(2, int(total / step))
+    seg = 0
+    for i in range(n + 1):
+        d = total * i / n
+        while seg < len(dists) - 2 and d > dists[seg + 1]:
+            seg += 1
+        seg_len = dists[seg + 1] - dists[seg]
+        t = 0.0 if seg_len == 0 else (d - dists[seg]) / seg_len
+        (x0, y0), (x1, y1) = points[seg], points[seg + 1]
+        x = x0 + (x1 - x0) * t
+        y = y0 + (y1 - y0) * t
+        progress = d / total
+        edge = min(progress, 1.0 - progress)
+        pressure = 1.0
+        if taper > 0:
+            pressure *= min(1.0, 0.35 + edge / taper)
+        pressure *= 0.88 + 0.12 * math.sin(progress * math.pi * 7 + rng.random() * 0.4)
+        pressure *= 0.9 + 0.2 * rng.random()
+        r = max(1.0, width * pressure * 0.5)
+        jx = x + rng.uniform(-1.5, 1.5)
+        jy = y + rng.uniform(-1.5, 1.5)
+        draw.ellipse((jx - r, jy - r, jx + r, jy + r), fill=color)
+
+
+def _fox_ink(size: int) -> Image.Image:
+    """Original brush-ring fox monogram: angular F inside a rough circle."""
+    rng = random.Random(0xF0F1)
+    ink = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(ink)
+    white = (255, 255, 255, 255)
+    cx = cy = size / 2
+
+    # Hand-painted ring with a small break at the upper right.
+    radius = size * 0.375
+    thickness = size * 0.052
+    start_angle = -0.22
+    end_angle = math.tau - 0.46
+    ring_pts = []
+    steps = 96
+    for i in range(steps + 1):
+        a = start_angle + (end_angle - start_angle) * i / steps
+        wobble = math.sin(a * 3.0) * size * 0.006 + rng.uniform(-1, 1) * size * 0.002
+        r = radius + wobble
+        ring_pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    _brush_stroke(draw, ring_pts, thickness, white, rng, taper=0.18)
+    # Dry-brush echo arcs.
+    arc_pts = []
+    for i in range(56):
+        a = 0.55 + (math.tau - 0.95) * i / 55
+        arc_pts.append((cx + math.cos(a) * (radius + size * 0.022),
+                        cy + math.sin(a) * (radius + size * 0.022)))
+    _brush_stroke(draw, arc_pts, thickness * 0.17, (255, 255, 255, 190), rng, taper=0.5)
+
+    # Slanted angular F monogram.
+    stem_top = (size * 0.475, size * 0.285)
+    stem_bottom = (size * 0.365, size * 0.735)
+    top_right = (size * 0.715, size * 0.285)
+    mid_right = (size * 0.640, size * 0.505)
+    mid_left = (size * 0.425, size * 0.505)
+    stroke = size * 0.078
+    _brush_stroke(draw, [stem_top, stem_bottom], stroke, white, rng, taper=0.12)
+    _brush_stroke(draw, [stem_top, top_right], stroke, white, rng, taper=0.12)
+    _brush_stroke(draw, [mid_left, mid_right], stroke * 0.94, white, rng, taper=0.12)
+
+    # Small glitch cuts through the monogram and ring.
+    bands = [
+        (int(size * 0.350), int(size * 0.372), -int(size * 0.022)),
+        (int(size * 0.560), int(size * 0.584), int(size * 0.020)),
+        (int(size * 0.650), int(size * 0.666), -int(size * 0.016)),
+    ]
+    glitched = ink.copy()
+    for y0, y1, dx in bands:
+        strip = ink.crop((0, y0, size, y1))
+        glitched.paste((0, 0, 0, 0), (0, y0, size, y1))
+        # Wrap the displaced strip so the logo stays inside the canvas.
+        if dx >= 0:
+            shifted = Image.new("RGBA", (size, y1 - y0), (0, 0, 0, 0))
+            shifted.alpha_composite(strip.crop((0, 0, size - dx, y1 - y0)), (dx, 0))
+            shifted.alpha_composite(strip.crop((size - dx, 0, size, y1 - y0)), (0, 0))
+        else:
+            dx = -dx
+            shifted = Image.new("RGBA", (size, y1 - y0), (0, 0, 0, 0))
+            shifted.alpha_composite(strip.crop((dx, 0, size, y1 - y0)), (0, 0))
+            shifted.alpha_composite(strip.crop((0, 0, dx, y1 - y0)), (size - dx, 0))
+        glitched.alpha_composite(shifted, (0, y0))
+    return glitched
+
+
+def fox_assets() -> tuple[Image.Image, Image.Image, Image.Image]:
+    size = 1024
+    ink = _fox_ink(size)
+    bg = Image.new("RGB", (size, size), "#000000")
+    master = bg.convert("RGBA")
+
+    def tinted(dx: int, dy: int, color: tuple[int, int, int]) -> Image.Image:
+        layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        rgb = Image.new("RGB", (size, size), color)
+        layer.paste(rgb, (0, 0))
+        layer.putalpha(ink.getchannel("A"))
+        out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        out.alpha_composite(layer, (dx, dy))
+        return out
+
+    master.alpha_composite(tinted(-12, 5, (25, 227, 255)))
+    master.alpha_composite(tinted(12, -5, (255, 43, 62)))
+    master.alpha_composite(ink)
+    fg = ink
+    mono = ink
     return master, fg, mono
 
 
@@ -176,7 +285,7 @@ def solar_assets() -> tuple[Image.Image, Image.Image, Image.Image]:
 
 
 ASSETS = {
-    "watchdogs": watchdogs_assets,
+    "fox": fox_assets,
     "synthwave": synthwave_assets,
     "nordic": nordic_assets,
     "solar": solar_assets,

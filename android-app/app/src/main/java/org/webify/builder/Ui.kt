@@ -3226,10 +3226,10 @@ private fun ThemesTab(vm: WebifyViewModel) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ThemeSwatch(preview.surface, preview.primary, preview.highlight, preview.onSurface)
-                    if (theme.id == "watchdogs") {
+                    if (theme.id == "fox") {
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "ctOS // GLITCH",
+                            text = "FOX // GLITCH",
                             style = MaterialTheme.typography.labelSmall,
                             color = preview.highlight,
                         )
