@@ -127,10 +127,12 @@ of the builders), and **0.1.0** (tag `Beta`),
 site. If the archive already contains `dist/`, `build/` or `out/` (or the folder
 has one nested inside), Webify automatically packages that ready build instead
 of the raw source. If there is no build yet, the desktop app runs
-`npm install` + `npm run build` when Node.js/npm is installed; on Android (or
-without npm) the build stops with an actionable message instead of producing an
-app that shows a blank white screen. A plain static site and a folder with
-`dist/index.html` keep working as before.
+`npm install` + `npm run build` when Node.js/npm is installed. When npm is
+unavailable (for example in the Android app) or the npm build fails, Webify
+packages the project with its built-in web runtime: Babel standalone transpiles
+TS/TSX and JSX directly inside WebView, while npm packages are loaded from
+esm.sh (internet access is needed for those packages on first launch). A plain
+static site and a folder with `dist/index.html` keep working as before.
 
 | Platform | What `webify-core` does | Output file |
 | --- | --- | --- |

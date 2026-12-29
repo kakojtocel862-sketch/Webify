@@ -14,6 +14,11 @@ use crate::config::{html_escape, normalize_url, sanitize_entry};
 use crate::error::{Result, WebifyError};
 use crate::types::SourceKind;
 
+/// Встроенный веб-рантайм для сборки Google AI Studio / Vite прямо в WebView,
+/// когда Node.js/npm недоступны (например, в Android-приложении Webify).
+const WEBIFY_BABEL_JS: &[u8] = include_bytes!("../assets/web-runtime/babel.min.js");
+const WEBIFY_LOADER_JS: &[u8] = include_bytes!("../assets/web-runtime/loader.js");
+
 /// Максимум файлов в проекте.
 pub const MAX_FILES: usize = 20_000;
 /// Максимум на один файл (256 МБ).
@@ -831,11 +836,27 @@ fn finish_local(
                     result = built;
                     entry = "index.html".to_string();
                 }
-                Err(err) => {
-                    return Err(WebifyError::source(format!(
-                        "{err}. Соберите проект командой `npm install && npm run build` \
-                         и выберите папку `dist` (или её ZIP)."
-                    )));
+                Err(npm_err) => {
+                    // На Android (и на машинах без Node.js) npm обычно
+                    // отсутствует. Вместо отказа упаковываем исходники с
+                    // встроенным рантаймом: Babel компилирует TS/TSX в
+                    // WebView, а npm-пакеты подтягиваются через esm.sh.
+                    match build_vite_runtime_fallback(&result, &entry) {
+                        Ok(built) => {
+                            warnings.push(format!(
+                                "npm-сборка недоступна ({npm_err}) — использован встроенный \
+                                 веб-рантайм Webify (Babel + esm.sh)"
+                            ));
+                            result = built;
+                        }
+                        Err(runtime_err) => {
+                            return Err(WebifyError::source(format!(
+                                "{npm_err}. Соберите проект командой `npm install && npm run build` \
+                                 и выберите папку `dist` (или её ZIP). \
+                                 Встроенный рантайм тоже не сработал: {runtime_err}"
+                            )));
+                        }
+                    }
                 }
             }
         } else {
@@ -990,6 +1011,133 @@ fn is_unbuilt_web_source(files: &BTreeMap<String, Vec<u8>>, entry: &str) -> bool
     });
     let vite = package_uses_vite(files) || html.contains("/@vite/client");
     uses_src_dir && vite
+}
+
+fn normalize_runtime_script_path(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().trim_matches(|c| c == '"' || c == '\'');
+    let without_query = trimmed
+        .split(['?', '#'])
+        .next()
+        .unwrap_or(trimmed)
+        .trim();
+    let clean = without_query
+        .strip_prefix("./")
+        .unwrap_or(without_query)
+        .trim_start_matches('/');
+    if clean.is_empty() {
+        None
+    } else {
+        Some(clean.to_string())
+    }
+}
+
+fn package_uses_tailwind(files: &BTreeMap<String, Vec<u8>>) -> Option<String> {
+    let pkg = package_json(files)?;
+    for section in ["dependencies", "devDependencies"] {
+        if let Some(version) = pkg
+            .get(section)
+            .and_then(|v| v.as_object())
+            .and_then(|deps| deps.get("tailwindcss"))
+            .and_then(|v| v.as_str())
+        {
+            return Some(version.to_string());
+        }
+    }
+    None
+}
+
+/// Переписывает index.html исходного Vite/AI Studio проекта так, чтобы вместо
+/// `/src/main.tsx` загружался встроенный рантайм Webify.
+fn rewrite_entry_for_web_runtime(
+    html: &str,
+    project: &BTreeMap<String, Vec<u8>>,
+) -> Result<String> {
+    let lower = html.to_ascii_lowercase();
+    let mut out = String::with_capacity(html.len() + 512);
+    let mut cursor = 0usize;
+    let mut search_from = 0usize;
+    let mut replaced = false;
+
+    while let Some(rel) = lower[search_from..].find("<script") {
+        let start = search_from + rel;
+        let Some(end_rel) = lower[start..].find('>') else {
+            break;
+        };
+        let end = start + end_rel + 1;
+        search_from = end;
+        if replaced {
+            continue;
+        }
+        let tag = &html[start..end];
+        let Some(src) = html_attr(tag, "src") else {
+            continue;
+        };
+        let Some(module_path) = normalize_runtime_script_path(&src) else {
+            continue;
+        };
+        let module_lower = module_path.to_ascii_lowercase();
+        let is_script = [".tsx", ".ts", ".jsx", ".js", ".mjs"]
+            .iter()
+            .any(|ext| module_lower.ends_with(ext));
+        if !is_script || !project.contains_key(&module_path) {
+            continue;
+        }
+
+        out.push_str(&html[cursor..start]);
+        let entry_json = serde_json::to_string(&module_path)
+            .unwrap_or_else(|_| "\"src/main.tsx\"".to_string());
+        out.push_str("<script>window.__WEBIFY_ENTRY__=");
+        out.push_str(&entry_json);
+        out.push_str(";window.__WEBIFY_ENV__={MODE:\"production\",DEV:false,PROD:true};</script>");
+        if !lower.contains("tailwindcss") {
+            if let Some(version) = package_uses_tailwind(project) {
+                if version.trim_start_matches(['^', '~', 'v', ' ']).starts_with('4') {
+                    out.push_str(
+                        "<script src=\"https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4\"></script>",
+                    );
+                } else {
+                    out.push_str("<script src=\"https://cdn.tailwindcss.com\"></script>");
+                }
+            }
+        }
+        out.push_str("<script src=\"/__webify/babel.min.js\"></script>");
+        out.push_str("<script type=\"module\" src=\"/__webify/loader.js\"></script>");
+        cursor = end;
+        replaced = true;
+    }
+
+    if !replaced {
+        return Err(WebifyError::source(
+            "в index.html не найден модульный скрипт исходников для встроенного рантайма",
+        ));
+    }
+    out.push_str(&html[cursor..]);
+    Ok(out)
+}
+
+/// Упаковывает исходный AI Studio/Vite-проект без npm: исходники остаются
+/// рядом, а в `index.html` подключается рантайм, компилирующий TS/TSX в
+/// WebView через Babel standalone. Внешние пакеты резолвятся через esm.sh.
+fn build_vite_runtime_fallback(
+    project: &BTreeMap<String, Vec<u8>>,
+    entry: &str,
+) -> Result<BTreeMap<String, Vec<u8>>> {
+    let entry_key = if project.contains_key(entry) {
+        entry.to_string()
+    } else if project.contains_key("index.html") {
+        "index.html".to_string()
+    } else {
+        return Err(WebifyError::source(
+            "не найден index.html для встроенного веб-рантайма",
+        ));
+    };
+    let html = String::from_utf8_lossy(&project[&entry_key]);
+    let rewritten = rewrite_entry_for_web_runtime(&html, project)?;
+    let mut files = project.clone();
+    files.insert(entry_key, rewritten.into_bytes());
+    files.insert("__webify/babel.min.js".to_string(), WEBIFY_BABEL_JS.to_vec());
+    files.insert("__webify/loader.js".to_string(), WEBIFY_LOADER_JS.to_vec());
+    Ok(files)
 }
 
 fn command_output_excerpt(stdout: &[u8], stderr: &[u8]) -> String {
@@ -1234,6 +1382,48 @@ mod tests {
         assert!(built.contains_key("index.html"));
         assert!(built.contains_key("assets/app.js"));
         assert!(!built.contains_key("package.json"));
+    }
+
+    #[test]
+    fn builds_vite_project_with_embedded_runtime_fallback() {
+        let mut files = BTreeMap::new();
+        files.insert(
+            "index.html".to_string(),
+            br#"<!doctype html><html><head><title>AI Studio App</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>"#.to_vec(),
+        );
+        files.insert(
+            "package.json".to_string(),
+            br#"{"scripts":{"build":"vite build"},"dependencies":{"react":"^19.0.0","react-dom":"^19.0.0","tailwindcss":"^4.0.0"}}"#.to_vec(),
+        );
+        files.insert(
+            "src/main.tsx".to_string(),
+            b"import React from 'react'; import { createRoot } from 'react-dom/client'; import App from './App'; import './index.css'; createRoot(document.getElementById('root')!).render(<App />);".to_vec(),
+        );
+        files.insert(
+            "src/App.tsx".to_string(),
+            b"export default function App() { return <h1>Hello</h1>; }".to_vec(),
+        );
+        files.insert("src/index.css".to_string(), br#"@import "tailwindcss";"#.to_vec());
+
+        let built = build_vite_runtime_fallback(&files, "index.html").unwrap();
+        let html = String::from_utf8(built["index.html"].clone()).unwrap();
+        assert!(html.contains("window.__WEBIFY_ENTRY__=\"src/main.tsx\""));
+        assert!(html.contains("/__webify/babel.min.js"));
+        assert!(html.contains("/__webify/loader.js"));
+        assert!(html.contains("@tailwindcss/browser@4"));
+        assert!(!html.contains("src=\"/src/main.tsx\""));
+        assert!(built.contains_key("src/App.tsx"));
+        assert!(built.contains_key("src/index.css"));
+        assert!(built.contains_key("__webify/babel.min.js"));
+        assert!(built.contains_key("__webify/loader.js"));
+    }
+
+    #[test]
+    fn runtime_fallback_errors_without_module_script() {
+        let mut files = BTreeMap::new();
+        files.insert("index.html".to_string(), b"<html><body>no script</body></html>".to_vec());
+        let err = build_vite_runtime_fallback(&files, "index.html").unwrap_err();
+        assert!(err.to_string().contains("модульный скрипт"));
     }
 
     #[test]
