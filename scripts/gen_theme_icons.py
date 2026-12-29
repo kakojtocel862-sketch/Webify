@@ -6,6 +6,12 @@ mipmaps named ``ic_launcher_<id>*`` plus an adaptive-icon XML in
 ``mipmap-anydpi-v26``. The Watch_Dogs ctOS icon is derived from the
 attached user picture ``assets/themes/watchdogs.jpg``; the remaining
 themes are drawn procedurally so they can be regenerated offline.
+
+It also writes plain raster previews to ``drawable-xxhdpi/theme_preview_<id>.png``.
+They deliberately have no adaptive-icon XML counterpart: Compose
+``painterResource`` can only decode bitmaps and vector drawables, and on
+API 26+ resolving ``@mipmap/ic_launcher`` yields an ``<adaptive-icon>`` XML
+which crashes the Themes tab.
 """
 
 from __future__ import annotations
@@ -177,11 +183,22 @@ ASSETS = {
 }
 
 
+def write_preview(res_dir: Path, theme_id: str, image: Image.Image, px: int = 168) -> None:
+    """Raster-only preview for Compose Image(painterResource(...))."""
+    out = res_dir / "drawable-xxhdpi"
+    out.mkdir(parents=True, exist_ok=True)
+    preview = image.convert("RGBA").resize((px, px), Image.Resampling.LANCZOS)
+    preview.save(out / f"theme_preview_{theme_id}.png", format="PNG", optimize=True)
+
+
 def write_res(res_dir: Path) -> None:
     anydpi = res_dir / "mipmap-anydpi-v26"
     anydpi.mkdir(parents=True, exist_ok=True)
+    webify_icon = Image.open(ROOT / "assets" / "webify-icon.png").convert("RGBA")
+    write_preview(res_dir, "webify", webify_icon)
     for theme_id, builder in ASSETS.items():
         master, fg, mono = builder()
+        write_preview(res_dir, theme_id, master)
         name = f"ic_launcher_{theme_id}"
         xml = f'''<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">

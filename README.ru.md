@@ -99,7 +99,7 @@
    ZIP-архив (например, экспорт Google AI Studio) или папку с готовым сайтом
    (папка доступна в desktop-версии).
 3. Укажите название приложения. Поле package id можно оставить пустым — ядро
-   сгенерирует уникальный `org.webify.<slug>.xxxxxx` и отдельный ключ подписи.
+   сгенерирует уникальный `org.<slug>.xxxxxx` и отдельный ключ подписи.
 4. Отметьте платформы (Android, Windows, Linux, macOS) и при желании настройте
    иконку, версию, ориентацию, доступы, PIN-код и манифест обновлений.
 5. Нажмите «Собрать приложение». Готовые файлы появятся в выбранной папке:
@@ -122,6 +122,16 @@
 | `Zip` — ZIP-архив (Google AI Studio, статическая сборка) | Ищет `index.html`, выбирает корень проекта, отбрасывает `__MACOSX`, `.git`, `node_modules` и прочий мусор, нормализует пути |
 | `Folder` — папка с готовым сайтом | Обходит папку с теми же правилами (лимиты: 20 000 файлов, 256 МБ на файл, 1 ГБ всего) |
 
+**Экспорт Google AI Studio / Vite.** Современный ZIP из AI Studio — это
+исходный проект (`package.json`, `index.html` → `/src/main.tsx`,
+`vite.config.ts`), а не готовый сайт. Если внутри уже есть `dist/`, `build/`
+или `out/` (или такая папка лежит рядом в выбранной папке), Webify
+автоматически упакует эту готовую сборку, а не сырые исходники. Если сборки ещё
+нет, desktop-версия запустит `npm install` + `npm run build`, когда установлены
+Node.js/npm; на Android (или без npm) сборка остановится с понятной подсказкой,
+вместо того чтобы собрать приложение с пустым белым экраном. Обычный
+статический сайт и папка с `dist/index.html` работают как раньше.
+
 | Платформа | Что делает `webify-core` | Итоговый файл |
 | --- | --- | --- |
 | **Android** | Перепаковывает встроенный `base_template.apk`: патчит бинарный `AndroidManifest.xml` (package, versionName, versionCode) и `resources.arsc` (название и пакет), подменяет PNG-иконки `mipmap-*`, кладёт `assets/app_config.json` и `assets/www/*`, удаляет старую подпись и подписывает **APK Signature Scheme v2** | `<slug>.apk` |
@@ -142,10 +152,10 @@
 
 **Уникальные `package_id` и ключи подписи.** Если `package_id` не задан вручную
 (поле пустое) или невалиден, ядро генерирует уникальный идентификатор
-`org.webify.<slug>.<суффикс>` — например, `org.webify.myapp.k3f9q2`. Суффикс
-состоит из 6 символов: первый — буква `a-z`, остальные пять — base36 (`0-9a-z`),
-поэтому сегмент валиден для Android, а два разных приложения с одинаковым
-названием не сталкиваются. Валидный `package_id`, заданный вручную, сохраняется
+`org.<slug>.<суффикс>` — например, `org.myapp.k3f9q2`. Суффикс
+состоит из 6 символов из `a-z` и `2-9` (без `0`/`1`): первый — буква `a-z`,
+остальные пять — `a-z` и `2`–`9`. Поэтому сегмент валиден для Android, а два
+разных приложения с одинаковым названием не сталкиваются. Валидный `package_id`, заданный вручную, сохраняется
 как есть (2–8 сегментов через точку, каждый начинается с `a-z`, дальше `a-z0-9_`,
 до 40 символов). При сборке обновления сохранённый `package_id` не меняется.
 
@@ -372,7 +382,7 @@ WebView2 Runtime, на macOS — Xcode Command Line Tools. Бандлы появ
 
 Возможности формы: источник `URL`, `HTML` (разметка или файл), `ZIP` и `Папка`
 с готовым сайтом; название, package id с живым предпросмотром (пустое поле — ядро
-само сгенерирует уникальный id вида `org.webify.<slug>.xxxxxx`; транслит как в
+само сгенерирует уникальный id вида `org.<slug>.xxxxxx`; транслит как в
 ядре), версия и код версии, своя иконка, платформы, поведение (ориентация экрана
 Android-приложения — авто / портрет / альбомная, полный экран, масштаб, обновление
 жестом, отладка WebView), доступы (камера, микрофон, геолокация, уведомления),
@@ -506,7 +516,7 @@ HTML-строка, путь к ZIP или папке); `source_kind` (`url` / `h
 echo '{"app_name":"Demo","source":"https://example.com","platforms":["android"]}' \
   | webify-cli build --output ~/Webify
 webify-cli list --storage ~/Webify
-webify-cli update --storage ~/Webify --package-id org.webify.demo.k3f9q2 \
+webify-cli update --storage ~/Webify --package-id org.demo.k3f9q2 \
   --platforms android --version-name 1.0.2
 webify-cli templates
 ```
@@ -521,7 +531,7 @@ use webify_core::{build_with_progress, Platform, SourceKind};
 
 fn main() -> webify_core::Result<()> {
     // Значения по умолчанию: package id генерируется уникальным
-    // (org.webify.<slug>.<случайный суффикс>), версия 1.0.0,
+    // (org.<slug>.<случайный суффикс>), версия 1.0.0,
     // тема #006A60, окно 1280×800, включены все платформы.
     let mut request = webify_core::ffi::new_build_request("Моё приложение".into());
     request.source_kind = SourceKind::Zip;
@@ -589,7 +599,7 @@ cargo run --release -p webify-core --features cli --bin uniffi-bindgen -- \
 {
   "schema_version": 1,
   "app_name": "Моё приложение",
-  "package_id": "org.webify.moeprilozhenie.k3f9q2",
+  "package_id": "org.moeprilozhenie.k3f9q2",
   "version_name": "1.0.0",
   "version_code": 1,
   "source_kind": "zip",

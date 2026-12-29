@@ -104,7 +104,7 @@
     <string name="section_app">Приложение</string>
     <string name="field_name">Название</string>
     <string name="field_name_help">Показывается на домашнем экране и в заголовке окна</string>
-    <string name="package_help">Оставьте пустым — Webify сгенерирует уникальный package id (org.webify.….xxxxxx)</string>
+    <string name="package_help">Оставьте пустым — Webify сгенерирует уникальный package id (org.name.xxxxxx)</string>
     <string name="package_locked">Зафиксировано для установки поверх старой версии</string>
     <string name="field_version">Версия</string>
     <string name="field_version_code">Код версии</string>

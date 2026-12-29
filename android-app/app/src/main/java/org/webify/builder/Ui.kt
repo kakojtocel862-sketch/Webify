@@ -2951,7 +2951,7 @@ private fun isValidPackageId(id: String): Boolean {
 
 /**
  * Зеркало `sanitize_package_id` ядра: допустимый ввод — как есть (в нижнем
- * регистре), иначе `org.webify.<транслит имени без пробелов и знаков>`.
+ * регистре), иначе `org.<транслит имени без пробелов и знаков>`.
  */
 fun sanitizePackagePreview(raw: String, appName: String): String {
     val candidate = raw.trim()
@@ -2963,7 +2963,7 @@ fun sanitizePackagePreview(raw: String, appName: String): String {
     var ident = transliterate(appName).lowercase(Locale.ROOT).filter { it in 'a'..'z' || it in '0'..'9' }
     if (ident.isEmpty()) ident = "app"
     if (ident[0] in '0'..'9') ident = "app$ident"
-    return "org.webify." + ident.take(32)
+    return "org." + ident.take(32)
 }
 
 /** Предпросмотр package id по одному имени (плейсхолдер поля). */

@@ -119,7 +119,7 @@ of `android`, `windows`, `linux`, `macos`.
 | `source_kind` | `"auto"` | `url`, `html`, `zip`, `folder` or `auto`. |
 | `platforms` | all four | e.g. `["android", "windows"]`. |
 | `output_dir` | `$WEBIFY_OUTPUT_DIR` / `~/Webify` | Built files, signing key and project record live here. |
-| `package_id` | generated | Leave empty to get a unique id like `org.webify.myapp.k3f9q2`. Each unique id gets its own random ECDSA P-256 key and self-signed certificate (`CN=<package_id>`, random serial number). |
+| `package_id` | generated | Leave empty to get a unique id like `org.myapp.k3f9q2`. Each unique id gets its own random ECDSA P-256 key and self-signed certificate (`CN=<package_id>`, random serial number). |
 | `icon_path` | none | Square PNG icon. |
 | `pin_code` | `""` | 4–10 digit PIN lock; empty disables it. |
 | `orientation` | `"auto"` | `auto`, `portrait` or `landscape` for Android. |
@@ -160,7 +160,7 @@ core, with a hint on how to build the missing ones.
   save it to `~/Webify`.”
 - “Turn this HTML into a Windows and Linux app with a 1234 PIN.”
 - “List my Webify projects.”
-- “Ship an update for `org.webify.mynotes.k3f9q2` for Android only.”
+- “Ship an update for `org.mynotes.k3f9q2` for Android only.”
 - “Are all Webify runner templates available?”
 
 ## Protocol details
@@ -184,7 +184,7 @@ use the CLI directly from shell scripts without the MCP layer:
 echo '{"app_name":"Demo","source":"https://example.com","platforms":["android"]}' \
   | webify-cli build --output ~/Webify
 webify-cli list --storage ~/Webify
-webify-cli update --storage ~/Webify --package-id org.webify.demo.k3f9q2 \
+webify-cli update --storage ~/Webify --package-id org.demo.k3f9q2 \
   --platforms android --version-name 1.0.2
 webify-cli defaults --app-name Demo
 webify-cli templates

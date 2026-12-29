@@ -104,7 +104,7 @@
     <string name="section_app">Қолданба</string>
     <string name="field_name">Аты</string>
     <string name="field_name_help">Негізгі экранда және терезе атауында көрсетіледі</string>
-    <string name="package_help">Бос қалдырыңыз — Webify бірегей пакет идентификаторын жасайды (org.webify.….xxxxxx)</string>
+    <string name="package_help">Бос қалдырыңыз — Webify бірегей пакет идентификаторын жасайды (org.name.xxxxxx)</string>
     <string name="package_locked">Алдыңғы нұсқаны орнату үшін құлыпталған</string>
     <string name="field_version">Нұсқа</string>
     <string name="field_version_code">Нұсқа коды</string>

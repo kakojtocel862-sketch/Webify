@@ -26,7 +26,7 @@ pub fn templates_status() -> TemplateStatus {
 }
 
 /// Создаёт `BuildRequest`, заполненный значениями по умолчанию:
-/// package id генерируется уникальным (`org.webify.<slug>.<случайный
+/// package id генерируется уникальным (`org.<slug>.<случайный
 /// суффикс>`), версия — `1.0.0`, включены все платформы, тема —
 /// фирменный `#006A60`, окно 1280×800.
 ///
@@ -199,7 +199,7 @@ mod tests {
         let a = new_build_request("My App".into());
         let b = new_build_request("My App".into());
         assert_eq!(a.app_name, "My App");
-        assert!(a.package_id.starts_with("org.webify.myapp."));
+        assert!(a.package_id.starts_with("org.myapp."));
         assert!(is_valid_package_id(&a.package_id), "{}", a.package_id);
         assert!(is_valid_package_id(&b.package_id), "{}", b.package_id);
         assert_ne!(a.package_id, b.package_id);

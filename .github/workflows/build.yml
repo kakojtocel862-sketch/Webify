@@ -328,7 +328,7 @@ jobs:
             os: ubuntu-22.04
             artifact: runner-linux
           - name: macos
-            os: macos-15-intel
+            os: macos-15
             artifact: runner-macos
     runs-on: ${{ matrix.os }}
     steps:
@@ -625,7 +625,7 @@ jobs:
             os: windows-latest
             bundles: nsis
           - name: macos
-            os: macos-15-intel
+            os: macos-15
             bundles: app,dmg
             target: universal-apple-darwin
     runs-on: ${{ matrix.os }}

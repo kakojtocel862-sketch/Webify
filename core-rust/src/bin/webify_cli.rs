@@ -32,7 +32,8 @@ use webify_core::templates::{
     templates_status, TEMPLATE_BASE_APK, TEMPLATE_RUNNER_LINUX, TEMPLATE_RUNNER_MACOS,
     TEMPLATE_RUNNER_WINDOWS,
 };
-use webify_core::types::{BuildReport, BuildRequest, Platform, SavedProject, SourceKind};
+use webify_core::projects::SavedProject;
+use webify_core::types::{BuildReport, BuildRequest, Platform, SourceKind};
 
 const USAGE: &str = "\
 webify-cli — сборка приложений Webify для ИИ-агентов

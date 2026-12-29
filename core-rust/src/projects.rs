@@ -973,8 +973,8 @@ mod tests {
         let id_a = resolve_package_id(&fresh_a.package_id, &fresh_a.app_name);
         let id_b = resolve_package_id(&fresh_b.package_id, &fresh_b.app_name);
         assert_ne!(id_a, id_b);
-        assert!(id_a.starts_with("org.webify.moeprilozhenie."));
-        assert!(id_b.starts_with("org.webify.moeprilozhenie."));
+        assert!(id_a.starts_with("org.moeprilozhenie."));
+        assert!(id_b.starts_with("org.moeprilozhenie."));
 
         let _ = fs::remove_dir_all(&tmp);
     }

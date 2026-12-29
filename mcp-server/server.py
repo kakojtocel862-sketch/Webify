@@ -224,7 +224,7 @@ def webify_build_app(
         output_dir: Folder for the built files, signing key and project
             record (default: $WEBIFY_OUTPUT_DIR or ~/Webify).
         package_id: Android package id. Leave empty/None to get a unique
-            generated id such as "org.webify.myapp.k3f9q2"; each unique
+            generated id such as "org.myapp.k3f9q2"; each unique
             package id gets its own random signing key and certificate.
         icon_path: Optional path to a square PNG icon.
         pin_code: Optional 4-10 digit PIN lock code ("" disables it).

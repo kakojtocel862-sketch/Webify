@@ -104,7 +104,7 @@
     <string name="section_app">Aplicación</string>
     <string name="field_name">Nombre</string>
     <string name="field_name_help">Se muestra en la pantalla de inicio y en el título de la ventana.</string>
-    <string name="package_help">Déjelo vacío: Webify generará una identificación de paquete única (org.webify....xxxxxx)</string>
+    <string name="package_help">Déjelo vacío: Webify generará una identificación de paquete única (org.name.xxxxxx)</string>
     <string name="package_locked">Bloqueado para instalar sobre la versión anterior</string>
     <string name="field_version">Versión</string>
     <string name="field_version_code">Código de versión</string>

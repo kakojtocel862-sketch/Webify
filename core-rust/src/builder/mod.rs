@@ -202,7 +202,7 @@ fn config_from_request(request: &BuildRequest) -> AppConfig {
     let mut config = AppConfig::default();
     config.app_name = request.app_name.trim().to_string();
     // Пустой package id в запросе → уникальный случайный
-    // `org.webify.<slug>.<суффикс>`; явно заданный валидный не меняется.
+    // `org.<slug>.<суффикс>`; явно заданный валидный не меняется.
     config.package_id = resolve_package_id(request.package_id.trim(), &config.app_name);
     config.version_name = if request.version_name.trim().is_empty() {
         DEFAULT_VERSION_NAME.to_string()
@@ -342,7 +342,7 @@ mod tests {
         assert_eq!(config.app_name, "Моё приложение");
         // Пустой package id получает уникальный суффикс; явный — сохраняется.
         assert!(
-            config.package_id.starts_with("org.webify.moeprilozhenie."),
+            config.package_id.starts_with("org.moeprilozhenie."),
             "неожиданный package id: {}",
             config.package_id
         );

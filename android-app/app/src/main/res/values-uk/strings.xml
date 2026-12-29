@@ -104,7 +104,7 @@
     <string name="section_app">додаток</string>
     <string name="field_name">Ім\'я</string>
     <string name="field_name_help">Відображається на головному екрані та в заголовку вікна</string>
-    <string name="package_help">Залиште порожнім — Webify згенерує унікальний ідентифікатор пакета (org.webify.….xxxxxx)</string>
+    <string name="package_help">Залиште порожнім — Webify згенерує унікальний ідентифікатор пакета (org.name.xxxxxx)</string>
     <string name="package_locked">Заблоковано для встановлення поверх попередньої версії</string>
     <string name="field_version">Версія</string>
     <string name="field_version_code">Код версії</string>

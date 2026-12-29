@@ -99,7 +99,7 @@ of the builders), and **0.1.0** (tag `Beta`),
    archive (for example, a Google AI Studio export) or a folder with a ready site
    (folders are available in the desktop app).
 3. Enter the app name. You can leave the package id empty — the core generates a
-   unique `org.webify.<slug>.xxxxxx` and a separate signing key for it.
+   unique `org.<slug>.xxxxxx` and a separate signing key for it.
 4. Select platforms (Android, Windows, Linux, macOS) and optionally set the icon,
    version, orientation, permissions, PIN code and update manifest.
 5. Press “Build app”. The output files appear in the chosen folder: on desktop it
@@ -122,6 +122,16 @@ of the builders), and **0.1.0** (tag `Beta`),
 | `Zip` — ZIP archive (Google AI Studio, static site build) | Finds `index.html`, picks the project root, drops `__MACOSX`, `.git`, `node_modules` and other junk, normalizes paths |
 | `Folder` — folder with a ready site | Walks the folder with the same rules (limits: 20 000 files, 256 MB per file, 1 GB total) |
 
+**Google AI Studio / Vite exports.** A modern AI Studio ZIP is a source project
+(`package.json`, `index.html` → `/src/main.tsx`, `vite.config.ts`), not a ready
+site. If the archive already contains `dist/`, `build/` or `out/` (or the folder
+has one nested inside), Webify automatically packages that ready build instead
+of the raw source. If there is no build yet, the desktop app runs
+`npm install` + `npm run build` when Node.js/npm is installed; on Android (or
+without npm) the build stops with an actionable message instead of producing an
+app that shows a blank white screen. A plain static site and a folder with
+`dist/index.html` keep working as before.
+
 | Platform | What `webify-core` does | Output file |
 | --- | --- | --- |
 | **Android** | Repacks the embedded `base_template.apk`: patches the binary `AndroidManifest.xml` (package, versionName, versionCode) and `resources.arsc` (name and package), replaces `mipmap-*` PNG icons, puts `assets/app_config.json` and `assets/www/*` in place, removes the old signature and signs with **APK Signature Scheme v2** | `<slug>.apk` |
@@ -142,10 +152,10 @@ Inside the ZIP: `app_config.json`, site files under `www/<path>` and (optionally
 
 **Unique `package_id`s and signing keys.** If `package_id` is not set manually
 (the field is empty) or is invalid, the core generates a unique id
-`org.webify.<slug>.<suffix>` — for example, `org.webify.myapp.k3f9q2`. The suffix
-is 6 characters: the first is a letter `a-z`, the other five are base36
-(`0-9a-z`), so the segment is valid for Android and two different apps with the
-same name never collide. A valid manually entered `package_id` is kept as is
+`org.<slug>.<suffix>` — for example, `org.myapp.k3f9q2`. The suffix
+is 6 characters from `a-z` and `2-9` (no `0`/`1`): the first is a letter `a-z`,
+the other five are `a-z`, `2`–`9`. So the segment is valid for Android and two
+different apps with the same name never collide. A valid manually entered `package_id` is kept as is
 (2–8 dot-separated segments, each starting with `a-z`, followed by `a-z0-9_`, up
 to 40 characters). When an update is built, the saved `package_id` stays the
 same.
@@ -379,7 +389,7 @@ WebView2 Runtime; on macOS — Xcode Command Line Tools. Bundles appear in
 
 Form features: source `URL`, `HTML` (markup or file), `ZIP` and `Folder` with a
 ready site; name, package id with a live preview (empty field — the core
-generates a unique id like `org.webify.<slug>.xxxxxx`; transliteration matches
+generates a unique id like `org.<slug>.xxxxxx`; transliteration matches
 the core), version and version code, custom icon, platforms, behaviour (Android
 screen orientation — auto / portrait / landscape, fullscreen, zoom, pull to
 refresh, WebView debugging), permissions (camera, microphone, geolocation,
@@ -509,7 +519,7 @@ progress goes to stderr.
 echo '{"app_name":"Demo","source":"https://example.com","platforms":["android"]}' \
   | webify-cli build --output ~/Webify
 webify-cli list --storage ~/Webify
-webify-cli update --storage ~/Webify --package-id org.webify.demo.k3f9q2 \
+webify-cli update --storage ~/Webify --package-id org.demo.k3f9q2 \
   --platforms android --version-name 1.0.2
 webify-cli templates
 ```
@@ -524,7 +534,7 @@ use webify_core::{build_with_progress, Platform, SourceKind};
 
 fn main() -> webify_core::Result<()> {
     // Defaults: the package id is generated uniquely
-    // (org.webify.<slug>.<random suffix>), version 1.0.0,
+    // (org.<slug>.<random suffix>), version 1.0.0,
     // theme #006A60, window 1280×800, all platforms enabled.
     let mut request = webify_core::ffi::new_build_request("My App".into());
     request.source_kind = SourceKind::Zip;
@@ -593,7 +603,7 @@ desktop ZIP overlay (`app_config.json`). Schema version 1:
 {
   "schema_version": 1,
   "app_name": "My App",
-  "package_id": "org.webify.myapp.k3f9q2",
+  "package_id": "org.myapp.k3f9q2",
   "version_name": "1.0.0",
   "version_code": 1,
   "source_kind": "zip",

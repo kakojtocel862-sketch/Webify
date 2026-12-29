@@ -104,7 +104,7 @@
     <string name="section_app">App</string>
     <string name="field_name">Name</string>
     <string name="field_name_help">Shown on the home screen and in the window title</string>
-    <string name="package_help">Leave empty — Webify will generate a unique package id (org.webify.….xxxxxx)</string>
+    <string name="package_help">Leave empty — Webify will generate a unique package id (org.name.xxxxxx)</string>
     <string name="package_locked">Locked to install over the previous version</string>
     <string name="field_version">Version</string>
     <string name="field_version_code">Version code</string>

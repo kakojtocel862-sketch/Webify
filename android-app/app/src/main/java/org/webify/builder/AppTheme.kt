@@ -23,6 +23,11 @@ data class AppThemeOption(
     @StringRes val nameRes: Int,
     @StringRes val descriptionRes: Int,
     val aliasName: String,
+    /**
+     * Растровый preview для Compose (`painterResource`). Нельзя передавать
+     * `R.mipmap.ic_launcher*`: на API 26+ это adaptive-icon XML, который
+     * painterResource не умеет декодировать и роняет вкладку «Темы».
+     */
     val iconRes: Int,
     /** null — стандартная светлая/тёмная палитра Webify. */
     val lightPalette: WColors? = null,
@@ -170,7 +175,7 @@ object AppThemeStore {
             nameRes = R.string.theme_watchdogs_name,
             descriptionRes = R.string.theme_watchdogs_description,
             aliasName = "org.webify.builder.MainActivityWatchDogs",
-            iconRes = R.mipmap.ic_launcher_watchdogs,
+            iconRes = R.drawable.theme_preview_watchdogs,
             lightPalette = WatchDogsColors,
             darkPalette = WatchDogsColors,
         ),
@@ -179,7 +184,7 @@ object AppThemeStore {
             nameRes = R.string.theme_synthwave_name,
             descriptionRes = R.string.theme_synthwave_description,
             aliasName = "org.webify.builder.MainActivitySynthwave",
-            iconRes = R.mipmap.ic_launcher_synthwave,
+            iconRes = R.drawable.theme_preview_synthwave,
             lightPalette = SynthwaveColors,
             darkPalette = SynthwaveColors,
         ),
@@ -188,7 +193,7 @@ object AppThemeStore {
             nameRes = R.string.theme_nordic_name,
             descriptionRes = R.string.theme_nordic_description,
             aliasName = "org.webify.builder.MainActivityNordic",
-            iconRes = R.mipmap.ic_launcher_nordic,
+            iconRes = R.drawable.theme_preview_nordic,
             lightPalette = NordicColors,
             darkPalette = NordicColors,
         ),
@@ -197,7 +202,7 @@ object AppThemeStore {
             nameRes = R.string.theme_solar_name,
             descriptionRes = R.string.theme_solar_description,
             aliasName = "org.webify.builder.MainActivitySolar",
-            iconRes = R.mipmap.ic_launcher_solar,
+            iconRes = R.drawable.theme_preview_solar,
             lightPalette = SolarColors,
             darkPalette = SolarColors,
         ),
@@ -206,7 +211,7 @@ object AppThemeStore {
             nameRes = R.string.theme_webify_name,
             descriptionRes = R.string.theme_webify_description,
             aliasName = "org.webify.builder.MainActivityWebify",
-            iconRes = R.mipmap.ic_launcher,
+            iconRes = R.drawable.theme_preview_webify,
         ),
     )
 

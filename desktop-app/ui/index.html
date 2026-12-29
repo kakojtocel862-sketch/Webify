@@ -1551,12 +1551,12 @@
             <div class="field" id="package-field">
               <label class="field-label" for="package-id">Package ID</label>
               <div class="locked-wrap">
-                <input class="field-input" id="package-id" type="text" placeholder="org.webify.app" autocomplete="off" spellcheck="false" />
+                <input class="field-input" id="package-id" type="text" placeholder="org.example.app" autocomplete="off" spellcheck="false" />
                 <span class="lock-badge" id="package-lock" title="Locked to install over the previous version" aria-label="Locked to install over the previous version" data-i18n-attrs="title:packageLocked;aria-label:packageLocked" hidden>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
                 </span>
               </div>
-              <p class="field-help" id="package-help" data-i18n="packageHelp">Leave empty — Webify will generate a unique package id (org.webify.….xxxxxx)</p>
+              <p class="field-help" id="package-help" data-i18n="packageHelp">Leave empty — Webify will generate a unique package id (org.name.xxxxxx)</p>
             </div>
             <div class="field-grid">
               <div class="field">
@@ -1761,7 +1761,7 @@
           <div class="hero-meta">
             <div>
               <p class="eyebrow hero-eyebrow">Package ID</p>
-              <p class="data-small hero-package" id="preview-package">org.webify.app</p>
+              <p class="data-small hero-package" id="preview-package">org.example.app</p>
             </div>
             <div>
               <p class="eyebrow hero-eyebrow" data-i18n="fieldVersion">Version</p>
@@ -2032,7 +2032,7 @@
     "fieldName": "Name",
     "defaultAppName": "My App",
     "fieldNameHelp": "Shown on the home screen and in the window title",
-    "packageHelp": "Leave empty — Webify will generate a unique package id (org.webify.….xxxxxx)",
+    "packageHelp": "Leave empty — Webify will generate a unique package id (org.name.xxxxxx)",
     "packageLocked": "Locked to install over the previous version",
     "previewPackageAuto": "{base}.xxxxxx",
     "fieldVersion": "Version",
@@ -2267,7 +2267,7 @@
     "fieldName": "Название",
     "defaultAppName": "Моё приложение",
     "fieldNameHelp": "Показывается на домашнем экране и в заголовке окна",
-    "packageHelp": "Оставьте пустым — Webify сгенерирует уникальный package id (org.webify.….xxxxxx)",
+    "packageHelp": "Оставьте пустым — Webify сгенерирует уникальный package id (org.name.xxxxxx)",
     "packageLocked": "Зафиксировано для установки поверх старой версии",
     "previewPackageAuto": "{base}.xxxxxx",
     "fieldVersion": "Версия",
@@ -2502,7 +2502,7 @@
     "fieldName": "Назва",
     "defaultAppName": "Мій додаток",
     "fieldNameHelp": "Відображається на головному екрані та у заголовку вікна",
-    "packageHelp": "Залишити порожнім — Webify згенерує унікальний ідентифікатор пакета (org.webify….xxxxxx)",
+    "packageHelp": "Залишити порожнім — Webify згенерує унікальний ідентифікатор пакета (org.name.xxxxxx)",
     "packageLocked": "Заблоковано для встановлення поверх попередньої версії",
     "previewPackageAuto": "{base}.xxxxxx",
     "fieldVersion": "Версія",
@@ -2737,7 +2737,7 @@
     "fieldName": "Аты",
     "defaultAppName": "Менің Қосымшам",
     "fieldNameHelp": "Басты экранда және терезе тақырыбында көрсетіледі",
-    "packageHelp": "Бос қалдыр — Webify бірегей пакет идентификаторын жасайды (org.webify.….xxxxxx)",
+    "packageHelp": "Бос қалдыр — Webify бірегей пакет идентификаторын жасайды (org.name.xxxxxx)",
     "packageLocked": "Алдыңғы нұсқаға орнатуға шектеу",
     "previewPackageAuto": "{base}.xxxxxx",
     "fieldVersion": "Нұсқа",
@@ -2972,7 +2972,7 @@
     "fieldName": "Nombre",
     "defaultAppName": "Mi App",
     "fieldNameHelp": "Mostrado en la pantalla de inicio y en el título de la ventana",
-    "packageHelp": "Dejar vacío — Webify generará un ID de paquete único (org.webify.….xxxxxx)",
+    "packageHelp": "Dejar vacío — Webify generará un ID de paquete único (org.name.xxxxxx)",
     "packageLocked": "Bloqueado para instalar sobre la versión anterior",
     "previewPackageAuto": "{base}.xxxxxx",
     "fieldVersion": "Versión",
@@ -3346,7 +3346,7 @@
       }
 
       // Зеркало config.rs::sanitize_package_id: допустимый ввод как есть,
-      // иначе org.webify.<транслит имени без пробелов и знаков>.
+      // иначе org.<транслит имени без пробелов и знаков>.
       function sanitizePackageId(raw, appName) {
         var candidate = String(raw || '')
           .split('')
@@ -3358,7 +3358,7 @@
         var ident = transliterate(appName).toLowerCase().replace(/[^a-z0-9]/g, '');
         if (!ident) ident = 'app';
         if (/^[0-9]/.test(ident)) ident = 'app' + ident;
-        return 'org.webify.' + ident.slice(0, 32);
+        return 'org.' + ident.slice(0, 32);
       }
 
       // Зеркало config.rs::sanitize_version_name.
@@ -4577,7 +4577,7 @@
         var request = Object.assign({}, base, {
           app_name: appName,
           // Пустое поле — пустой package_id: ядро сгенерирует уникальный id
-          // со случайным суффиксом (org.webify.<имя>.xxxxxx) и свой ключ.
+          // со случайным суффиксом (org.<имя>.xxxxxx) и свой ключ.
           package_id: lockedPackage || ($('package-id').value.trim() ? sanitizePackageId($('package-id').value, appName) : ''),
           source_kind: kind,
           source: src.value,
