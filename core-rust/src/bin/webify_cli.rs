@@ -33,7 +33,7 @@ use webify_core::templates::{
     TEMPLATE_RUNNER_WINDOWS,
 };
 use webify_core::projects::SavedProject;
-use webify_core::types::{BuildReport, BuildRequest, Platform, SourceKind};
+use webify_core::types::{BuildMode, BuildReport, BuildRequest, Platform, SourceKind};
 
 const USAGE: &str = "\
 webify-cli — сборка приложений Webify для ИИ-агентов
@@ -62,6 +62,7 @@ JSON-запрос для build (все поля кроме app_name и source н
     \"camera\": false, \"microphone\": false, \"geolocation\": false, \"notifications\": false,
     \"fullscreen\": false, \"allow_zoom\": false, \"pull_to_refresh\": true,
     \"allow_devtools\": false, \"update_url\": \"\",
+    \"build_mode\": \"rust_offline\" | \"babel_online\", \"cache_dir\": \"\",
     \"window_width\": 1280, \"window_height\": 800, \"window_resizable\": true
   }
 ";
@@ -253,6 +254,10 @@ struct BuildPayload {
     #[serde(default)]
     update_url: Option<String>,
     #[serde(default)]
+    build_mode: Option<String>,
+    #[serde(default)]
+    cache_dir: Option<String>,
+    #[serde(default)]
     camera: Option<bool>,
     #[serde(default)]
     microphone: Option<bool>,
@@ -436,6 +441,13 @@ fn request_from_payload(payload: &BuildPayload) -> Result<BuildRequest, String> 
     }
     if let Some(v) = payload.update_url.as_deref() {
         request.update_url = v.trim().to_string();
+    }
+    if let Some(v) = payload.build_mode.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        request.build_mode = BuildMode::from_str_loose(v)
+            .ok_or_else(|| format!("неизвестный режим сборки «{v}» (ожидается rust_offline или babel_online)"))?;
+    }
+    if let Some(v) = payload.cache_dir.as_deref() {
+        request.cache_dir = v.trim().to_string();
     }
     if let Some(v) = payload.camera {
         request.camera = v;

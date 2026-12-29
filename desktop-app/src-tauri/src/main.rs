@@ -6,6 +6,8 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod node_manager;
+
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -24,6 +26,7 @@ struct CoreInfo {
     version: String,
     templates: TemplateStatus,
     default_output_dir: String,
+    cache_dir: String,
     os: String,
 }
 
@@ -55,6 +58,7 @@ async fn core_info(app: AppHandle) -> CoreInfo {
         version: app_version(),
         templates: templates_status(),
         default_output_dir: resolve_output_dir(&app).to_string_lossy().into_owned(),
+        cache_dir: node_manager::cache_dir(&app).to_string_lossy().into_owned(),
         os: std::env::consts::OS.to_string(),
     }
 }
@@ -125,15 +129,22 @@ async fn pick_directory(app: AppHandle, title: Option<String>) -> Option<String>
 #[tauri::command]
 async fn build_app(
     app: AppHandle,
-    request: BuildRequest,
+    mut request: BuildRequest,
     output_dir: String,
 ) -> Result<BuildReport, String> {
     let output = Path::new(output_dir.trim());
     if output.as_os_str().is_empty() {
         return Err("Не указана папка для сохранения результата".to_string());
     }
+    if request.cache_dir.trim().is_empty() {
+        request.cache_dir = node_manager::cache_dir(&app).to_string_lossy().into_owned();
+    }
 
-    build_with_progress(&request, output, |stage, percent| {
+    // Портативный Node.js из ~/.webify/runtime/node имеет приоритет над
+    // системным: он гарантированно совместим с npm-сборкой Vite. Если его
+    // нет, ядро использует системный node/npm из PATH.
+    let env_backup = node_manager::apply_build_env(&app);
+    let result = build_with_progress(&request, output, |stage, percent| {
         let _ = app.emit(
             "webify-progress",
             ProgressPayload {
@@ -141,8 +152,24 @@ async fn build_app(
                 percent,
             },
         );
-    })
-    .map_err(|err| err.to_string())
+    });
+    node_manager::restore_build_env(env_backup);
+    result.map_err(|err| err.to_string())
+}
+
+/// Состояние Node.js/npm: системная пара и портативный рантайм.
+#[tauri::command]
+async fn node_status(app: AppHandle) -> node_manager::NodeStatus {
+    node_manager::status(&app)
+}
+
+/// Скачивает официальный LTS Node.js для текущей ОС и распаковывает его
+/// в `~/.webify/runtime/node`. Прогресс — события `webify-node-progress`.
+#[tauri::command]
+async fn install_node(app: AppHandle) -> Result<node_manager::NodeStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || node_manager::install(&app))
+        .await
+        .map_err(|err| format!("Не удалось запустить установку Node.js: {err}"))?
 }
 
 /// Список сохранённых проектов в папке результатов `storage_dir`
@@ -363,6 +390,8 @@ fn main() {
             pick_source_file,
             pick_directory,
             build_app,
+            node_status,
+            install_node,
             open_path,
             list_projects,
             prepare_update,

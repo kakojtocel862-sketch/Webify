@@ -26,6 +26,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -169,7 +171,7 @@ private fun LocationSetupScreen(vm: WebifyViewModel) {
             modifier = Modifier.fillMaxSize().systemBarsPadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
         ) {
-            item(key = "header") { BrandHeader(version = vm.coreVersion) }
+            item(key = "header") { BrandHeader(vm) }
             item(key = "hero") {
                 Spacer(Modifier.height(24.dp))
                 Column(
@@ -371,7 +373,7 @@ private fun BuilderScreen(vm: WebifyViewModel) {
             modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding(),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 40.dp),
         ) {
-            item(key = "header") { BrandHeader(version = vm.coreVersion) }
+            item(key = "header") { BrandHeader(vm) }
             item(key = "tabs") {
                 Spacer(Modifier.height(18.dp))
                 PillSegmented(
@@ -404,6 +406,10 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                 item(key = "app") {
                     Spacer(Modifier.height(28.dp))
                     AppInfoSection(vm, pickIcon = pickIcon)
+                }
+                item(key = "build-mode") {
+                    Spacer(Modifier.height(28.dp))
+                    BuildModeSection(vm)
                 }
                 item(key = "platforms") {
                     Spacer(Modifier.height(28.dp))
@@ -626,9 +632,10 @@ private fun BuilderScreen(vm: WebifyViewModel) {
 }
 
 @Composable
-private fun BrandHeader(version: String) {
+private fun BrandHeader(vm: WebifyViewModel) {
     val colors = WTheme.colors
     val context = LocalContext.current
+    val version = vm.coreVersion
     var showSettings by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -664,10 +671,11 @@ private fun BrandHeader(version: String) {
     }
 
     if (showSettings) {
-        LanguageSettingsDialog(
+        SettingsDialog(
+            vm = vm,
             current = AppLocale.selected(context),
             onDismiss = { showSettings = false },
-            onSelected = { choice ->
+            onLanguageSelected = { choice ->
                 showSettings = false
                 if (choice != AppLocale.selected(context)) {
                     AppLocale.set(context, choice)
@@ -678,12 +686,13 @@ private fun BrandHeader(version: String) {
     }
 }
 
-/** Диалог настроек: выбор языка интерфейса (системный / English / Русский). */
+/** Диалог настроек: язык интерфейса и режим сборки исходных проектов. */
 @Composable
-private fun LanguageSettingsDialog(
+private fun SettingsDialog(
+    vm: WebifyViewModel,
     current: String,
     onDismiss: () -> Unit,
-    onSelected: (String) -> Unit,
+    onLanguageSelected: (String) -> Unit,
 ) {
     val colors = WTheme.colors
     val options = listOf(
@@ -704,7 +713,11 @@ private fun LanguageSettingsDialog(
             )
         },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 440.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     text = stringResource(R.string.settings_language),
                     style = MaterialTheme.typography.labelMedium,
@@ -719,9 +732,9 @@ private fun LanguageSettingsDialog(
                             .selectable(
                                 selected = current == value,
                                 role = Role.RadioButton,
-                                onClick = { onSelected(value) },
+                                onClick = { onLanguageSelected(value) },
                             )
-                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
@@ -733,6 +746,52 @@ private fun LanguageSettingsDialog(
                             text = label,
                             style = MaterialTheme.typography.bodyLarge,
                             color = colors.onSurface,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.settings_build_mode),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+                BuildModeOption.entries.forEach { option ->
+                    val selected = vm.form.buildMode == option
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .selectable(
+                                selected = selected,
+                                role = Role.RadioButton,
+                                onClick = { vm.setBuildMode(option) },
+                            )
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(
+                                selected = selected,
+                                onClick = null,
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(option.labelRes),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = colors.onSurface,
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                if (option == BuildModeOption.RUST_OFFLINE) {
+                                    R.string.build_mode_rust_desc
+                                } else {
+                                    R.string.build_mode_babel_desc
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 52.dp, end = 4.dp, bottom = 4.dp),
                         )
                     }
                 }
@@ -1352,6 +1411,44 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                     WPillButton(text = stringResource(R.string.action_remove), onClick = vm::removeIcon)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BuildModeSection(vm: WebifyViewModel) {
+    val colors = WTheme.colors
+    val form = vm.form
+    Column {
+        SectionLabel(stringResource(R.string.section_build_mode))
+        PillSegmented(
+            options = BuildModeOption.entries.map { option ->
+                option to stringResource(option.labelRes)
+            },
+            selected = form.buildMode,
+            onSelect = vm::setBuildMode,
+            modifier = Modifier.fillMaxWidth(),
+            contentDescription = stringResource(R.string.section_build_mode),
+        )
+        Spacer(Modifier.height(10.dp))
+        TonalCard {
+            Text(
+                text = stringResource(
+                    if (form.buildMode == BuildModeOption.RUST_OFFLINE) {
+                        R.string.build_mode_rust_desc
+                    } else {
+                        R.string.build_mode_babel_desc
+                    }
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.build_mode_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
         }
     }
 }

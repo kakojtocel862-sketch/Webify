@@ -76,7 +76,12 @@ where
     let mut config = config_from_request(request);
     config.normalize();
 
-    let mut extracted = source::extract(request.source_kind, request.source.trim())?;
+    let mut extracted = source::extract_with_options(
+        request.source_kind,
+        request.source.trim(),
+        request.build_mode,
+        &request.cache_dir,
+    )?;
     // Плагины из `<output_dir>/.webify/plugins` внедряются в HTML-точку
     // входа до упаковки в APK/оверлей. Ошибки плагинов не валят сборку.
     let plugin_warnings = crate::plugins::inject_into_source(&mut extracted, output_dir);
@@ -308,6 +313,8 @@ mod tests {
             pin_code: "1234".into(),
             orientation: "auto".into(),
             update_url: String::new(),
+            build_mode: crate::types::BuildMode::default(),
+            cache_dir: String::new(),
             camera: false,
             microphone: false,
             geolocation: false,

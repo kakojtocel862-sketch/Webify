@@ -43,3 +43,7 @@ sha2 = "0.10"
 rcgen = "0.14"
 getrandom = "0.4"
 uniffi = "0.33"
+# Офлайн-бандлер: TypeScript/JSX -> JS на Rust (oxc) и загрузка npm-пакетов.
+oxc = { version = "0.165.1", default-features = false, features = ["codegen", "semantic", "transformer", "ast_visit"] }
+# HTTP-клиент для предзагрузки esm.sh и Tailwind (rustls + webpki-roots).
+ureq = { version = "2", default-features = false, features = ["tls", "proxy-from-env"] }

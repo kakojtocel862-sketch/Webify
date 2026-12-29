@@ -39,6 +39,13 @@
     <string name="action_show_full">Mostrar todo</string>
     <string name="settings_title">Configuración</string>
     <string name="settings_language">Idioma de la interfaz</string>
+    <string name="settings_build_mode">Modo de compilación para proyectos Vite / AI Studio</string>
+    <string name="section_build_mode">Modo de compilación de fuentes</string>
+    <string name="build_mode_rust_title">Paquete offline con Rust</string>
+    <string name="build_mode_rust_desc">TypeScript/JSX se compila en el dispositivo con Rust (oxc). Los paquetes npm y Tailwind se descargan de antemano en www/ y se guardan en la caché del almacenamiento interno, así que la app compilada funciona sin conexión.</string>
+    <string name="build_mode_babel_title">Entorno en línea Babel + esm.sh</string>
+    <string name="build_mode_babel_desc">Modo anterior: Babel compila TSX dentro del WebView y los paquetes npm se cargan desde esm.sh en tiempo de ejecución. Requiere conexión a internet.</string>
+    <string name="build_mode_help">Se aplica a proyectos fuente de Google AI Studio / Vite cuando npm no está disponible. Una compilación dist/ ya lista siempre se usa tal cual.</string>
     <string name="language_system">Valor predeterminado del sistema</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>

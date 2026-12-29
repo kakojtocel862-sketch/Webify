@@ -18,9 +18,10 @@ icons follow the **Material 3 Expressive** style with the brand color `#006A60`.
 > their `android-app` and `desktop-app` jobs build the APK builder and desktop
 > bundles for Linux, Windows and macOS. Releases **0.1.0** (tag `Beta`) and
 > **0.1.1** (tag `0.1.1`) are published in GitHub Releases — see “Download”. The
-> current version in the repository is **0.1.2**: “My Projects” and one-click
-> updates for built apps,
-> unique `package_id`s and signing keys per app, English and Russian UI. For AI
+> current version in the repository is **0.1.31**: “My Projects” and one-click
+> updates for built apps, unique `package_id`s and signing keys per app, five UI
+> languages (English, Russian, Ukrainian, Kazakh, Spanish), a portable Node.js
+> LTS manager for desktop and an offline Rust (oxc) bundler for mobile. For AI
 > agents there is an MCP server (`mcp-server/`) and the `webify-cli` CLI. The
 > project landing page lives in `site/` (plain HTML/CSS/JS, no external
 > dependencies).
@@ -127,12 +128,28 @@ of the builders), and **0.1.0** (tag `Beta`),
 site. If the archive already contains `dist/`, `build/` or `out/` (or the folder
 has one nested inside), Webify automatically packages that ready build instead
 of the raw source. If there is no build yet, the desktop app runs
-`npm install` + `npm run build` when Node.js/npm is installed. When npm is
-unavailable (for example in the Android app) or the npm build fails, Webify
-packages the project with its built-in web runtime: Babel standalone transpiles
-TS/TSX and JSX directly inside WebView, while npm packages are loaded from
-esm.sh (internet access is needed for those packages on first launch). A plain
-static site and a folder with `dist/index.html` keep working as before.
+`npm install` + `npm run build` using the system `node`/`npm` or the portable
+Node.js LTS installed in `~/.webify/runtime/node`; if both are missing, desktop
+offers to download the official Node.js LTS archive from `nodejs.org` (with
+SHA-256 verification) on first launch and in the “Node.js runtime” section of
+the form. When npm is unavailable (for example in the Android app) or the npm
+build fails, Webify builds the project with an embedded bundler:
+
+- **Offline bundle via Rust** (default, `BuildMode::RustOffline`) — TypeScript
+  and JSX are transpiled on the device by `oxc`; local modules are bundled, npm
+  packages are fetched from esm.sh during the build and saved into
+  `www/__webify/npm/<hash>.js`, and Tailwind (v3/v4) is saved into
+  `www/__webify/tailwind.js`. Downloaded packages and Tailwind are cached in
+  app storage (`cache_dir`, on Android `filesDir/webify-cache`). The built app
+  runs completely offline.
+- **Online runtime Babel + esm.sh** (`BuildMode::BabelOnline`) — the legacy
+  mode: Babel standalone compiles TS/TSX inside the WebView and loads npm
+  packages from esm.sh at runtime (internet access is needed for those packages
+  on launch).
+
+The build mode is selected on the Android first/build screen and in Settings
+(persisted in `webify_prefs`, key `build_mode`). A plain static site and a
+folder with `dist/index.html` keep working as before.
 
 | Platform | What `webify-core` does | Output file |
 | --- | --- | --- |
@@ -335,14 +352,14 @@ cancelled.
 Releases **0.1.0** (tag `Beta`) and **0.1.1** (tag `0.1.1`) were published from
 CI artifacts. Future releases are created automatically by the final `release`
 job of `build.yml`: pushes to `main`/`master` and `workflow_dispatch` publish
-the current `Cargo.toml` version (for example **0.1.3**) if its tag does not
+the current `Cargo.toml` version (for example **0.1.31**) if its tag does not
 exist yet; once that tag exists, the next release bumps the patch version by
-default (`workflow_dispatch` can choose patch/minor/major). Tags `0.1.3` /
-`v0.1.3` publish an existing tag. Release assets use the naming pattern
+default (`workflow_dispatch` can choose patch/minor/major). Tags `0.1.31` /
+`v0.1.31` publish an existing tag. Release assets use the naming pattern
 `Webify_<version>_<platform>_<architecture>.<ext>` (for example
-`Webify_0.1.3_android_universal.apk`, `Webify_0.1.3_windows_x64.exe`,
-`Webify_0.1.3_linux_x64.deb`, `Webify_0.1.3_linux_x64.appimage`,
-`Webify_0.1.3_macos_universal.dmg`, and `Webify_0.1.3_core_universal.zip`).
+`Webify_0.1.31_android_universal.apk`, `Webify_0.1.31_windows_x64.exe`,
+`Webify_0.1.31_linux_x64.deb`, `Webify_0.1.31_linux_x64.appimage`,
+`Webify_0.1.31_macos_universal.dmg`, and `Webify_0.1.31_core_universal.zip`).
 
 ---
 
@@ -352,20 +369,23 @@ Both apps follow the **Material 3 Expressive** style (light/dark theme tokens,
 one hero per screen, pill segments and shape-morphing buttons, springs,
 `reduced motion` support, keyboard and screen reader accessibility): the build
 form and the result screen with artifacts, warnings and the final
-`app_config.json`. The build runs locally, offline.
+`app_config.json`. Source compilation runs locally; the default mobile Rust
+bundler pre-downloads npm packages and Tailwind into `www/` and caches them in
+internal storage, so the resulting app works offline.
 
-**UI language: English / Russian.**
+**UI languages: English / Russian / Ukrainian / Kazakh / Spanish.**
 
-- `desktop-app`: an **EN / RU** switch in the window top bar. All strings live in
-  the `I18N` dictionary (`en` and `ru`); on first launch the language is detected
-  from `navigator.language` (`ru*` → Russian, otherwise English), and the user's
-  choice is stored in `localStorage` (`webify.lang`).
+- `desktop-app`: an **EN / RU / UK / KZ / ES** switch in the window top bar. All
+  strings live in the `I18N` dictionary; on first launch the language is detected
+  from `navigator.language`, and the user's choice is stored in `localStorage`
+  (`webify.lang`).
 - `android-app`: the gear button in the header opens the “Settings” dialog →
-  “Interface language”: “System default” (default), English or Russian. The
-  choice is stored in `SharedPreferences` (`webify_prefs`, key `ui_language`) and
-  applied immediately via `AppLocale.kt` and Activity recreation. Strings live in
-  `res/values/strings.xml` (English, the default locale) and
-  `res/values-ru/strings.xml` (Russian).
+  “Interface language”: “System default” (default), English, Russian, Ukrainian,
+  Kazakh or Spanish, plus the source build mode. The language choice is stored
+  in `SharedPreferences` (`webify_prefs`, key `ui_language`) and applied
+  immediately via `AppLocale.kt` and Activity recreation. Strings live in
+  `res/values/strings.xml` (English, the default locale) and the localized
+  `values-ru`, `values-uk`, `values-kk`, `values-es` folders.
 
 ### `desktop-app` — Windows / Linux / macOS (Tauri v2)
 
@@ -373,6 +393,17 @@ The window loads the self-contained `desktop-app/ui/index.html` (no bundler and
 no external CDNs). Rust commands in `src-tauri/src/main.rs` call `webify-core`
 directly and report progress via the `webify-progress` event
 (`{ stage, percent }`).
+
+**Portable Node.js LTS.** `node_manager.rs` checks for `node`/`npm` in the system
+`PATH` and in `~/.webify/runtime/node`. On first launch without Node.js the UI
+shows a dialog offering the official LTS archive for the current OS/arch from
+`nodejs.org`; the same status card and download button are always available in
+the “Node.js runtime” section of the Build tab. The archive is verified against
+`SHASUMS256.txt`, extracted to `~/.webify/runtime/node`, and used automatically
+for `npm install && npm run build` (through `WEBIFY_NPM` and `PATH`). Progress
+is reported by the `webify-node-progress` event and the `node_status` /
+`install_node` Tauri commands. The offline package cache defaults to
+`~/.webify/cache`.
 
 ```bash
 cd desktop-app
@@ -396,7 +427,7 @@ the core), version and version code, custom icon, platforms, behaviour (Android
 screen orientation — auto / portrait / landscape, fullscreen, zoom, pull to
 refresh, WebView debugging), permissions (camera, microphone, geolocation,
 notifications), PIN code (4–10 digits), update manifest link (`update_url`),
-output folder picker. On first launch a “Where should apps be saved?” dialog
+Node.js runtime status/download, output folder picker. On first launch a “Where should apps be saved?” dialog
 opens over the form: the selected folder is remembered in `localStorage`
 (`webify.outputDir`) and reused on later launches; the dialog can be closed with
 the “Continue” button or the Escape key. The status of templates embedded into
@@ -435,10 +466,15 @@ every build the finished files are copied to `<selected folder>/Webify` (via
 can be changed or reset in the “Where to save” section of the form; signing keys
 stay in the service folder.
 
-**Form.** Besides the common set of fields, Android has a screen orientation
-segment (“Auto” / “Portrait” / “Landscape”), an “Updates” section (update
-manifest link) and a folder picker card. The `orientation` field goes to the
-core's `BuildRequest.orientation`, `updateUrl` to `BuildRequest.updateUrl`.
+**Form.** Besides the common set of fields, Android has a source build-mode
+selector on the Build screen and in Settings — “Offline bundle via Rust”
+(default) or “Online runtime Babel + esm.sh” — persisted in `SharedPreferences`
+(`webify_prefs`, key `build_mode`) and sent as `BuildRequest.buildMode` together
+with the internal cache directory `BuildRequest.cacheDir`
+(`filesDir/webify-cache`). It also has a screen orientation segment (“Auto” /
+“Portrait” / “Landscape”), an “Updates” section (update manifest link) and a
+folder picker card. The `orientation` field goes to the core's
+`BuildRequest.orientation`, `updateUrl` to `BuildRequest.updateUrl`.
 Unlike desktop, a source folder cannot be picked here: SAF does not let the core
 read an arbitrary tree as a path (URL, HTML and ZIP are available).
 
@@ -513,7 +549,9 @@ optional: `platforms`, `package_id`, `icon_path`, `pin_code`, `orientation`,
 `version_name`, `version_code`, `camera`, `microphone`, `geolocation`,
 `notifications`, `fullscreen`, `allow_zoom`, `pull_to_refresh`, `allow_devtools`,
 `theme_color`, `background_color`, `update_url`, `window_width`,
-`window_height`, `window_resizable`. The response is one JSON object on stdout:
+`window_height`, `window_resizable`, `build_mode` (`rust_offline` default or
+`babel_online`; enum values `RustOffline` / `BabelOnline`) and `cache_dir`
+(defaults to a temp directory). The response is one JSON object on stdout:
 `{"ok": true, ...}` or `{"ok": false, "error": "…"}` with exit code 1; build
 progress goes to stderr.
 
@@ -759,9 +797,13 @@ features, steps, platforms, FAQ and a CTA with GitHub links.
 - **`android-app`** does not compile without jniLibs and generated UniFFI Kotlin
   bindings (CI provides them); running the Kotlin code needs the JNA library.
   If the native library is missing, the app does not crash and shows a clear
-  error in the UI. The UI is localized into English and Russian; error messages
-  coming from the core or from `Core.kt` when the native library is missing may
-  remain in Russian.
+  error in the UI. The UI is localized into English, Russian, Ukrainian, Kazakh
+  and Spanish; error messages coming from the core or from `Core.kt` when the
+  native library is missing may remain in Russian.
+- **Offline bundler** (`BuildMode::RustOffline`) needs internet access during
+  the build to fetch npm packages from esm.sh and Tailwind if they are not yet in
+  the cache; after that the generated `www/` bundle works without a network. The
+  legacy Babel mode needs internet access at app runtime for npm packages.
 
 ---
 

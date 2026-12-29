@@ -12,7 +12,7 @@ use std::path::Path;
 
 use crate::config::{html_escape, normalize_url, sanitize_entry};
 use crate::error::{Result, WebifyError};
-use crate::types::SourceKind;
+use crate::types::{BuildMode, SourceKind};
 
 /// Встроенный веб-рантайм для сборки Google AI Studio / Vite прямо в WebView,
 /// когда Node.js/npm недоступны (например, в Android-приложении Webify).
@@ -52,13 +52,24 @@ impl ExtractedSource {
     }
 }
 
-/// Главная точка входа `SourceExtractor`.
+/// Главная точка входа `SourceExtractor` (режим по умолчанию — RustOffline).
 pub fn extract(kind: SourceKind, source: &str) -> Result<ExtractedSource> {
+    extract_with_options(kind, source, BuildMode::default(), "")
+}
+
+/// Извлекает исходники с выбором способа сборки исходных Vite/AI Studio
+/// проектов, когда npm недоступен.
+pub fn extract_with_options(
+    kind: SourceKind,
+    source: &str,
+    build_mode: BuildMode,
+    cache_dir: &str,
+) -> Result<ExtractedSource> {
     match kind {
         SourceKind::Url => extract_url(source),
         SourceKind::Html => extract_html(source),
-        SourceKind::Zip => extract_zip(Path::new(source.trim())),
-        SourceKind::Folder => extract_folder(Path::new(source.trim())),
+        SourceKind::Zip => extract_zip(Path::new(source.trim()), build_mode, cache_dir),
+        SourceKind::Folder => extract_folder(Path::new(source.trim()), build_mode, cache_dir),
     }
 }
 
@@ -419,7 +430,7 @@ fn extract_html(source: &str) -> Result<ExtractedSource> {
 // ZIP
 // ---------------------------------------------------------------------------
 
-fn extract_zip(path: &Path) -> Result<ExtractedSource> {
+fn extract_zip(path: &Path, build_mode: BuildMode, cache_dir: &str) -> Result<ExtractedSource> {
     let file = File::open(path).map_err(|err| {
         WebifyError::source(format!(
             "Не удалось открыть ZIP-архив «{}»: {err}",
@@ -507,7 +518,14 @@ fn extract_zip(path: &Path) -> Result<ExtractedSource> {
         return Err(WebifyError::source("ZIP-архив пуст или содержит только служебные файлы"));
     }
 
-    finish_local(SourceKind::Zip, raw_files, warnings, "архиве")
+    finish_local_with_options(
+        SourceKind::Zip,
+        raw_files,
+        warnings,
+        "архиве",
+        build_mode,
+        cache_dir,
+    )
 }
 
 /// Нормализует путь из ZIP и защищает от zip-slip (`../`, абсолютные пути,
@@ -537,7 +555,7 @@ fn sanitize_archive_path(raw: &str) -> Option<String> {
 // Папка
 // ---------------------------------------------------------------------------
 
-fn extract_folder(root: &Path) -> Result<ExtractedSource> {
+fn extract_folder(root: &Path, build_mode: BuildMode, cache_dir: &str) -> Result<ExtractedSource> {
     let meta = std::fs::metadata(root).map_err(|err| {
         WebifyError::source(format!(
             "Не удалось открыть папку «{}»: {err}",
@@ -560,7 +578,14 @@ fn extract_folder(root: &Path) -> Result<ExtractedSource> {
         return Err(WebifyError::source("В папке не найдено подходящих файлов"));
     }
 
-    finish_local(SourceKind::Folder, files, warnings, "папке")
+    finish_local_with_options(
+        SourceKind::Folder,
+        files,
+        warnings,
+        "папке",
+        build_mode,
+        cache_dir,
+    )
 }
 
 fn walk_folder(
@@ -683,11 +708,23 @@ fn should_skip_path(path: &str) -> bool {
 /// Выбирает корень проекта: ищет `index.html`/`index.htm` (или, если их нет,
 /// любой html-файл), отдавая предпочтение минимальной глубине, а при равной
 /// глубине — папке с наибольшим числом файлов.
+#[cfg(test)]
 fn finish_local(
+    kind: SourceKind,
+    files: BTreeMap<String, Vec<u8>>,
+    warnings: Vec<String>,
+    where_: &str,
+) -> Result<ExtractedSource> {
+    finish_local_with_options(kind, files, warnings, where_, BuildMode::default(), "")
+}
+
+fn finish_local_with_options(
     kind: SourceKind,
     files: BTreeMap<String, Vec<u8>>,
     mut warnings: Vec<String>,
     where_: &str,
+    build_mode: BuildMode,
+    cache_dir: &str,
 ) -> Result<ExtractedSource> {
     let mut candidates: Vec<String> = files
         .keys()
@@ -838,34 +875,56 @@ fn finish_local(
                 }
                 Err(npm_err) => {
                     // На Android (и на машинах без Node.js) npm обычно
-                    // отсутствует. Вместо отказа упаковываем исходники с
-                    // встроенным рантаймом: Babel компилирует TS/TSX в
-                    // WebView, а npm-пакеты подтягиваются через esm.sh.
-                    match build_vite_runtime_fallback(&result, &entry) {
-                        Ok(built) => {
+                    // отсутствует. Вместо отказа собираем исходники
+                    // встроенным бандлером Webify.
+                    match build_runtime_fallback(&result, &entry, build_mode, cache_dir) {
+                        Ok((built, extra_warnings)) => {
+                            let label = match build_mode {
+                                BuildMode::RustOffline => {
+                                    "встроенный Rust-сборщик Webify (oxc + esm.sh)"
+                                }
+                                BuildMode::BabelOnline => {
+                                    "встроенный веб-рантайм Webify (Babel + esm.sh)"
+                                }
+                            };
                             warnings.push(format!(
-                                "npm-сборка недоступна ({npm_err}) — использован встроенный \
-                                 веб-рантайм Webify (Babel + esm.sh)"
+                                "npm-сборка недоступна ({npm_err}) — использован {label}"
                             ));
+                            warnings.extend(extra_warnings);
                             result = built;
                         }
                         Err(runtime_err) => {
                             return Err(WebifyError::source(format!(
                                 "{npm_err}. Соберите проект командой `npm install && npm run build` \
                                  и выберите папку `dist` (или её ZIP). \
-                                 Встроенный рантайм тоже не сработал: {runtime_err}"
+                                 Встроенная сборка тоже не сработала: {runtime_err}"
                             )));
                         }
                     }
                 }
             }
         } else {
-            return Err(WebifyError::source(
-                "Это исходный проект Google AI Studio / TypeScript, а не готовая сборка: \
-                 WebView не умеет запускать .tsx/.jsx напрямую и показал бы белый экран. \
-                 Соберите проект (`npm install && npm run build`) и выберите папку `dist` \
-                 или её ZIP.",
-            ));
+            // Легаси-экспорт Google AI Studio без package.json:
+            // `<script type="module" src="/index.tsx">`. Поддерживаем оба
+            // режима — Rust-компиляция (по умолчанию) или Babel-рантайм.
+            match build_runtime_fallback(&result, &entry, build_mode, cache_dir) {
+                Ok((built, extra_warnings)) => {
+                    warnings.push(
+                        "Исходный проект Google AI Studio / TypeScript собран встроенным \
+                         сборщиком Webify (без npm)"
+                            .to_string(),
+                    );
+                    warnings.extend(extra_warnings);
+                    result = built;
+                }
+                Err(runtime_err) => {
+                    return Err(WebifyError::source(format!(
+                        "Не удалось собрать исходный проект Google AI Studio / TypeScript: \
+                         {runtime_err}. Соберите проект (`npm install && npm run build`) \
+                         и выберите папку `dist` или её ZIP."
+                    )));
+                }
+            }
         }
     }
 
@@ -1115,6 +1174,29 @@ fn rewrite_entry_for_web_runtime(
     Ok(out)
 }
 
+/// Собирает исходный проект выбранным встроенным способом.
+fn build_runtime_fallback(
+    project: &BTreeMap<String, Vec<u8>>,
+    entry: &str,
+    mode: BuildMode,
+    cache_dir: &str,
+) -> Result<(BTreeMap<String, Vec<u8>>, Vec<String>)> {
+    match mode {
+        BuildMode::BabelOnline => build_vite_runtime_fallback(project, entry)
+            .map(|files| (files, Vec::new())),
+        BuildMode::RustOffline => {
+            let cache = cache_dir.trim();
+            let cache_path = if cache.is_empty() {
+                None
+            } else {
+                Some(Path::new(cache))
+            };
+            let bundle = crate::offline_bundle::build_offline_bundle(project, entry, cache_path)?;
+            Ok((bundle.files, bundle.warnings))
+        }
+    }
+}
+
 /// Упаковывает исходный AI Studio/Vite-проект без npm: исходники остаются
 /// рядом, а в `index.html` подключается рантайм, компилирующий TS/TSX в
 /// WebView через Babel standalone. Внешние пакеты резолвятся через esm.sh.
@@ -1219,17 +1301,16 @@ fn build_vite_with_npm_program(
             })?;
         }
 
-        let install = Command::new(npm)
+        let mut install_cmd = Command::new(npm);
+        install_cmd
             .args(["install", "--no-audit", "--no-fund", "--loglevel=error"])
-            .env("CI", "1")
-            .env("NPM_CONFIG_UPDATE_NOTIFIER", "false")
-            .current_dir(&tmp)
-            .output()
-            .map_err(|err| {
-                WebifyError::source(format!(
-                    "npm недоступен ({err}). Установите Node.js или соберите проект вручную"
-                ))
-            })?;
+            .current_dir(&tmp);
+        configure_npm_command(&mut install_cmd, npm);
+        let install = install_cmd.output().map_err(|err| {
+            WebifyError::source(format!(
+                "npm недоступен ({err}). Установите Node.js или соберите проект вручную"
+            ))
+        })?;
         if !install.status.success() {
             return Err(WebifyError::source(format!(
                 "npm install завершился с ошибкой: {}",
@@ -1237,11 +1318,10 @@ fn build_vite_with_npm_program(
             )));
         }
 
-        let build = Command::new(npm)
-            .args(["run", "build"])
-            .env("CI", "1")
-            .env("NPM_CONFIG_UPDATE_NOTIFIER", "false")
-            .current_dir(&tmp)
+        let mut build_cmd = Command::new(npm);
+        build_cmd.args(["run", "build"]).current_dir(&tmp);
+        configure_npm_command(&mut build_cmd, npm);
+        let build = build_cmd
             .output()
             .map_err(|err| WebifyError::source(format!("Не удалось запустить npm run build: {err}")))?;
         if !build.status.success() {
@@ -1270,6 +1350,28 @@ fn build_vite_with_npm_program(
     })();
     let _ = std::fs::remove_dir_all(&tmp);
     result
+}
+
+/// Добавляет в окружение npm-процесса портативный Node.js из папки npm.
+/// Это нужно десктопу: `WEBIFY_NPM=~/.webify/runtime/node/bin/npm`, а `npm`
+/// запускает Node.js через `#!/usr/bin/env node`.
+fn configure_npm_command(command: &mut std::process::Command, npm: &str) {
+    command.env("CI", "1");
+    command.env("NPM_CONFIG_UPDATE_NOTIFIER", "false");
+    let npm_path = Path::new(npm);
+    let Some(dir) = npm_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+    else {
+        return;
+    };
+    let path_var = std::env::var_os("PATH").unwrap_or_default();
+    let mut dirs = vec![dir.to_path_buf()];
+    dirs.extend(std::env::split_paths(&path_var));
+    if let Ok(joined) = std::env::join_paths(dirs) {
+        command.env("PATH", joined);
+    }
+    command.env("WEBIFY_NODE_DIR", dir);
 }
 
 #[cfg(test)]
@@ -1324,18 +1426,46 @@ mod tests {
     }
 
     #[test]
-    fn rejects_legacy_tsx_ai_studio_source_with_hint() {
+    fn bundles_legacy_tsx_ai_studio_source_with_rust_offline() {
+        let mut files = BTreeMap::new();
+        files.insert(
+            "index.html".to_string(),
+            br#"<script type="module" src="/index.tsx"></script>"#.to_vec(),
+        );
+        files.insert(
+            "index.tsx".to_string(),
+            b"const x: number = 1; console.log(x);".to_vec(),
+        );
+        let extracted = finish_local(SourceKind::Zip, files, Vec::new(), "архиве").unwrap();
+        let html = String::from_utf8(extracted.files["index.html"].clone()).unwrap();
+        assert!(html.contains("/index.js"));
+        assert!(html.contains("globalThis.__WEBIFY_ENV__"));
+        let js = String::from_utf8(extracted.files["index.js"].clone()).unwrap();
+        assert!(js.contains("const x = 1"));
+        assert!(!extracted.files.contains_key("index.tsx"));
+        assert!(extracted.warnings.iter().any(|w| w.contains("Rust") || w.contains("сборщиком")));
+    }
+
+    #[test]
+    fn babel_online_mode_keeps_embedded_runtime_for_legacy_tsx() {
         let mut files = BTreeMap::new();
         files.insert(
             "index.html".to_string(),
             br#"<script type="module" src="/index.tsx"></script>"#.to_vec(),
         );
         files.insert("index.tsx".to_string(), b"const x: number = 1;".to_vec());
-        let err = finish_local(SourceKind::Zip, files, Vec::new(), "архиве").unwrap_err();
-        let text = err.to_string();
-        assert!(text.contains("Google AI Studio"));
-        assert!(text.contains("npm"));
-        assert!(text.contains("dist"));
+        let extracted = finish_local_with_options(
+            SourceKind::Zip,
+            files,
+            Vec::new(),
+            "архиве",
+            BuildMode::BabelOnline,
+            "",
+        )
+        .unwrap();
+        let html = String::from_utf8(extracted.files["index.html"].clone()).unwrap();
+        assert!(html.contains("/__webify/babel.min.js"));
+        assert!(html.contains("/__webify/loader.js"));
     }
 
     #[test]

@@ -39,6 +39,13 @@
     <string name="action_show_full">Показати все</string>
     <string name="settings_title">Налаштування</string>
     <string name="settings_language">Мова інтерфейсу</string>
+    <string name="settings_build_mode">Режим збірки проєктів Vite / AI Studio</string>
+    <string name="section_build_mode">Режим збірки вихідників</string>
+    <string name="build_mode_rust_title">Офлайн-бандл через Rust</string>
+    <string name="build_mode_rust_desc">TypeScript/JSX компілюється на пристрої через Rust (oxc). npm-пакети та Tailwind заздалегідь завантажуються в www/ і кешуються у внутрішньому сховищі, тому зібраний застосунок працює офлайн.</string>
+    <string name="build_mode_babel_title">Онлайн-рантайм Babel + esm.sh</string>
+    <string name="build_mode_babel_desc">Старий режим: Babel компілює TSX просто у WebView, а npm-пакети завантажуються з esm.sh під час роботи. Потрібен інтернет.</string>
+    <string name="build_mode_help">Застосовується до вихідних проєктів Google AI Studio / Vite, якщо npm недоступний. Готова збірка dist/ завжди використовується як є.</string>
     <string name="language_system">Система за умовчанням</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>

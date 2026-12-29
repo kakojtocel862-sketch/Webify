@@ -39,6 +39,13 @@
     <string name="action_show_full">Барлығын көрсету</string>
     <string name="settings_title">Параметрлер</string>
     <string name="settings_language">Интерфейс тілі</string>
+    <string name="settings_build_mode">Vite / AI Studio жобаларының құрастыру режимі</string>
+    <string name="section_build_mode">Бастапқы кодты құрастыру режимі</string>
+    <string name="build_mode_rust_title">Rust арқылы офлайн-бума</string>
+    <string name="build_mode_rust_desc">TypeScript/JSX құрылғыда Rust (oxc) арқылы компиляцияланады. npm пакеттері мен Tailwind алдын ала www/ ішіне жүктеліп, қолданбаның ішкі жадында кештеледі, сондықтан жиналған қолданба офлайн жұмыс істейді.</string>
+    <string name="build_mode_babel_title">Онлайн-рантайм Babel + esm.sh</string>
+    <string name="build_mode_babel_desc">Ескі режим: Babel TSX кодын WebView ішінде компиляциялап, npm пакеттерін жұмыс кезінде esm.sh сайтынан жүктейді. Интернет қажет.</string>
+    <string name="build_mode_help">npm қолжетімсіз болғанда Google AI Studio / Vite бастапқы жобаларына қолданылады. Дайын dist/ жинағы әрқашан сол қалпында пайдаланылады.</string>
     <string name="language_system">Жүйе әдепкі</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>

@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.webify_core.BuildArtifact
+import uniffi.webify_core.BuildMode
 import uniffi.webify_core.BuildReport
 import uniffi.webify_core.BuildRequest
 import uniffi.webify_core.Platform
@@ -69,6 +70,15 @@ enum class Screen {
     RESULT,
 }
 
+/** Способ сборки исходных Vite / Google AI Studio проектов. */
+enum class BuildModeOption(
+    @StringRes val labelRes: Int,
+    val mode: BuildMode,
+) {
+    RUST_OFFLINE(R.string.build_mode_rust_title, BuildMode.RUST_OFFLINE),
+    BABEL_ONLINE(R.string.build_mode_babel_title, BuildMode.BABEL_ONLINE),
+}
+
 /** Состояние формы сборщика. */
 data class FormState(
     val appName: String = "",
@@ -111,11 +121,22 @@ data class FormState(
     val windowWidth: Int = 1280,
     val windowHeight: Int = 800,
     val windowResizable: Boolean = true,
+    /** Способ сборки исходных Vite / Google AI Studio проектов. */
+    val buildMode: BuildModeOption = BuildModeOption.RUST_OFFLINE,
 )
 
 class WebifyViewModel(application: Application) : AndroidViewModel(application) {
 
-    var form by mutableStateOf(FormState())
+    private val prefs: SharedPreferences =
+        application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private fun savedBuildMode(): BuildModeOption {
+        val raw = prefs.getString(KEY_BUILD_MODE, null)
+        return BuildModeOption.entries.firstOrNull { it.name == raw }
+            ?: BuildModeOption.RUST_OFFLINE
+    }
+
+    var form by mutableStateOf(FormState(buildMode = savedBuildMode()))
         private set
 
     var screen by mutableStateOf(Screen.FORM)
@@ -194,8 +215,8 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     val coreVersion: String = Core.version
     val templates: TemplateStatus? = Core.templates
 
-    private val prefs: SharedPreferences =
-        application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    /** Кеш предзагруженных npm-пакетов и Tailwind во внутреннем хранилище. */
+    private val webifyCacheDir: String = File(application.filesDir, "webify-cache").absolutePath
 
     /** Контекст с выбранным языком интерфейса для строк из ресурсов. */
     private fun loc(): Context = AppLocale.wrap(getApplication())
@@ -264,6 +285,13 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     fun update(transform: (FormState) -> FormState) {
         form = transform(form)
         error = null
+    }
+
+    /** Выбирает и запоминает способ сборки исходных Vite/AI Studio проектов. */
+    fun setBuildMode(option: BuildModeOption) {
+        if (building) return
+        update { it.copy(buildMode = option) }
+        prefs.edit().putString(KEY_BUILD_MODE, option.name).apply()
     }
 
     fun notify(message: String) {
@@ -620,6 +648,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             windowWidth = request.windowWidth.toInt().takeIf { it > 0 } ?: 1280,
             windowHeight = request.windowHeight.toInt().takeIf { it > 0 } ?: 800,
             windowResizable = request.windowResizable,
+            buildMode = savedBuildMode(),
         )
         iconPreview = icon
     }
@@ -930,6 +959,8 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             windowWidth = f.windowWidth.coerceAtLeast(1).toUInt(),
             windowHeight = f.windowHeight.coerceAtLeast(1).toUInt(),
             windowResizable = f.windowResizable,
+            buildMode = f.buildMode.mode,
+            cacheDir = webifyCacheDir,
         )
 
         building = true
@@ -1014,6 +1045,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         const val KEY_SETUP_DONE = "location_setup_done"
         const val KEY_TREE_URI = "location_tree_uri"
         const val KEY_TREE_LABEL = "location_tree_label"
+        const val KEY_BUILD_MODE = "build_mode"
     }
 }
 

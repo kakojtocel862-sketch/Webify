@@ -841,6 +841,62 @@
   }
   .location-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 4px; }
 
+  /* ---------- Node.js runtime ---------- */
+  .node-card { display: flex; flex-direction: column; gap: 12px; }
+  .node-head { display: flex; align-items: flex-start; gap: 12px; }
+  .node-dot {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: var(--outline);
+  }
+  .node-dot.is-ok { background: var(--primary); }
+  .node-dot.is-bad { background: var(--error); }
+  .node-status-text { margin: 0; color: var(--on-surface); font-weight: 600; }
+  .node-detail {
+    margin: 4px 0 0;
+    color: var(--on-surface-variant);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .node-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .node-actions .btn-primary,
+  .node-modal-actions .btn-primary {
+    width: auto;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .node-progress { display: flex; flex-direction: column; gap: 6px; }
+  .node-progress[hidden] { display: none; }
+  .node-progress-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-container-highest);
+    overflow: hidden;
+  }
+  .node-progress-bar {
+    height: 100%;
+    width: 0%;
+    border-radius: inherit;
+    background: var(--primary);
+    transition: width 180ms linear;
+  }
+  .node-progress-label { margin: 0; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+  .node-modal-card {
+    width: min(480px, 100%);
+    max-height: calc(100vh - 48px);
+    overflow: auto;
+    align-items: stretch;
+    text-align: left;
+    gap: 12px;
+  }
+  .node-modal-card .building-title { margin: 0; }
+  .node-modal-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
   /* ---------- Тост ---------- */
   .toast {
     position: fixed;
@@ -1420,6 +1476,27 @@
       </div>
     </div>
 
+    <!-- Первый запуск без Node.js: предложить скачать официальный LTS -->
+    <div class="overlay" id="node-modal" role="dialog" aria-modal="true" aria-labelledby="node-modal-title" hidden>
+      <div class="building-card node-modal-card" tabindex="-1">
+        <h2 class="building-title" id="node-modal-title" data-i18n="nodeModalTitle">Node.js is needed for Vite builds</h2>
+        <p class="body-medium" data-i18n="nodeModalBody">Webify builds Vite and Google AI Studio projects locally with Node.js and npm. Download the official Node.js LTS archive for this system — Webify will verify its SHA-256, unpack it into ~/.webify/runtime/node and use it automatically.</p>
+        <p class="body-small node-detail" id="node-modal-detail"></p>
+        <div class="node-progress" id="node-modal-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Node.js installation progress" data-i18n-attrs="aria-label:nodeStepAria" hidden>
+          <div class="node-progress-track"><div class="node-progress-bar" id="node-modal-progress-bar"></div></div>
+          <p class="body-small node-progress-label" id="node-modal-progress-label"></p>
+        </div>
+        <div class="notice-host" id="node-modal-notices" aria-live="polite"></div>
+        <div class="node-modal-actions">
+          <button class="btn-tonal" id="node-modal-skip" type="button" data-i18n="nodeModalSkip">Continue without Node.js</button>
+          <button class="btn-primary" id="node-modal-install" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12" /><path d="m7 11 5 5 5-5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+            <span id="node-modal-install-label" data-i18n="nodeModalDownload">Download Node.js LTS</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- ================= ЭКРАН 1: ФОРМА СБОРКИ ================= -->
     <main class="layout" id="view-builder">
       <div class="form-col">
@@ -1711,6 +1788,33 @@
           </div>
         </section>
 
+        <!-- Среда Node.js -->
+        <section class="block" aria-labelledby="node-title" id="node-section">
+          <h2 class="section-label" id="node-title" data-i18n="nodeSectionTitle">Node.js runtime</h2>
+          <p class="body-small footnote" data-i18n="nodeSectionHelp">Vite and Google AI Studio projects are built locally with Node.js and npm. If they are missing, download the official Node.js LTS build for this system — it is stored in ~/.webify/runtime/node and used automatically.</p>
+          <div class="card node-card">
+            <div class="node-head">
+              <span class="node-dot" id="node-dot" aria-hidden="true"></span>
+              <div>
+                <p class="body-medium node-status-text" id="node-status-text" data-i18n="nodeChecking">Checking Node.js and npm…</p>
+                <p class="body-small node-detail" id="node-status-detail"></p>
+              </div>
+            </div>
+            <div class="node-progress" id="node-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Node.js installation progress" data-i18n-attrs="aria-label:nodeStepAria" hidden>
+              <div class="node-progress-track"><div class="node-progress-bar" id="node-progress-bar"></div></div>
+              <p class="body-small node-progress-label" id="node-progress-label"></p>
+            </div>
+            <div class="node-actions">
+              <button class="btn-tonal" id="node-refresh" type="button" data-i18n="nodeRefresh">Check again</button>
+              <button class="btn-primary" id="node-install" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12" /><path d="m7 11 5 5 5-5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
+                <span id="node-install-label" data-i18n="nodeDownload">Download Node.js LTS</span>
+              </button>
+            </div>
+          </div>
+          <div class="notice-host" id="node-notices" aria-live="polite"></div>
+        </section>
+
         <!-- Папка результата и сборка -->
         <section class="block" aria-labelledby="out-title">
           <h2 class="section-label" id="out-title" data-i18n="sectionOutput">Output</h2>
@@ -1953,6 +2057,12 @@
         info: null,
         outputDir: '',
         locationModalOpen: false,
+        node: null,
+        nodeChecking: false,
+        nodeInstalling: false,
+        nodeProgress: null,
+        nodeModalOpen: false,
+        coreLoaded: false,
         htmlPath: '',
         zipPath: '',
         folderPath: '',
@@ -1975,6 +2085,7 @@
 
       var OUTPUT_KEY = 'webify.outputDir';
       var LOCATION_KEY = 'webify.locationOnboarded';
+      var NODE_KEY = 'webify.nodeOnboarded';
 
       function storageGet(key) {
         try { return window.localStorage.getItem(key) || ''; } catch (e) { return ''; }
@@ -2221,7 +2332,41 @@
     "pluginsLoadFailed": "Could not read plugins: {error}",
     "pluginsInstallFailed": "Could not install the plugin: {error}",
     "pluginsToggleFailed": "Could not toggle the plugin: {error}",
-    "pluginsRemoveFailed": "Could not remove the plugin: {error}"
+    "pluginsRemoveFailed": "Could not remove the plugin: {error}",
+    "nodeSectionTitle": "Node.js runtime",
+    "nodeSectionHelp": "Vite and Google AI Studio projects are built locally with Node.js and npm. If they are missing, download the official Node.js LTS build for this system — it is stored in ~/.webify/runtime/node and used automatically.",
+    "nodeChecking": "Checking Node.js and npm…",
+    "nodeAvailableSystem": "Node.js {version} found in system PATH",
+    "nodeAvailablePortable": "Portable Node.js {version} installed",
+    "nodeAvailable": "Node.js is ready",
+    "nodeMissing": "Node.js and npm not found",
+    "nodeMissingPartial": "Node.js or npm is missing in the system PATH",
+    "nodeMissingHelp": "Download the official Node.js LTS build to compile Vite / AI Studio source projects on this computer.",
+    "nodeSourceSystem": "System",
+    "nodeSourcePortable": "Portable",
+    "nodePaths": "node: {node}\nnpm: {npm}",
+    "nodePortableDir": "Portable runtime: {dir}",
+    "nodeDownload": "Download Node.js LTS",
+    "nodeDownloading": "Downloading Node.js LTS…",
+    "nodeRefresh": "Check again",
+    "nodeInstalledToast": "Node.js installed: {version}",
+    "nodeInstalledToastGeneric": "Node.js installed",
+    "nodeInstallFailed": "Could not install Node.js: {error}",
+    "nodeStatusFailed": "Could not check Node.js: {error}",
+    "nodeUnsupported": "Automatic installation is not supported on {platform} / {arch}.",
+    "nodeProgressMetadata": "Fetching the Node.js LTS release list…",
+    "nodeProgressVersion": "Reading the archive checksum…",
+    "nodeProgressDownload": "Downloading Node.js — {percent}%",
+    "nodeProgressVerify": "Verifying SHA-256 checksum…",
+    "nodeProgressExtract": "Extracting Node.js…",
+    "nodeProgressDone": "Node.js is ready",
+    "nodeModalTitle": "Node.js is needed for Vite builds",
+    "nodeModalBody": "Webify builds Vite and Google AI Studio projects locally with Node.js and npm. Download the official Node.js LTS archive for this system — Webify will verify its SHA-256, unpack it into ~/.webify/runtime/node and use it automatically.",
+    "nodeModalDownload": "Download Node.js LTS",
+    "nodeModalSkip": "Continue without Node.js",
+    "nodeModalLater": "You can install Node.js later in the Node.js runtime section on the Build tab.",
+    "nodeModalReady": "Node.js is ready. You can continue building.",
+    "nodeStepAria": "Node.js installation progress"
   },
   "ru": {
     "appTitle": "Webify — сборщик приложений",
@@ -2456,7 +2601,41 @@
     "pluginsLoadFailed": "Не удалось прочитать плагины: {error}",
     "pluginsInstallFailed": "Не удалось установить плагин: {error}",
     "pluginsToggleFailed": "Не удалось переключить плагин: {error}",
-    "pluginsRemoveFailed": "Не удалось удалить плагин: {error}"
+    "pluginsRemoveFailed": "Не удалось удалить плагин: {error}",
+    "nodeSectionTitle": "Среда Node.js",
+    "nodeSectionHelp": "Проекты Vite и Google AI Studio собираются локально через Node.js и npm. Если их нет, скачайте официальную LTS-сборку Node.js для этой системы — она сохранится в ~/.webify/runtime/node и будет использоваться автоматически.",
+    "nodeChecking": "Проверяем Node.js и npm…",
+    "nodeAvailableSystem": "Node.js {version} найден в системном PATH",
+    "nodeAvailablePortable": "Портативный Node.js {version} установлен",
+    "nodeAvailable": "Node.js готов к работе",
+    "nodeMissing": "Node.js и npm не найдены",
+    "nodeMissingPartial": "В системном PATH нет Node.js или npm",
+    "nodeMissingHelp": "Скачайте официальную LTS-сборку Node.js, чтобы собирать исходные проекты Vite / AI Studio на этом компьютере.",
+    "nodeSourceSystem": "Системный",
+    "nodeSourcePortable": "Портативный",
+    "nodePaths": "node: {node}\nnpm: {npm}",
+    "nodePortableDir": "Портативная среда: {dir}",
+    "nodeDownload": "Скачать Node.js LTS",
+    "nodeDownloading": "Скачиваем Node.js LTS…",
+    "nodeRefresh": "Проверить снова",
+    "nodeInstalledToast": "Node.js установлен: {version}",
+    "nodeInstalledToastGeneric": "Node.js установлен",
+    "nodeInstallFailed": "Не удалось установить Node.js: {error}",
+    "nodeStatusFailed": "Не удалось проверить Node.js: {error}",
+    "nodeUnsupported": "Автоматическая установка не поддерживается для {platform} / {arch}.",
+    "nodeProgressMetadata": "Получаем список LTS-версий Node.js…",
+    "nodeProgressVersion": "Проверяем контрольную сумму архива…",
+    "nodeProgressDownload": "Скачиваем Node.js — {percent}%",
+    "nodeProgressVerify": "Проверяем SHA-256…",
+    "nodeProgressExtract": "Распаковываем Node.js…",
+    "nodeProgressDone": "Node.js готов к работе",
+    "nodeModalTitle": "Для сборки Vite нужен Node.js",
+    "nodeModalBody": "Webify собирает проекты Vite и Google AI Studio локально через Node.js и npm. Скачайте официальный LTS-архив Node.js для этой системы — Webify проверит SHA-256, распакует его в ~/.webify/runtime/node и будет использовать автоматически.",
+    "nodeModalDownload": "Скачать Node.js LTS",
+    "nodeModalSkip": "Продолжить без Node.js",
+    "nodeModalLater": "Установить Node.js можно позже в разделе «Среда Node.js» на вкладке «Сборка».",
+    "nodeModalReady": "Node.js готов. Можно продолжать сборку.",
+    "nodeStepAria": "Ход установки Node.js"
   },
   "uk": {
     "appTitle": "Webify — Конструктор додатків",
@@ -2691,7 +2870,41 @@
     "pluginsLoadFailed": "Не вдалося прочитати плагіни: {error}",
     "pluginsInstallFailed": "Не вдалося встановити плагін: {error}",
     "pluginsToggleFailed": "Не вдалося перемкнути плагін: {error}",
-    "pluginsRemoveFailed": "Не вдалося видалити плагін: {error}"
+    "pluginsRemoveFailed": "Не вдалося видалити плагін: {error}",
+    "nodeSectionTitle": "Середовище Node.js",
+    "nodeSectionHelp": "Проєкти Vite і Google AI Studio збираються локально через Node.js і npm. Якщо їх немає, завантажте офіційну LTS-збірку Node.js для цієї системи — вона збережеться в ~/.webify/runtime/node і використовуватиметься автоматично.",
+    "nodeChecking": "Перевіряємо Node.js і npm…",
+    "nodeAvailableSystem": "Node.js {version} знайдено в системному PATH",
+    "nodeAvailablePortable": "Портативний Node.js {version} встановлено",
+    "nodeAvailable": "Node.js готовий до роботи",
+    "nodeMissing": "Node.js і npm не знайдено",
+    "nodeMissingPartial": "У системному PATH немає Node.js або npm",
+    "nodeMissingHelp": "Завантажте офіційну LTS-збірку Node.js, щоб збирати вихідні проєкти Vite / AI Studio на цьому комп’ютері.",
+    "nodeSourceSystem": "Системний",
+    "nodeSourcePortable": "Портативний",
+    "nodePaths": "node: {node}\nnpm: {npm}",
+    "nodePortableDir": "Портативне середовище: {dir}",
+    "nodeDownload": "Завантажити Node.js LTS",
+    "nodeDownloading": "Завантажуємо Node.js LTS…",
+    "nodeRefresh": "Перевірити ще раз",
+    "nodeInstalledToast": "Node.js встановлено: {version}",
+    "nodeInstalledToastGeneric": "Node.js встановлено",
+    "nodeInstallFailed": "Не вдалося встановити Node.js: {error}",
+    "nodeStatusFailed": "Не вдалося перевірити Node.js: {error}",
+    "nodeUnsupported": "Автоматичне встановлення не підтримується для {platform} / {arch}.",
+    "nodeProgressMetadata": "Отримуємо список LTS-версій Node.js…",
+    "nodeProgressVersion": "Перевіряємо контрольну суму архіву…",
+    "nodeProgressDownload": "Завантажуємо Node.js — {percent}%",
+    "nodeProgressVerify": "Перевіряємо SHA-256…",
+    "nodeProgressExtract": "Розпаковуємо Node.js…",
+    "nodeProgressDone": "Node.js готовий до роботи",
+    "nodeModalTitle": "Для збірки Vite потрібен Node.js",
+    "nodeModalBody": "Webify збирає проєкти Vite і Google AI Studio локально через Node.js і npm. Завантажте офіційний LTS-архів Node.js для цієї системи — Webify перевірить SHA-256, розпакує його в ~/.webify/runtime/node і використовуватиме автоматично.",
+    "nodeModalDownload": "Завантажити Node.js LTS",
+    "nodeModalSkip": "Продовжити без Node.js",
+    "nodeModalLater": "Встановити Node.js можна пізніше в розділі «Середовище Node.js» на вкладці «Збірка».",
+    "nodeModalReady": "Node.js готовий. Можна продовжувати збірку.",
+    "nodeStepAria": "Хід встановлення Node.js"
   },
   "kk": {
     "appTitle": "Webify — Қосымша Жасау Құралы",
@@ -2926,7 +3139,41 @@
     "pluginsLoadFailed": "Плагиндерді оқу мүмкін болмады: {error}",
     "pluginsInstallFailed": "Плагинді орнату мүмкін болмады: {error}",
     "pluginsToggleFailed": "Плагинді ауыстыру мүмкін болмады: {error}",
-    "pluginsRemoveFailed": "Плагинді жою мүмкін болмады: {error}"
+    "pluginsRemoveFailed": "Плагинді жою мүмкін болмады: {error}",
+    "nodeSectionTitle": "Node.js ортасы",
+    "nodeSectionHelp": "Vite және Google AI Studio жобалары Node.js пен npm арқылы жергілікті түрде құрастырылады. Олар болмаса, осы жүйеге арналған ресми Node.js LTS жинағын жүктеп алыңыз — ол ~/.webify/runtime/node ішінде сақталып, автоматты пайдаланылады.",
+    "nodeChecking": "Node.js және npm тексерілуде…",
+    "nodeAvailableSystem": "Node.js {version} жүйелік PATH ішінен табылды",
+    "nodeAvailablePortable": "Портативті Node.js {version} орнатылған",
+    "nodeAvailable": "Node.js дайын",
+    "nodeMissing": "Node.js және npm табылмады",
+    "nodeMissingPartial": "Жүйелік PATH ішінде Node.js немесе npm жоқ",
+    "nodeMissingHelp": "Vite / AI Studio бастапқы жобаларын осы компьютерде құрастыру үшін ресми Node.js LTS жинағын жүктеп алыңыз.",
+    "nodeSourceSystem": "Жүйелік",
+    "nodeSourcePortable": "Портативті",
+    "nodePaths": "node: {node}\nnpm: {npm}",
+    "nodePortableDir": "Портативті орта: {dir}",
+    "nodeDownload": "Node.js LTS жүктеп алу",
+    "nodeDownloading": "Node.js LTS жүктелуде…",
+    "nodeRefresh": "Қайта тексеру",
+    "nodeInstalledToast": "Node.js орнатылды: {version}",
+    "nodeInstalledToastGeneric": "Node.js орнатылды",
+    "nodeInstallFailed": "Node.js орнату мүмкін болмады: {error}",
+    "nodeStatusFailed": "Node.js тексеру мүмкін болмады: {error}",
+    "nodeUnsupported": "Автоматты орнату {platform} / {arch} үшін қолдау көрсетілмейді.",
+    "nodeProgressMetadata": "Node.js LTS нұсқаларының тізімі алынуда…",
+    "nodeProgressVersion": "Мұрағат бақылау сомасы тексерілуде…",
+    "nodeProgressDownload": "Node.js жүктелуде — {percent}%",
+    "nodeProgressVerify": "SHA-256 тексерілуде…",
+    "nodeProgressExtract": "Node.js ашылуда…",
+    "nodeProgressDone": "Node.js дайын",
+    "nodeModalTitle": "Vite құрастыру үшін Node.js қажет",
+    "nodeModalBody": "Webify Vite және Google AI Studio жобаларын Node.js пен npm арқылы жергілікті түрде құрастырады. Осы жүйеге арналған ресми Node.js LTS мұрағатын жүктеп алыңыз — Webify оның SHA-256 тексеріп, ~/.webify/runtime/node ішіне ашады және автоматты пайдаланады.",
+    "nodeModalDownload": "Node.js LTS жүктеп алу",
+    "nodeModalSkip": "Node.js-сіз жалғастыру",
+    "nodeModalLater": "Node.js-ті кейінірек «Құрастыру» қойындысындағы «Node.js ортасы» бөлімінде орнатуға болады.",
+    "nodeModalReady": "Node.js дайын. Құрастыруды жалғастыруға болады.",
+    "nodeStepAria": "Node.js орнату барысы"
   },
   "es": {
     "appTitle": "Webify — Creador de Apps",
@@ -3161,7 +3408,41 @@
     "pluginsLoadFailed": "No se pudieron leer los plugins: {error}",
     "pluginsInstallFailed": "No se pudo instalar el plugin: {error}",
     "pluginsToggleFailed": "No se pudo activar/desactivar el plugin: {error}",
-    "pluginsRemoveFailed": "No se pudo eliminar el plugin: {error}"
+    "pluginsRemoveFailed": "No se pudo eliminar el plugin: {error}",
+    "nodeSectionTitle": "Entorno Node.js",
+    "nodeSectionHelp": "Los proyectos Vite y Google AI Studio se compilan localmente con Node.js y npm. Si faltan, descarga la compilación oficial Node.js LTS para este sistema: se guardará en ~/.webify/runtime/node y se usará automáticamente.",
+    "nodeChecking": "Comprobando Node.js y npm…",
+    "nodeAvailableSystem": "Node.js {version} encontrado en el PATH del sistema",
+    "nodeAvailablePortable": "Node.js {version} portátil instalado",
+    "nodeAvailable": "Node.js está listo",
+    "nodeMissing": "No se encontraron Node.js ni npm",
+    "nodeMissingPartial": "Falta Node.js o npm en el PATH del sistema",
+    "nodeMissingHelp": "Descarga la compilación oficial Node.js LTS para compilar proyectos fuente de Vite / AI Studio en este equipo.",
+    "nodeSourceSystem": "Sistema",
+    "nodeSourcePortable": "Portátil",
+    "nodePaths": "node: {node}\nnpm: {npm}",
+    "nodePortableDir": "Entorno portátil: {dir}",
+    "nodeDownload": "Descargar Node.js LTS",
+    "nodeDownloading": "Descargando Node.js LTS…",
+    "nodeRefresh": "Comprobar de nuevo",
+    "nodeInstalledToast": "Node.js instalado: {version}",
+    "nodeInstalledToastGeneric": "Node.js instalado",
+    "nodeInstallFailed": "No se pudo instalar Node.js: {error}",
+    "nodeStatusFailed": "No se pudo comprobar Node.js: {error}",
+    "nodeUnsupported": "La instalación automática no es compatible con {platform} / {arch}.",
+    "nodeProgressMetadata": "Obteniendo la lista de versiones LTS de Node.js…",
+    "nodeProgressVersion": "Comprobando la suma de verificación del archivo…",
+    "nodeProgressDownload": "Descargando Node.js — {percent}%",
+    "nodeProgressVerify": "Verificando SHA-256…",
+    "nodeProgressExtract": "Extrayendo Node.js…",
+    "nodeProgressDone": "Node.js está listo",
+    "nodeModalTitle": "Node.js es necesario para compilar Vite",
+    "nodeModalBody": "Webify compila proyectos Vite y Google AI Studio localmente con Node.js y npm. Descarga el archivo oficial Node.js LTS para este sistema: Webify verificará su SHA-256, lo descomprimirá en ~/.webify/runtime/node y lo usará automáticamente.",
+    "nodeModalDownload": "Descargar Node.js LTS",
+    "nodeModalSkip": "Continuar sin Node.js",
+    "nodeModalLater": "Puedes instalar Node.js más tarde en la sección «Entorno Node.js» de la pestaña Construir.",
+    "nodeModalReady": "Node.js está listo. Puedes seguir compilando.",
+    "nodeStepAria": "Progreso de instalación de Node.js"
   }
 };
 
@@ -3247,6 +3528,8 @@
         FILE_ROWS.forEach(renderFileRow);
         renderOutput();
         renderTemplates(state.info && state.info.templates ? state.info.templates : null);
+        renderNode();
+        renderNodeProgress();
         applyUpdateUi();
         if (state.view === 'result' && state.report) renderResult(state.report);
         renderThemes();
@@ -3787,6 +4070,7 @@
         state.locationModalOpen = false;
         storageSet(LOCATION_KEY, '1');
         if (state.outputDir) storageSet(OUTPUT_KEY, state.outputDir);
+        maybeShowNodeModal();
       }
 
       async function openOutputDir() {
@@ -3814,6 +4098,210 @@
         } catch (err) {
           showBuilderError(errorText(err));
         }
+      }
+
+      // -----------------------------------------------------------------
+      // 6b. Среда Node.js: статус, первый запуск и загрузка LTS
+      // -----------------------------------------------------------------
+      function nodeStageText(stage, percent) {
+        var p = typeof percent === 'number' ? percent : 0;
+        if (stage === 'metadata') return t('nodeProgressMetadata');
+        if (stage === 'version') return t('nodeProgressVersion');
+        if (stage === 'download') return t('nodeProgressDownload', { percent: p });
+        if (stage === 'verify') return t('nodeProgressVerify');
+        if (stage === 'extract') return t('nodeProgressExtract');
+        if (stage === 'done') return t('nodeProgressDone');
+        return t('nodeDownloading');
+      }
+
+      function nodeStatusTitle(status) {
+        if (!status) return t('nodeChecking');
+        var version = status.version ? String(status.version) : '';
+        if (status.available) {
+          if (status.source === 'portable') {
+            return version ? t('nodeAvailablePortable', { version: version }) : t('nodeAvailable');
+          }
+          return version ? t('nodeAvailableSystem', { version: version }) : t('nodeAvailable');
+        }
+        if (status.system_node || status.system_npm) return t('nodeMissingPartial');
+        return t('nodeMissing');
+      }
+
+      function renderNode() {
+        var status = state.node;
+        var titleEl = $('node-status-text');
+        var detailEl = $('node-status-detail');
+        var dot = $('node-dot');
+        var installBtn = $('node-install');
+        var modalInstall = $('node-modal-install');
+        var refreshBtn = $('node-refresh');
+        var modalDetail = $('node-modal-detail');
+        var skipBtn = $('node-modal-skip');
+        if (!titleEl) return;
+
+        var available = !!(status && status.available);
+        var title = nodeStatusTitle(status);
+        titleEl.textContent = title;
+
+        var lines = [];
+        if (!status) {
+          lines.push('');
+        } else if (available) {
+          if (status.node_path) lines.push('node: ' + String(status.node_path));
+          if (status.npm_path) lines.push('npm: ' + String(status.npm_path));
+          if (status.source === 'portable' && status.portable_dir) {
+            lines.push(t('nodePortableDir', { dir: String(status.portable_dir) }));
+          }
+        } else {
+          lines.push(t('nodeMissingHelp'));
+          if (!status.download_supported) {
+            lines.push(t('nodeUnsupported', {
+              platform: String(status.platform || '?'),
+              arch: String(status.arch || '?')
+            }));
+          }
+        }
+        if (detailEl) detailEl.textContent = lines.join('\n');
+
+        if (dot) dot.className = 'node-dot' + (status ? (available ? ' is-ok' : ' is-bad') : '');
+        var canInstall = !!status && !available && !!status.download_supported && !state.nodeInstalling;
+        if (installBtn) installBtn.disabled = !canInstall;
+        if (modalInstall) modalInstall.disabled = !canInstall;
+        if (refreshBtn) refreshBtn.disabled = state.nodeChecking || state.nodeInstalling;
+        if (skipBtn) skipBtn.disabled = state.nodeInstalling;
+        var installLabel = state.nodeInstalling ? t('nodeDownloading') : t('nodeDownload');
+        setText('node-install-label', installLabel);
+        setText('node-modal-install-label', state.nodeInstalling ? t('nodeDownloading') : t('nodeModalDownload'));
+
+        if (modalDetail) {
+          if (!status) {
+            modalDetail.textContent = '';
+          } else if (available) {
+            modalDetail.textContent = t('nodeModalReady');
+          } else if (!status.download_supported) {
+            modalDetail.textContent = t('nodeUnsupported', {
+              platform: String(status.platform || '?'),
+              arch: String(status.arch || '?')
+            });
+          } else {
+            modalDetail.textContent = t('nodeMissingHelp');
+          }
+        }
+      }
+
+      function renderNodeProgress() {
+        var visible = !!state.nodeInstalling;
+        var progress = state.nodeProgress || { stage: '', percent: 0 };
+        var percent = Number(progress.percent);
+        if (!isFinite(percent)) percent = 0;
+        percent = Math.max(0, Math.min(100, Math.round(percent)));
+        var rows = [
+          { wrap: 'node-progress', bar: 'node-progress-bar', label: 'node-progress-label' },
+          { wrap: 'node-modal-progress', bar: 'node-modal-progress-bar', label: 'node-modal-progress-label' }
+        ];
+        rows.forEach(function (row) {
+          var wrap = $(row.wrap);
+          var bar = $(row.bar);
+          var label = $(row.label);
+          if (wrap) {
+            wrap.hidden = !visible;
+            wrap.setAttribute('aria-valuenow', String(percent));
+          }
+          if (bar) bar.style.width = (visible ? percent : 0) + '%';
+          if (label) label.textContent = visible ? nodeStageText(progress.stage, percent) : '';
+        });
+      }
+
+      function showNodeModal() {
+        var modal = $('node-modal');
+        if (!modal || state.nodeModalOpen) return;
+        state.nodeModalOpen = true;
+        renderNode();
+        modal.hidden = false;
+        var target = state.nodeInstalling ? 'node-modal-skip' : 'node-modal-install';
+        focusSoft(target);
+      }
+
+      function hideNodeModal(markOnboarded) {
+        var modal = $('node-modal');
+        if (modal) modal.hidden = true;
+        state.nodeModalOpen = false;
+        if (markOnboarded) storageSet(NODE_KEY, '1');
+      }
+
+      function maybeShowNodeModal() {
+        if (!state.coreLoaded) return;
+        if (!state.node || state.node.available) return;
+        if (storageGet(NODE_KEY) === '1') return;
+        if (state.locationModalOpen || state.nodeModalOpen || state.building) return;
+        showNodeModal();
+      }
+
+      async function loadNodeStatus() {
+        if (!hasTauri) return null;
+        state.nodeChecking = true;
+        renderNode();
+        try {
+          var status = await invoke('node_status', {});
+          state.node = status || null;
+          state.nodeChecking = false;
+          renderNode();
+          maybeShowNodeModal();
+          return state.node;
+        } catch (err) {
+          state.nodeChecking = false;
+          renderNode();
+          showNotice('node-notices', 'error', t('nodeStatusFailed', { error: errorText(err) }));
+          return null;
+        }
+      }
+
+      async function installNode() {
+        if (!hasTauri) { showEnvBanner(); return; }
+        if (state.nodeInstalling) return;
+        clearNotice('node-notices');
+        clearNotice('node-modal-notices');
+        state.nodeInstalling = true;
+        state.nodeProgress = { stage: 'metadata', percent: 2 };
+        renderNode();
+        renderNodeProgress();
+        try {
+          var status = await invoke('install_node', {});
+          state.node = status || null;
+          state.nodeInstalling = false;
+          state.nodeProgress = null;
+          storageSet(NODE_KEY, '1');
+          hideNodeModal(false);
+          renderNode();
+          renderNodeProgress();
+          var version = status && status.version ? String(status.version) : '';
+          showToast(version ? t('nodeInstalledToast', { version: version }) : t('nodeInstalledToastGeneric'));
+        } catch (err) {
+          state.nodeInstalling = false;
+          state.nodeProgress = null;
+          var message = t('nodeInstallFailed', { error: errorText(err) });
+          renderNode();
+          renderNodeProgress();
+          showNotice('node-notices', 'error', message);
+          showNotice('node-modal-notices', 'error', message);
+        }
+      }
+
+      function setupNodeProgress() {
+        if (!listen) return;
+        try {
+          listen('webify-node-progress', function (event) {
+            var payload = event && event.payload ? event.payload : event;
+            if (!payload) return;
+            state.nodeProgress = {
+              stage: typeof payload.stage === 'string' ? payload.stage : '',
+              percent: typeof payload.percent === 'number' ? payload.percent : 0
+            };
+            if (!state.nodeInstalling) state.nodeInstalling = true;
+            renderNode();
+            renderNodeProgress();
+          }).catch(function () { /* события недоступны */ });
+        } catch (err) { /* события недоступны */ }
       }
 
       // -----------------------------------------------------------------
@@ -4600,7 +5088,8 @@
           notifications: boolValue('notifications'),
           window_width: state.window.width,
           window_height: state.window.height,
-          window_resizable: state.window.resizable
+          window_resizable: state.window.resizable,
+          cache_dir: state.info && state.info.cache_dir ? String(state.info.cache_dir) : ''
         });
 
         setBuilding(true);
@@ -4916,6 +5405,23 @@
         $('open-output').addEventListener('click', openOutputDir);
         $('build-btn').addEventListener('click', startBuild);
 
+        $('node-refresh').addEventListener('click', function () { loadNodeStatus(); });
+        $('node-install').addEventListener('click', installNode);
+        $('node-modal-install').addEventListener('click', installNode);
+        function skipNodeModal() {
+          if (state.nodeInstalling) return;
+          hideNodeModal(true);
+          clearNotice('node-modal-notices');
+          showNotice('node-notices', 'info', t('nodeModalLater'));
+        }
+        $('node-modal-skip').addEventListener('click', skipNodeModal);
+        $('node-modal').addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            skipNodeModal();
+          }
+        });
+
         $('location-pick').addEventListener('click', async function () {
           await changeOutputDir();
           var modal = $('location-modal');
@@ -5017,6 +5523,9 @@
           return;
         }
 
+        setupNodeProgress();
+        loadNodeStatus();
+
         invoke('core_info', {}).then(function (info) {
           if (!info) return;
           state.info = info;
@@ -5033,9 +5542,13 @@
           }
           renderTemplates(info.templates || null);
           warnMissingTemplates(info.templates || null);
+          state.coreLoaded = true;
+          maybeShowNodeModal();
         }).catch(function (err) {
+          state.coreLoaded = true;
           renderTemplates(null);
           showNotice('builder-notices', 'error', t('coreInfoFailed', { error: errorText(err) }));
+          maybeShowNodeModal();
         });
       }
 

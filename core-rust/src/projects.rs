@@ -809,6 +809,8 @@ mod tests {
             pin_code: "1234".into(),
             orientation: "auto".into(),
             update_url: "https://example.com/webify-update.json".into(),
+            build_mode: crate::types::BuildMode::default(),
+            cache_dir: String::new(),
             camera: false,
             microphone: false,
             geolocation: false,

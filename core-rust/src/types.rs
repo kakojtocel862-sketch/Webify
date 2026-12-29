@@ -36,6 +36,43 @@ impl SourceKind {
     }
 }
 
+/// Как собирать исходный Vite / Google AI Studio проект, если npm недоступен.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, uniffi::Enum)]
+pub enum BuildMode {
+    /// По умолчанию: TypeScript/JSX компилируется на Rust (oxc), а npm-пакеты
+    /// и Tailwind заранее скачиваются в `www/` и кешируются на диске.
+    RustOffline,
+    /// Прежний онлайн-рантайм: Babel standalone в WebView + esm.sh.
+    BabelOnline,
+}
+
+impl Default for BuildMode {
+    fn default() -> Self {
+        BuildMode::RustOffline
+    }
+}
+
+impl BuildMode {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            BuildMode::RustOffline => "rust_offline",
+            BuildMode::BabelOnline => "babel_online",
+        }
+    }
+
+    pub fn from_str_loose(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "rust" | "rust_offline" | "rust-offline" | "rustoffline" | "offline" | "oxc" => {
+                Some(BuildMode::RustOffline)
+            }
+            "babel" | "babel_online" | "babel-online" | "babelonline" | "online" => {
+                Some(BuildMode::BabelOnline)
+            }
+            _ => None,
+        }
+    }
+}
+
 /// Целевые платформы сборки.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, uniffi::Enum)]
 pub enum Platform {
@@ -91,6 +128,12 @@ pub struct BuildRequest {
     /// Пустая строка — проверка обновлений выключена.
     #[serde(default)]
     pub update_url: String,
+    /// Способ сборки исходных Vite/AI Studio проектов (`rust_offline` по умолчанию).
+    #[serde(default)]
+    pub build_mode: BuildMode,
+    /// Папка кеша для скачанных npm-пакетов и Tailwind (пусто — системный temp).
+    #[serde(default)]
+    pub cache_dir: String,
     pub camera: bool,
     pub microphone: bool,
     pub geolocation: bool,

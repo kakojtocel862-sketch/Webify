@@ -11,7 +11,7 @@ use crate::error::{Result, WebifyError};
 use crate::plugins::{self, PluginInfo};
 use crate::projects::{self, SavedProject};
 use crate::templates::{self, TemplateStatus};
-use crate::types::{BuildReport, BuildRequest, Platform, SourceKind};
+use crate::types::{BuildMode, BuildReport, BuildRequest, Platform, SourceKind};
 
 /// Версия ядра (`webify-core`).
 #[uniffi::export]
@@ -67,6 +67,8 @@ pub fn new_build_request(app_name: String) -> BuildRequest {
         pin_code: config.pin_code,
         orientation: config.android.orientation,
         update_url: config.update.url,
+        build_mode: BuildMode::default(),
+        cache_dir: String::new(),
         camera: config.permissions.camera,
         microphone: config.permissions.microphone,
         geolocation: config.permissions.geolocation,

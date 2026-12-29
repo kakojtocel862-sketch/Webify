@@ -39,6 +39,13 @@
     <string name="action_show_full">Show all</string>
     <string name="settings_title">Settings</string>
     <string name="settings_language">Interface language</string>
+    <string name="settings_build_mode">Build mode for Vite / AI Studio projects</string>
+    <string name="section_build_mode">Source build mode</string>
+    <string name="build_mode_rust_title">Offline bundle via Rust</string>
+    <string name="build_mode_rust_desc">TypeScript/JSX is compiled on the device by Rust (oxc). npm packages and Tailwind are pre-downloaded into www/ and cached in app storage, so the built app works offline.</string>
+    <string name="build_mode_babel_title">Online runtime Babel + esm.sh</string>
+    <string name="build_mode_babel_desc">Legacy mode: Babel compiles TSX inside the WebView and loads npm packages from esm.sh at runtime. Requires an internet connection.</string>
+    <string name="build_mode_help">Applies to Google AI Studio / Vite source projects when npm is unavailable. A ready dist/ build is always used as is.</string>
     <string name="language_system">System default</string>
     <string name="language_english">English</string>
     <string name="language_russian">Russian</string>
