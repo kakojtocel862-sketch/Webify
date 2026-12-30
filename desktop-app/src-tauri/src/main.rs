@@ -75,7 +75,7 @@ async fn default_output_dir(app: AppHandle) -> String {
     resolve_output_dir(&app).to_string_lossy().into_owned()
 }
 
-/// Системный диалог выбора одного файла: `zip`, `html` или `icon`.
+/// Системный диалог выбора одного файла: `zip`, `ai_studio`, `html`, `icon` или `plugin`.
 ///
 /// Вызывается из `async fn`, то есть не в главном потоке — блокирующий
 /// диалог не мешает циклу событий окна.
@@ -84,7 +84,10 @@ async fn pick_source_file(app: AppHandle, kind: String) -> Option<String> {
     let dialog = app.dialog().file();
     let dialog = match kind.as_str() {
         "zip" => dialog
-            .set_title("Выберите ZIP-архив (экспорт Google AI Studio или сборка сайта)")
+            .set_title("Выберите ZIP-архив со статическим сайтом")
+            .add_filter("ZIP-архив", &["zip"]),
+        "ai_studio" => dialog
+            .set_title("Выберите ZIP-архив проекта Google AI Studio / Vite")
             .add_filter("ZIP-архив", &["zip"]),
         "html" => dialog
             .set_title("Выберите HTML-страницу")

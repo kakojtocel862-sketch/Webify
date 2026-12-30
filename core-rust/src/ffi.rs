@@ -79,6 +79,30 @@ pub fn new_build_request(app_name: String) -> BuildRequest {
     }
 }
 
+/// Настраивает мобильную среду Node.js для сборки проектов Google AI Studio
+/// на Android: путь к лаунчеру Node.js Mobile, `npm-cli.js`, JS-драйверу
+/// сборки Vite, Intl-полифиллу и бинарю esbuild для текущего ABI.
+///
+/// На десктопе не требуется: там используется системный или портативный
+/// Node.js (`WEBIFY_NPM` / `PATH`).
+#[uniffi::export]
+pub fn configure_node_runtime(
+    node_bin: String,
+    npm_cli: String,
+    build_driver: String,
+    intl_shim: String,
+    esbuild_bin: String,
+) -> Result<()> {
+    crate::node_runtime::configure(
+        node_bin,
+        npm_cli,
+        build_driver,
+        intl_shim,
+        esbuild_bin,
+    )
+    .map_err(|err| WebifyError::invalid(err))
+}
+
 /// Собирает приложения под выбранные платформы в `output_dir`.
 ///
 /// Возвращает список артефактов и итоговый `app_config.json`.

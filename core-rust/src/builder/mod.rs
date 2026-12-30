@@ -194,8 +194,13 @@ fn validate_request(request: &BuildRequest) -> Result<()> {
         let message = match request.source_kind {
             SourceKind::Url => "Укажите ссылку на сайт, например https://example.com",
             SourceKind::Html => "Укажите путь к HTML-файлу или саму HTML-разметку",
-            SourceKind::Zip => "Укажите путь к ZIP-архиву (например, экспорт Google AI Studio)",
+            SourceKind::Zip => {
+                "Укажите путь к ZIP-архиву с готовым статическим сайтом (index.html и ассеты)"
+            }
             SourceKind::Folder => "Укажите путь к папке с готовым сайтом (index.html и ассеты)",
+            SourceKind::GoogleAiStudio => {
+                "Укажите путь к ZIP-архиву или папке с исходником Google AI Studio / Vite"
+            }
         };
         return Err(WebifyError::invalid(message));
     }

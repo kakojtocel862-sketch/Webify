@@ -1537,6 +1537,10 @@
                 <input class="seg-input" type="radio" name="source-type" id="src-folder" value="Folder" />
                 <label class="seg-label" for="src-folder" data-i18n="sourceFolder">Folder</label>
               </div>
+              <div class="seg">
+                <input class="seg-input" type="radio" name="source-type" id="src-ai-studio" value="GoogleAiStudio" />
+                <label class="seg-label" for="src-ai-studio">AI Studio</label>
+              </div>
             </div>
           </fieldset>
 
@@ -1592,7 +1596,7 @@
                 <span class="file-seat seat-accent" aria-hidden="true">ZIP</span>
                 <div class="file-info">
                   <p class="file-name" id="zip-name" data-i18n="fileZipName">No archive selected</p>
-                  <p class="file-help" id="zip-help" data-i18n="fileZipHelp">Google AI Studio export or a static site build</p>
+                  <p class="file-help" id="zip-help" data-i18n="fileZipHelp">Static site (index.html + JS/CSS) — needs no Node.js. Google AI Studio/Vite source needs the AI Studio tab</p>
                 </div>
                 <div class="file-actions">
                   <button class="btn-tonal" id="pick-zip" type="button" data-i18n="pickZip">Choose ZIP</button>
@@ -1611,6 +1615,21 @@
                 <div class="file-actions">
                   <button class="btn-tonal" id="pick-folder" type="button" data-i18n="pickFolder">Choose folder</button>
                   <button class="btn-tonal" id="clear-folder" type="button" hidden data-i18n="remove">Remove</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="source-pane" data-source="GoogleAiStudio" hidden>
+              <div class="file-row">
+                <span class="file-seat seat-accent" aria-hidden="true">AI</span>
+                <div class="file-info">
+                  <p class="file-name" id="ai-studio-name" data-i18n="fileAiStudioName">No archive selected</p>
+                  <p class="file-help" id="ai-studio-help" data-i18n="fileAiStudioHelp">Google AI Studio/Vite project: builds with Node.js and npm on this computer</p>
+                </div>
+                <div class="file-actions">
+                  <button class="btn-tonal" id="pick-ai-studio" type="button" data-i18n="pickAiStudioZip">Choose ZIP</button>
+                  <button class="btn-tonal" id="pick-ai-studio-folder" type="button" data-i18n="pickAiStudioFolder">Choose folder</button>
+                  <button class="btn-tonal" id="clear-ai-studio" type="button" hidden data-i18n="remove">Remove</button>
                 </div>
               </div>
             </div>
@@ -2066,6 +2085,7 @@
         htmlPath: '',
         zipPath: '',
         folderPath: '',
+        aiStudioPath: '',
         iconPath: '',
         report: null,
         lastFocus: null,
@@ -2133,11 +2153,15 @@
     "fileHtmlHelp": "A single .html or .htm file",
     "pickFile": "Choose file",
     "fileZipName": "No archive selected",
-    "fileZipHelp": "Google AI Studio export or a static site build",
+    "fileZipHelp": "Static site (index.html + JS/CSS) — needs no Node.js. Google AI Studio/Vite source needs the AI Studio tab",
     "pickZip": "Choose ZIP",
     "folderNotSelected": "No folder selected",
     "fileFolderHelp": "Folder with a ready site: index.html and assets",
     "pickFolder": "Choose folder",
+    "fileAiStudioName": "No archive selected",
+    "fileAiStudioHelp": "Google AI Studio/Vite project: builds with Node.js and npm on this computer",
+    "pickAiStudioZip": "Choose ZIP",
+    "pickAiStudioFolder": "Choose folder",
     "remove": "Remove",
     "sectionApp": "App",
     "fieldName": "Name",
@@ -2238,11 +2262,13 @@
     "unitGB": "GB",
     "envNeedDesktopFilePick": "Picking files is only available in the Webify desktop app.",
     "pickFolderDialogTitle": "Choose the folder with your ready site (index.html and assets)",
+    "pickAiStudioFolderDialogTitle": "Choose the Google AI Studio / Vite project folder",
     "errUrlRequired": "Enter a website link, e.g. https://example.com",
     "errHtmlRequired": "Paste HTML markup or choose an HTML file",
     "errHtmlFile": "Choose an HTML file",
-    "errZipFile": "Choose a ZIP archive (e.g. a Google AI Studio export)",
+    "errZipFile": "Choose a static site ZIP archive",
     "errFolder": "Choose the folder with your ready site (index.html and assets)",
+    "errAiStudio": "Choose a Google AI Studio project ZIP archive or folder",
     "errUnknownSource": "Unknown source type",
     "platformsNotSelected": "No platforms selected",
     "tplAndroidDesc": "base_template.apk · WebView APK runner",
@@ -2402,11 +2428,15 @@
     "fileHtmlHelp": "Одиночный .html или .htm файл",
     "pickFile": "Выбрать файл",
     "fileZipName": "Архив не выбран",
-    "fileZipHelp": "Экспорт Google AI Studio или статическая сборка сайта",
+    "fileZipHelp": "Статический сайт (index.html + JS/CSS) — Node.js не нужен. Исходник Google AI Studio/Vite — во вкладке AI Studio",
     "pickZip": "Выбрать ZIP",
     "folderNotSelected": "Папка не выбрана",
     "fileFolderHelp": "Папка с готовым сайтом: index.html и ассеты",
     "pickFolder": "Выбрать папку",
+    "fileAiStudioName": "Архив не выбран",
+    "fileAiStudioHelp": "Проект Google AI Studio/Vite: собирается на компьютере через Node.js и npm",
+    "pickAiStudioZip": "Выбрать ZIP",
+    "pickAiStudioFolder": "Выбрать папку",
     "remove": "Убрать",
     "sectionApp": "Приложение",
     "fieldName": "Название",
@@ -2507,11 +2537,13 @@
     "unitGB": "ГБ",
     "envNeedDesktopFilePick": "Выбор файлов доступен только в настольном приложении Webify.",
     "pickFolderDialogTitle": "Выберите папку с готовым сайтом (index.html и ассеты)",
+    "pickAiStudioFolderDialogTitle": "Выберите папку проекта Google AI Studio / Vite",
     "errUrlRequired": "Укажите ссылку на сайт, например https://example.com",
     "errHtmlRequired": "Вставьте HTML-разметку или выберите HTML-файл",
     "errHtmlFile": "Выберите HTML-файл",
-    "errZipFile": "Выберите ZIP-архив (например, экспорт Google AI Studio)",
+    "errZipFile": "Выберите ZIP-архив со статическим сайтом",
     "errFolder": "Выберите папку с готовым сайтом (index.html и ассеты)",
+    "errAiStudio": "Выберите ZIP-архив или папку проекта Google AI Studio",
     "errUnknownSource": "Неизвестный тип исходника",
     "platformsNotSelected": "Платформы не выбраны",
     "tplAndroidDesc": "base_template.apk · APK-раннер WebView",
@@ -2671,11 +2703,15 @@
     "fileHtmlHelp": "Один файл .html або .htm",
     "pickFile": "Вибрати файл",
     "fileZipName": "Архів не обрано",
-    "fileZipHelp": "Експорт з Google AI Studio або статична збірка сайту",
+    "fileZipHelp": "Статичний сайт (index.html + JS/CSS) — Node.js не потрібен. Вихідний проєкт Google AI Studio/Vite — у вкладці AI Studio",
     "pickZip": "Вибрати ZIP",
     "folderNotSelected": "Папку не обрано",
     "fileFolderHelp": "Папка з готовим сайтом: index.html та ресурси",
     "pickFolder": "Вибрати папку",
+    "fileAiStudioName": "Архів не вибрано",
+    "fileAiStudioHelp": "Проєкт Google AI Studio/Vite: збирається на комп'ютері через Node.js і npm",
+    "pickAiStudioZip": "Вибрати ZIP",
+    "pickAiStudioFolder": "Вибрати папку",
     "remove": "Видалити",
     "sectionApp": "Додаток",
     "fieldName": "Назва",
@@ -2776,11 +2812,13 @@
     "unitGB": "ГБ",
     "envNeedDesktopFilePick": "Вибір файлів доступний лише в десктоп-додатку Webify.",
     "pickFolderDialogTitle": "Виберіть папку з готовим сайтом (index.html та ресурси)",
+    "pickAiStudioFolderDialogTitle": "Виберіть папку проєкту Google AI Studio / Vite",
     "errUrlRequired": "Введіть посилання на сайт, наприклад https://example.com",
     "errHtmlRequired": "Вставте HTML-код або виберіть HTML-файл",
     "errHtmlFile": "Виберіть HTML-файл",
-    "errZipFile": "Виберіть ZIP-архів (наприклад, експорт Google AI Studio)",
+    "errZipFile": "Виберіть ZIP-архів зі статичним сайтом",
     "errFolder": "Виберіть папку з готовим сайтом (index.html та ресурси)",
+    "errAiStudio": "Виберіть ZIP-архів або папку проєкту Google AI Studio",
     "errUnknownSource": "Невідомий тип джерела",
     "platformsNotSelected": "Жодна платформа не вибрана",
     "tplAndroidDesc": "base_template.apk · Виконавчий файл WebView APK",
@@ -2940,11 +2978,15 @@
     "fileHtmlHelp": "Бір .html немесе .htm файл",
     "pickFile": "Файлды таңдау",
     "fileZipName": "Сақталған архив таңдалмады",
-    "fileZipHelp": "Google AI Studio экспорт немесе статикалық сайт құру",
+    "fileZipHelp": "Статикалық сайт (index.html + JS/CSS) — Node.js қажет емес. Google AI Studio/Vite жобасы — AI Studio қойындысында",
     "pickZip": "ZIP таңдау",
     "folderNotSelected": "Қалтаны таңдамады",
     "fileFolderHelp": "Дайын сайтпен қалта: index.html және assets",
     "pickFolder": "Қалтаны таңдау",
+    "fileAiStudioName": "Мұрағат таңдалмаған",
+    "fileAiStudioHelp": "Google AI Studio/Vite жобасы: компьютерде Node.js және npm арқылы құрастырылады",
+    "pickAiStudioZip": "ZIP таңдау",
+    "pickAiStudioFolder": "Қалтаны таңдау",
     "remove": "Жою",
     "sectionApp": "Қосымша",
     "fieldName": "Аты",
@@ -3045,11 +3087,13 @@
     "unitGB": "GB",
     "envNeedDesktopFilePick": "Файлдарды таңдау тек Webify десктоп қосымшасында ғана қолжетімді.",
     "pickFolderDialogTitle": "Дайын сайт болған қалтаны таңдаңыз (index.html және активтер)",
+    "pickAiStudioFolderDialogTitle": "Google AI Studio / Vite жобасының қалтасын таңдаңыз",
     "errUrlRequired": "Веб-сайт сілтемесін енгізіңіз, мысалы https://example.com",
     "errHtmlRequired": "HTML белгілерін қою немесе HTML файлын таңдау",
     "errHtmlFile": "HTML файлын таңдау",
-    "errZipFile": "ZIP архивін таңдау (мысалы Google AI Studio экспорт)",
+    "errZipFile": "Статикалық сайттың ZIP архивін таңдаңыз",
     "errFolder": "Дайын сайттың қалтасын таңдаңыз (index.html және активтер)",
+    "errAiStudio": "Google AI Studio жобасының ZIP архивін немесе қалтасын таңдаңыз",
     "errUnknownSource": "Белгісіз дерек көзі",
     "platformsNotSelected": "Платформалар таңдалмаған",
     "tplAndroidDesc": "base_template.apk · WebView APK іске қосқыш",
@@ -3209,11 +3253,15 @@
     "fileHtmlHelp": "Un único archivo .html o .htm",
     "pickFile": "Elegir archivo",
     "fileZipName": "No se ha seleccionado ningún archivo",
-    "fileZipHelp": "Exportación de Google AI Studio o compilación de sitio estático",
+    "fileZipHelp": "Sitio estático (index.html + JS/CSS): no necesita Node.js. El proyecto Google AI Studio/Vite va en la pestaña AI Studio",
     "pickZip": "Elegir ZIP",
     "folderNotSelected": "No se ha seleccionado ninguna carpeta",
     "fileFolderHelp": "Carpeta con un sitio listo: index.html y recursos",
     "pickFolder": "Elegir carpeta",
+    "fileAiStudioName": "Ningún archivo seleccionado",
+    "fileAiStudioHelp": "Proyecto Google AI Studio/Vite: se compila con Node.js y npm en este equipo",
+    "pickAiStudioZip": "Elegir ZIP",
+    "pickAiStudioFolder": "Elegir carpeta",
     "remove": "Eliminar",
     "sectionApp": "Aplicación",
     "fieldName": "Nombre",
@@ -3314,11 +3362,13 @@
     "unitGB": "GB",
     "envNeedDesktopFilePick": "Seleccionar archivos solo está disponible en la app de escritorio de Webify.",
     "pickFolderDialogTitle": "Elige la carpeta con tu sitio listo (index.html y recursos)",
+    "pickAiStudioFolderDialogTitle": "Elige la carpeta del proyecto Google AI Studio / Vite",
     "errUrlRequired": "Ingresa un enlace de sitio web, por ejemplo, https://example.com",
     "errHtmlRequired": "Pega el código HTML o elige un archivo HTML",
     "errHtmlFile": "Elige un archivo HTML",
-    "errZipFile": "Elige un archivo ZIP (por ejemplo, una exportación de Google AI Studio)",
+    "errZipFile": "Elige un archivo ZIP de sitio estático",
     "errFolder": "Elige la carpeta con tu sitio listo (index.html y recursos)",
+    "errAiStudio": "Elige un archivo ZIP o una carpeta del proyecto Google AI Studio",
     "errUnknownSource": "Tipo de fuente desconocido",
     "platformsNotSelected": "No se seleccionaron plataformas",
     "tplAndroidDesc": "base_template.apk · Ejecutador de APK WebView",
@@ -3882,6 +3932,11 @@
           key: 'folder', kind: 'folder', pathKey: 'folderPath',
           nameId: 'folder-name', helpId: 'folder-help', pickId: 'pick-folder', clearId: 'clear-folder',
           nameKey: 'folderNotSelected', helpKey: 'fileFolderHelp'
+        },
+        {
+          key: 'aiStudio', kind: 'ai_studio', pathKey: 'aiStudioPath',
+          nameId: 'ai-studio-name', helpId: 'ai-studio-help', pickId: 'pick-ai-studio', clearId: 'clear-ai-studio',
+          nameKey: 'fileAiStudioName', helpKey: 'fileAiStudioHelp'
         }
       ];
 
@@ -3966,6 +4021,10 @@
         if (kind === 'Folder') {
           if (!state.folderPath) return { error: t('errFolder'), focusId: 'pick-folder' };
           return { value: state.folderPath };
+        }
+        if (kind === 'GoogleAiStudio') {
+          if (!state.aiStudioPath) return { error: t('errAiStudio'), focusId: 'pick-ai-studio' };
+          return { value: state.aiStudioPath };
         }
         return { error: t('errUnknownSource') };
       }
@@ -4588,7 +4647,7 @@
         $('pin-code').value = String(req.pin_code || '');
         $('update-url').value = String(req.update_url || '');
 
-        var kinds = ['Url', 'Html', 'Zip', 'Folder'];
+        var kinds = ['Url', 'Html', 'Zip', 'Folder', 'GoogleAiStudio'];
         var kind = kinds.indexOf(req.source_kind) !== -1 ? req.source_kind : 'Url';
         var radio = document.querySelector('input[name="source-type"][value="' + kind + '"]');
         if (radio) radio.checked = true;
@@ -4616,6 +4675,9 @@
         } else if (kind === 'Folder') {
           state.folderPath = source;
           renderFileRow(fileRowByKey('folder'));
+        } else if (kind === 'GoogleAiStudio') {
+          state.aiStudioPath = source;
+          renderFileRow(fileRowByKey('aiStudio'));
         }
 
         state.iconPath = req.icon_path ? String(req.icon_path) : '';
@@ -5400,6 +5462,25 @@
           if (pickBtn) pickBtn.addEventListener('click', function () { pickPath(row); });
           if (clearBtn) clearBtn.addEventListener('click', function () { clearFileRow(row); });
         });
+        var aiStudioFolderBtn = $('pick-ai-studio-folder');
+        if (aiStudioFolderBtn) {
+          aiStudioFolderBtn.addEventListener('click', async function () {
+            if (!hasTauri) {
+              showEnvBanner();
+              showBuilderError(t('envNeedDesktopFilePick'));
+              return;
+            }
+            try {
+              var picked = await invoke('pick_directory', { title: t('pickAiStudioFolderDialogTitle') });
+              if (picked) {
+                state.aiStudioPath = picked;
+                renderFileRow(fileRowByKey('aiStudio'));
+              }
+            } catch (err) {
+              showBuilderError(errorText(err));
+            }
+          });
+        }
 
         $('change-output').addEventListener('click', changeOutputDir);
         $('open-output').addEventListener('click', openOutputDir);

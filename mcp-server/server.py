@@ -1,9 +1,9 @@
 """Webify MCP server (FastMCP).
 
 Exposes Webify's Rust core to AI agents (Claude, Cursor, OpenCode, ...) so
-they can build native apps from a website, HTML, ZIP archive or folder,
-inspect saved projects, ship one-click updates and verify that the runner
-templates are compiled in.
+they can build native apps from a website, HTML, a static site ZIP/folder or a
+Google AI Studio / Vite source project, inspect saved projects, ship one-click
+updates and verify that the runner templates are compiled in.
 
 All work is delegated to the ``webify-cli`` binary from ``core-rust``
 (JSON over stdin/stdout). Set ``WEBIFY_CLI`` to point at a specific binary,
@@ -34,13 +34,17 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 mcp = FastMCP(
     "Webify",
     instructions=(
-        "Webify turns a website URL, HTML markup, a ZIP archive or a folder "
-        "with a ready site into native apps: APK for Android, EXE for Windows, "
-        "ELF for Linux and .app for macOS. Use webify_build_app to create a new "
-        "app (leave package_id empty to get a unique id and its own signing "
-        "key), webify_list_projects and webify_update_project to ship updates "
-        "in one click, and webify_check_templates to verify the runner "
-        "templates before building."
+        "Webify turns a website URL, HTML markup, a static site ZIP/folder or "
+        "a Google AI Studio / Vite source project into native apps: APK for "
+        "Android, EXE for Windows, ELF for Linux and .app for macOS. A regular "
+        "ZIP/folder is treated as a ready static site (no Node.js needed); use "
+        "source_kind='google_ai_studio' for an unbuilt Google AI Studio / Vite "
+        "project, which needs Node.js and npm on the machine (no silent "
+        "fallback). Use webify_build_app to create a new app (leave package_id "
+        "empty to get a unique id and its own signing key), "
+        "webify_list_projects and webify_update_project to ship updates in one "
+        "click, and webify_check_templates to verify the runner templates "
+        "before building."
     ),
 )
 
@@ -211,14 +215,18 @@ def webify_build_app(
     window_height: int | None = None,
     window_resizable: bool | None = None,
 ) -> dict[str, Any]:
-    """Build native apps from a website, HTML markup, ZIP archive or folder.
+    """Build native apps from a website, HTML, static site ZIP/folder or Google AI Studio/Vite source.
 
     Args:
         app_name: Display name of the app, e.g. "My Notes".
-        source: Website URL, HTML markup, path to a .zip archive, or path to
-            a folder containing a ready site (index.html + assets).
-        source_kind: "url", "html", "zip", "folder" or "auto" (detect from
-            ``source``).
+        source: Website URL, HTML markup, path to a .zip archive, path to a
+            folder, or path to a Google AI Studio / Vite source (ZIP or folder
+            with ``source_kind="google_ai_studio"``).
+        source_kind: "url", "html", "zip", "folder", "google_ai_studio" or
+            "auto" (detect from ``source``). Regular "zip"/"folder" sources are
+            static-only and never run npm; "google_ai_studio" builds an unbuilt
+            Vite project with Node.js and npm (or uses its ready dist/ if one
+            already exists) and fails clearly when Node.js/npm are missing.
         platforms: Target platforms, any of "android", "windows", "linux",
             "macos". Defaults to all four.
         output_dir: Folder for the built files, signing key and project

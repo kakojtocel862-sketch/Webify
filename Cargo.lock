@@ -3802,7 +3802,7 @@ dependencies = [
 
 [[package]]
 name = "webify-core"
-version = "0.1.31"
+version = "0.1.32"
 dependencies = [
  "getrandom 0.4.4",
  "image",
@@ -3821,7 +3821,7 @@ dependencies = [
 
 [[package]]
 name = "webify-runner"
-version = "0.1.31"
+version = "0.1.32"
 dependencies = [
  "percent-encoding",
  "serde",

@@ -7,6 +7,7 @@ import uniffi.webify_core.PluginInfo
 import uniffi.webify_core.TemplateStatus
 import uniffi.webify_core.appVersion
 import uniffi.webify_core.buildApp
+import uniffi.webify_core.configureNodeRuntime as configureNodeRuntimeNative
 import uniffi.webify_core.deleteSavedProject
 import uniffi.webify_core.exportProjectBundle
 import uniffi.webify_core.importProjectBundle
@@ -43,6 +44,21 @@ object Core {
 
     /** Запрос со значениями по умолчанию (package id и версия — из названия). */
     fun newRequest(appName: String): BuildRequest = newBuildRequest(appName)
+
+    /**
+     * Настраивает мобильную среду Node.js для сборки проектов Google AI Studio:
+     * пути к нативному лаунчеру Node.js Mobile, npm-cli.js, драйверу Vite,
+     * Intl-полифиллу и бинарю esbuild для текущего ABI.
+     */
+    fun configureNodeRuntime(
+        nodeBin: String,
+        npmCli: String,
+        buildDriver: String,
+        intlShim: String,
+        esbuildBin: String,
+    ): Result<Unit> = guardCore {
+        configureNodeRuntimeNative(nodeBin, npmCli, buildDriver, intlShim, esbuildBin)
+    }
 
     /**
      * Собирает приложения в [outputDir]. Вызывать с IO-диспетчера:

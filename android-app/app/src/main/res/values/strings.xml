@@ -39,13 +39,6 @@
     <string name="action_show_full">Show all</string>
     <string name="settings_title">Settings</string>
     <string name="settings_language">Interface language</string>
-    <string name="settings_build_mode">Build mode for Vite / AI Studio projects</string>
-    <string name="section_build_mode">Source build mode</string>
-    <string name="build_mode_rust_title">Offline bundle via Rust</string>
-    <string name="build_mode_rust_desc">TypeScript/JSX is compiled on the device by Rust (oxc). npm packages and Tailwind are pre-downloaded into www/ and cached in app storage, so the built app works offline.</string>
-    <string name="build_mode_babel_title">Online runtime Babel + esm.sh</string>
-    <string name="build_mode_babel_desc">Legacy mode: Babel compiles TSX inside the WebView and loads npm packages from esm.sh at runtime. Requires an internet connection.</string>
-    <string name="build_mode_help">Applies to Google AI Studio / Vite source projects when npm is unavailable. A ready dist/ build is always used as is.</string>
     <string name="language_system">System default</string>
     <string name="language_english">English</string>
     <string name="language_russian">Russian</string>
@@ -106,8 +99,10 @@
     <string name="html_file_chosen_help">The page is embedded as index.html</string>
     <string name="html_file_help">A single .html or .htm file</string>
     <string name="archive_not_chosen">No archive selected</string>
-    <string name="zip_file_chosen_help">Looking for index.html and dropping the rest</string>
-    <string name="zip_file_help">Google AI Studio export or a static site build</string>
+    <string name="zip_file_chosen_help">Static site: index.html and assets are kept, build steps are not run</string>
+    <string name="zip_file_help">Static site ZIP (index.html + JS/CSS); Google AI Studio/Vite source needs the AI Studio tab</string>
+    <string name="ai_studio_file_chosen_help">Google AI Studio/Vite project: builds with Node.js and npm on the device</string>
+    <string name="ai_studio_file_help">ZIP export from Google AI Studio or a Vite project (requires internet for npm install)</string>
     <string name="section_app">App</string>
     <string name="field_name">Name</string>
     <string name="field_name_help">Shown on the home screen and in the window title</string>
@@ -190,6 +185,7 @@
     <string name="err_html_required">Paste HTML markup or choose a file</string>
     <string name="err_html_file">Choose an HTML file</string>
     <string name="err_zip_file">Choose a ZIP archive</string>
+    <string name="err_ai_studio_file">Choose a Google AI Studio project archive</string>
     <string name="location_chosen_folder">“%1$s/Webify”</string>
     <string name="location_default_folder">app private folder (Android/data/…/files/Webify)</string>
     <string name="files_stay_private_toast">Finished files will stay in the app\'s private folder</string>
@@ -206,6 +202,7 @@
     <string name="vm_deleted">Project “%1$s” deleted. The signing key stays in the output folder.</string>
     <string name="vm_delete_failed">Could not delete the project: %1$s</string>
     <string name="kind_icon">icon</string>
+    <string name="kind_ai_studio_zip">Google AI Studio ZIP</string>
     <string name="vm_import_file_failed">Could not read the selected file (%1$s). Try another file or another file manager.</string>
     <string name="cache_default_filename">%1$s-file</string>
     <string name="vm_empty_stream">Empty input stream</string>
@@ -276,4 +273,8 @@
     <string name="vm_plugin_toggle_failed">Could not toggle the plugin: %1$s</string>
     <string name="vm_plugin_install_failed">Could not install the plugin ZIP: %1$s</string>
     <string name="vm_plugin_remove_failed">Could not remove the plugin: %1$s</string>
+    <string name="vm_node_runtime_unsupported">Node.js is not available for this device ABI (%1$s) — supported: arm64-v8a, armeabi-v7a, x86_64</string>
+    <string name="vm_node_runtime_missing">Node.js runtime files are missing from the APK for %1$s — reinstall Webify</string>
+    <string name="vm_node_runtime_extract_failed">Could not prepare the Node.js runtime: %1$s</string>
+    <string name="vm_node_runtime_failed">Could not configure the Node.js runtime</string>
 </resources>

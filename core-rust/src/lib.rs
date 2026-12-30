@@ -21,6 +21,7 @@ pub mod config;
 pub mod error;
 pub mod ffi;
 pub mod icon;
+pub mod node_runtime;
 pub mod offline_bundle;
 pub mod overlay;
 pub mod pe;

@@ -39,13 +39,6 @@
     <string name="action_show_full">Mostrar todo</string>
     <string name="settings_title">Configuración</string>
     <string name="settings_language">Idioma de la interfaz</string>
-    <string name="settings_build_mode">Modo de compilación para proyectos Vite / AI Studio</string>
-    <string name="section_build_mode">Modo de compilación de fuentes</string>
-    <string name="build_mode_rust_title">Paquete offline con Rust</string>
-    <string name="build_mode_rust_desc">TypeScript/JSX se compila en el dispositivo con Rust (oxc). Los paquetes npm y Tailwind se descargan de antemano en www/ y se guardan en la caché del almacenamiento interno, así que la app compilada funciona sin conexión.</string>
-    <string name="build_mode_babel_title">Entorno en línea Babel + esm.sh</string>
-    <string name="build_mode_babel_desc">Modo anterior: Babel compila TSX dentro del WebView y los paquetes npm se cargan desde esm.sh en tiempo de ejecución. Requiere conexión a internet.</string>
-    <string name="build_mode_help">Se aplica a proyectos fuente de Google AI Studio / Vite cuando npm no está disponible. Una compilación dist/ ya lista siempre se usa tal cual.</string>
     <string name="language_system">Valor predeterminado del sistema</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>
@@ -106,8 +99,10 @@
     <string name="html_file_chosen_help">La página está incrustada como index.html.</string>
     <string name="html_file_help">Un único archivo .html o .htm</string>
     <string name="archive_not_chosen">Ningún archivo seleccionado</string>
-    <string name="zip_file_chosen_help">Buscando index.html y soltando el resto</string>
-    <string name="zip_file_help">Exportación de Google AI Studio o creación de un sitio estático</string>
+    <string name="zip_file_chosen_help">Sitio estático: se conservan index.html y los recursos, no se ejecuta la compilación</string>
+    <string name="zip_file_help">ZIP de sitio estático (index.html + JS/CSS); el proyecto Google AI Studio/Vite va en la pestaña AI Studio</string>
+    <string name="ai_studio_file_chosen_help">Proyecto Google AI Studio/Vite: se compila en el dispositivo con Node.js y npm</string>
+    <string name="ai_studio_file_help">ZIP exportado de Google AI Studio o proyecto Vite (npm install requiere internet)</string>
     <string name="section_app">Aplicación</string>
     <string name="field_name">Nombre</string>
     <string name="field_name_help">Se muestra en la pantalla de inicio y en el título de la ventana.</string>
@@ -190,6 +185,7 @@
     <string name="err_html_required">Pegue el marcado HTML o elija un archivo</string>
     <string name="err_html_file">Elija un archivo HTML</string>
     <string name="err_zip_file">Elija un archivo ZIP</string>
+    <string name="err_ai_studio_file">Elija un archivo de proyecto Google AI Studio</string>
     <string name="location_chosen_folder">“%1$s/Webify”</string>
     <string name="location_default_folder">carpeta privada de la aplicación (Android/data/…/files/Webify)</string>
     <string name="files_stay_private_toast">Los archivos terminados permanecerán en la carpeta privada de la aplicación.</string>
@@ -206,6 +202,7 @@
     <string name="vm_deleted">Proyecto “%1$s” eliminado. La clave de firma permanece en la carpeta de salida.</string>
     <string name="vm_delete_failed">No se pudo eliminar el proyecto: %1$s</string>
     <string name="kind_icon">icono</string>
+    <string name="kind_ai_studio_zip">ZIP de Google AI Studio</string>
     <string name="vm_import_file_failed">No se pudo leer el archivo seleccionado (%1$s). Pruebe con otro archivo u otro administrador de archivos.</string>
     <string name="cache_default_filename">%1$s-archivo</string>
     <string name="vm_empty_stream">Flujo de entrada vacío</string>
@@ -276,4 +273,8 @@
     <string name="vm_plugin_toggle_failed">No se pudo alternar el plugin: %1$s</string>
     <string name="vm_plugin_install_failed">No se pudo instalar el plugin ZIP: %1$s</string>
     <string name="vm_plugin_remove_failed">No se pudo eliminar el plugin: %1$s</string>
+    <string name="vm_node_runtime_unsupported">Node.js no está disponible para la ABI de este dispositivo (%1$s); compatibles: arm64-v8a, armeabi-v7a, x86_64</string>
+    <string name="vm_node_runtime_missing">Faltan los archivos del entorno Node.js en el APK para %1$s; reinstale Webify</string>
+    <string name="vm_node_runtime_extract_failed">No se pudo preparar el entorno Node.js: %1$s</string>
+    <string name="vm_node_runtime_failed">No se pudo configurar el entorno Node.js</string>
 </resources>

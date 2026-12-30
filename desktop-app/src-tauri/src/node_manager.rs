@@ -268,7 +268,7 @@ fn http_agent() -> ureq::Agent {
         .timeout_connect(Duration::from_secs(20))
         .timeout_read(Duration::from_secs(180))
         .timeout_write(Duration::from_secs(30))
-        .user_agent("Webify/0.1.31 (desktop node manager)")
+        .user_agent("Webify/0.1.32 (desktop node manager)")
         .build()
 }
 

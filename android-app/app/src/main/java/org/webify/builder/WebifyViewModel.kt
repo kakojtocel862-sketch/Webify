@@ -5,8 +5,10 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.AssetManager
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
@@ -22,7 +24,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.webify_core.BuildArtifact
-import uniffi.webify_core.BuildMode
 import uniffi.webify_core.BuildReport
 import uniffi.webify_core.BuildRequest
 import uniffi.webify_core.Platform
@@ -38,6 +39,7 @@ enum class SourceType(val label: String) {
     URL("URL"),
     HTML("HTML"),
     ZIP("ZIP"),
+    GOOGLE_AI_STUDIO("AI Studio"),
 }
 
 /** Вкладки основного экрана: сборка новой версии или сохранённые проекты. */
@@ -70,15 +72,6 @@ enum class Screen {
     RESULT,
 }
 
-/** Способ сборки исходных Vite / Google AI Studio проектов. */
-enum class BuildModeOption(
-    @StringRes val labelRes: Int,
-    val mode: BuildMode,
-) {
-    RUST_OFFLINE(R.string.build_mode_rust_title, BuildMode.RUST_OFFLINE),
-    BABEL_ONLINE(R.string.build_mode_babel_title, BuildMode.BABEL_ONLINE),
-}
-
 /** Состояние формы сборщика. */
 data class FormState(
     val appName: String = "",
@@ -93,6 +86,9 @@ data class FormState(
     val htmlFileName: String? = null,
     val zipPath: String? = null,
     val zipFileName: String? = null,
+    /** Исходник Google AI Studio / Vite (ZIP) для сборки через Node.js/npm. */
+    val aiStudioPath: String? = null,
+    val aiStudioFileName: String? = null,
     val iconPath: String? = null,
     val iconName: String? = null,
     val platforms: Set<Platform> = setOf(
@@ -121,8 +117,6 @@ data class FormState(
     val windowWidth: Int = 1280,
     val windowHeight: Int = 800,
     val windowResizable: Boolean = true,
-    /** Способ сборки исходных Vite / Google AI Studio проектов. */
-    val buildMode: BuildModeOption = BuildModeOption.RUST_OFFLINE,
 )
 
 class WebifyViewModel(application: Application) : AndroidViewModel(application) {
@@ -130,14 +124,11 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     private val prefs: SharedPreferences =
         application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private fun savedBuildMode(): BuildModeOption {
-        val raw = prefs.getString(KEY_BUILD_MODE, null)
-        return BuildModeOption.entries.firstOrNull { it.name == raw }
-            ?: BuildModeOption.RUST_OFFLINE
-    }
-
-    var form by mutableStateOf(FormState(buildMode = savedBuildMode()))
+    var form by mutableStateOf(FormState())
         private set
+
+    /** Настроена ли мобильная среда Node.js (один раз за процесс). */
+    private var nodeRuntimeConfigured = false
 
     var screen by mutableStateOf(Screen.FORM)
         private set
@@ -287,13 +278,6 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         error = null
     }
 
-    /** Выбирает и запоминает способ сборки исходных Vite/AI Studio проектов. */
-    fun setBuildMode(option: BuildModeOption) {
-        if (building) return
-        update { it.copy(buildMode = option) }
-        prefs.edit().putString(KEY_BUILD_MODE, option.name).apply()
-    }
-
     fun notify(message: String) {
         notice = message
     }
@@ -329,6 +313,83 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clearZip() {
         update { it.copy(zipPath = null, zipFileName = null) }
+    }
+
+    fun clearAiStudio() {
+        update { it.copy(aiStudioPath = null, aiStudioFileName = null) }
+    }
+
+    /**
+     * Готовит мобильную среду Node.js: распаковывает npm и JS-драйвер из
+     * assets во внутреннее хранилище и передаёт пути в ядро. Вызывать с IO.
+     */
+    private fun ensureNodeRuntime(): String? {
+        if (nodeRuntimeConfigured) return null
+        val app = getApplication<Application>()
+        val abi = Build.SUPPORTED_ABIS.firstOrNull { it in SUPPORTED_NODE_ABIS }
+            ?: return str(
+                R.string.vm_node_runtime_unsupported,
+                Build.SUPPORTED_ABIS.joinToString(", "),
+            )
+        val libDir = File(app.applicationInfo.nativeLibraryDir)
+        val nodeBin = File(libDir, "libwebify_node.so")
+        val esbuildBin = File(libDir, "libwebify_esbuild.so")
+        if (!nodeBin.isFile || !esbuildBin.isFile) {
+            return str(R.string.vm_node_runtime_missing, abi)
+        }
+
+        val nodeDir = File(app.filesDir, "node")
+        val marker = File(nodeDir, ".webify-runtime-version")
+        val expectedVersion = "$NODE_RUNTIME_VERSION:${BuildConfig.VERSION_NAME}"
+        val npmCli = File(nodeDir, "npm/bin/npm-cli.js")
+        val driver = File(nodeDir, "webify_build_driver.js")
+        val shim = File(nodeDir, "intl_shim.js")
+        val needsExtract = !marker.isFile ||
+            runCatching { marker.readText() }.getOrNull() != expectedVersion ||
+            !npmCli.isFile || !driver.isFile || !shim.isFile
+        if (needsExtract) {
+            runCatching {
+                if (nodeDir.exists()) nodeDir.deleteRecursively()
+                nodeDir.mkdirs()
+                extractAssetDir(app.assets, "node", nodeDir)
+                marker.writeText(expectedVersion)
+            }.onFailure { error ->
+                return str(
+                    R.string.vm_node_runtime_extract_failed,
+                    error.message ?: str(R.string.unknown_error),
+                )
+            }
+        }
+        if (!npmCli.isFile || !driver.isFile || !shim.isFile) {
+            return str(R.string.vm_node_runtime_extract_failed, "missing files")
+        }
+        val configured = Core.configureNodeRuntime(
+            nodeBin = nodeBin.absolutePath,
+            npmCli = npmCli.absolutePath,
+            buildDriver = driver.absolutePath,
+            intlShim = shim.absolutePath,
+            esbuildBin = esbuildBin.absolutePath,
+        )
+        configured.exceptionOrNull()?.let { error ->
+            return error.message ?: str(R.string.vm_node_runtime_failed)
+        }
+        nodeRuntimeConfigured = true
+        return null
+    }
+
+    private fun extractAssetDir(assets: AssetManager, assetPath: String, target: File) {
+        val children = assets.list(assetPath).orEmpty()
+        if (children.isEmpty()) {
+            target.parentFile?.mkdirs()
+            assets.open(assetPath).use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
+            return
+        }
+        target.mkdirs()
+        for (child in children) {
+            extractAssetDir(assets, "$assetPath/$child", File(target, child))
+        }
     }
 
     fun removeIcon() {
@@ -578,6 +639,7 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             SourceKind.URL -> SourceType.URL
             SourceKind.HTML -> SourceType.HTML
             SourceKind.ZIP -> SourceType.ZIP
+            SourceKind.GOOGLE_AI_STUDIO -> SourceType.GOOGLE_AI_STUDIO
             else -> SourceType.URL
         }
         val source = request.source.trim()
@@ -588,6 +650,8 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         var htmlFileName: String? = null
         var zipPath: String? = null
         var zipFileName: String? = null
+        var aiStudioPath: String? = null
+        var aiStudioFileName: String? = null
 
         when (sourceType) {
             SourceType.URL -> url = source
@@ -613,6 +677,13 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                     zipFileName = file.name
                 }
             }
+            SourceType.GOOGLE_AI_STUDIO -> {
+                val file = File(source)
+                if (source.isNotEmpty() && file.isFile) {
+                    aiStudioPath = file.absolutePath
+                    aiStudioFileName = file.name
+                }
+            }
         }
 
         val iconPath = request.iconPath?.trim()?.takeIf { it.isNotEmpty() && File(it).isFile }
@@ -629,6 +700,8 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             htmlFileName = htmlFileName,
             zipPath = zipPath,
             zipFileName = zipFileName,
+            aiStudioPath = aiStudioPath,
+            aiStudioFileName = aiStudioFileName,
             iconPath = iconPath,
             iconName = iconPath?.let { File(it).name },
             platforms = request.platforms.toSet().ifEmpty { form.platforms },
@@ -648,7 +721,6 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             windowWidth = request.windowWidth.toInt().takeIf { it > 0 } ?: 1280,
             windowHeight = request.windowHeight.toInt().takeIf { it > 0 } ?: 800,
             windowResizable = request.windowResizable,
-            buildMode = savedBuildMode(),
         )
         iconPreview = icon
     }
@@ -773,6 +845,11 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
     fun importZip(uri: Uri) = importFile(uri, prefix = "zip", kind = "ZIP") { file, displayName ->
         update { it.copy(zipPath = file.absolutePath, zipFileName = displayName) }
     }
+
+    fun importAiStudio(uri: Uri) =
+        importFile(uri, prefix = "aistudio", kind = str(R.string.kind_ai_studio_zip)) { file, displayName ->
+            update { it.copy(aiStudioPath = file.absolutePath, aiStudioFileName = displayName) }
+        }
 
     fun importIcon(uri: Uri) = importFile(uri, prefix = "icon", kind = str(R.string.kind_icon)) { file, displayName ->
         val bitmap = runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
@@ -924,6 +1001,16 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                 kind = SourceKind.ZIP
                 source = path
             }
+
+            SourceType.GOOGLE_AI_STUDIO -> {
+                val path = f.aiStudioPath
+                if (path == null) {
+                    error = str(R.string.err_ai_studio_file)
+                    return
+                }
+                kind = SourceKind.GOOGLE_AI_STUDIO
+                source = path
+            }
         }
 
         // В режиме обновления Package ID зафиксирован: иначе APK не встанет
@@ -959,7 +1046,6 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
             windowWidth = f.windowWidth.coerceAtLeast(1).toUInt(),
             windowHeight = f.windowHeight.coerceAtLeast(1).toUInt(),
             windowResizable = f.windowResizable,
-            buildMode = f.buildMode.mode,
             cacheDir = webifyCacheDir,
         )
 
@@ -984,7 +1070,18 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
 
-            val outcome = withContext(Dispatchers.IO) { Core.build(request, outputDir) }
+            val outcome = withContext(Dispatchers.IO) {
+                val nodeError = if (kind == SourceKind.GOOGLE_AI_STUDIO) {
+                    ensureNodeRuntime()
+                } else {
+                    null
+                }
+                if (nodeError != null) {
+                    BuildOutcome.Failure(nodeError)
+                } else {
+                    Core.build(request, outputDir)
+                }
+            }
             ticker.cancel()
             when (outcome) {
                 is BuildOutcome.Success -> {
@@ -1045,7 +1142,8 @@ class WebifyViewModel(application: Application) : AndroidViewModel(application) 
         const val KEY_SETUP_DONE = "location_setup_done"
         const val KEY_TREE_URI = "location_tree_uri"
         const val KEY_TREE_LABEL = "location_tree_label"
-        const val KEY_BUILD_MODE = "build_mode"
+        const val NODE_RUNTIME_VERSION = "npm-10.8.2-esbuild-0.25.10-driver-1"
+        val SUPPORTED_NODE_ABIS = setOf("arm64-v8a", "armeabi-v7a", "x86_64")
     }
 }
 

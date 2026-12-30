@@ -3,7 +3,8 @@
 A [FastMCP](https://gofastmcp.com) server that lets AI agents (Claude, Cursor,
 OpenCode, …) build and update native apps with **Webify** — APK for Android,
 EXE for Windows, ELF for Linux and `.app` for macOS — straight from a website
-URL, HTML markup, a ZIP archive or a folder with a ready site.
+URL, HTML markup, a static site ZIP/folder or a Google AI Studio / Vite source
+project.
 
 The server is a thin Python layer: every tool calls the `webify-cli` binary
 from `core-rust` (JSON over stdin/stdout), so the same Rust core builds the
@@ -109,14 +110,15 @@ transport) or `webify-mcp` after installation.
 
 ### `webify_build_app`
 
-Builds an app from a URL, HTML markup, ZIP archive or folder for any selection
-of `android`, `windows`, `linux`, `macos`.
+Builds an app from a URL, HTML markup, static site ZIP/folder or Google AI
+Studio / Vite source for any selection of `android`, `windows`, `linux`,
+`macos`.
 
 | Parameter | Default | Notes |
 | --- | --- | --- |
 | `app_name` | required | Display name of the app. |
-| `source` | required | `https://…`, HTML string, path to `.zip`, or path to a folder. |
-| `source_kind` | `"auto"` | `url`, `html`, `zip`, `folder` or `auto`. |
+| `source` | required | `https://…`, HTML string, path to `.zip`, path to a folder, or path to a Google AI Studio / Vite project (ZIP or folder). |
+| `source_kind` | `"auto"` | `url`, `html`, `zip`, `folder`, `google_ai_studio` or `auto`. `zip`/`folder` are static-only and never run npm; use `google_ai_studio` for an unbuilt Vite/AI Studio project. |
 | `platforms` | all four | e.g. `["android", "windows"]`. |
 | `output_dir` | `$WEBIFY_OUTPUT_DIR` / `~/Webify` | Built files, signing key and project record live here. |
 | `package_id` | generated | Leave empty to get a unique id like `org.myapp.k3f9q2`. Each unique id gets its own random ECDSA P-256 key and self-signed certificate (`CN=<package_id>`, random serial number). |
@@ -129,6 +131,12 @@ of `android`, `windows`, `linux`, `macos`.
 | `theme_color`, `background_color` | Webify palette | `#RRGGBB`. |
 | `update_url` | none | Where the built app fetches `webify-update.json`. |
 | `window_width`, `window_height`, `window_resizable` | `1280`, `800`, `true` | Desktop window. |
+
+**Node.js requirement:** `google_ai_studio` uses an existing ready
+`dist/`/`build/`/`out/` build if present; otherwise it runs `npm install` and
+Vite with the system/portable Node.js on desktop (or the bundled Node.js Mobile
+runtime on Android) and fails clearly if Node.js/npm are unavailable. Regular
+ZIP/folder sources never invoke Node.js.
 
 Returns `package_id`, `version_name`, `version_code`, `output_dir`,
 `artifacts` (path, size, display name per platform), `warnings`, `config` and

@@ -310,6 +310,9 @@ private fun BuilderScreen(vm: WebifyViewModel) {
     val zipPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) vm.importZip(uri)
     }
+    val aiStudioPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) vm.importAiStudio(uri)
+    }
     val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) vm.importIcon(uri)
     }
@@ -325,6 +328,10 @@ private fun BuilderScreen(vm: WebifyViewModel) {
     }
     val pickZip: () -> Unit = {
         runCatching { zipPicker.launch("*/*") }
+            .onFailure { vm.reportError(noFilePicker) }
+    }
+    val pickAiStudio: () -> Unit = {
+        runCatching { aiStudioPicker.launch("*/*") }
             .onFailure { vm.reportError(noFilePicker) }
     }
     val pickIcon: () -> Unit = {
@@ -401,15 +408,16 @@ private fun BuilderScreen(vm: WebifyViewModel) {
                 }
                 item(key = "source") {
                     Spacer(Modifier.height(28.dp))
-                    SourceSection(vm, pickHtml = pickHtml, pickZip = pickZip)
+                    SourceSection(
+                        vm,
+                        pickHtml = pickHtml,
+                        pickZip = pickZip,
+                        pickAiStudio = pickAiStudio,
+                    )
                 }
                 item(key = "app") {
                     Spacer(Modifier.height(28.dp))
                     AppInfoSection(vm, pickIcon = pickIcon)
-                }
-                item(key = "build-mode") {
-                    Spacer(Modifier.height(28.dp))
-                    BuildModeSection(vm)
                 }
                 item(key = "platforms") {
                     Spacer(Modifier.height(28.dp))
@@ -746,52 +754,6 @@ private fun SettingsDialog(
                             text = label,
                             style = MaterialTheme.typography.bodyLarge,
                             color = colors.onSurface,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = stringResource(R.string.settings_build_mode),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-                BuildModeOption.entries.forEach { option ->
-                    val selected = vm.form.buildMode == option
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .selectable(
-                                selected = selected,
-                                role = Role.RadioButton,
-                                onClick = { vm.setBuildMode(option) },
-                            )
-                            .padding(horizontal = 8.dp, vertical = 8.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(
-                                selected = selected,
-                                onClick = null,
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(option.labelRes),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = colors.onSurface,
-                            )
-                        }
-                        Text(
-                            text = stringResource(
-                                if (option == BuildModeOption.RUST_OFFLINE) {
-                                    R.string.build_mode_rust_desc
-                                } else {
-                                    R.string.build_mode_babel_desc
-                                }
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 52.dp, end = 4.dp, bottom = 4.dp),
                         )
                     }
                 }
@@ -1208,7 +1170,12 @@ private fun formatBuiltAt(seconds: Long): String? {
 // =========================================================================
 
 @Composable
-private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: () -> Unit) {
+private fun SourceSection(
+    vm: WebifyViewModel,
+    pickHtml: () -> Unit,
+    pickZip: () -> Unit,
+    pickAiStudio: () -> Unit,
+) {
     val form = vm.form
     Column {
         SectionLabel(stringResource(R.string.section_source))
@@ -1217,6 +1184,7 @@ private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: ()
                 SourceType.URL to "URL",
                 SourceType.HTML to "HTML",
                 SourceType.ZIP to "ZIP",
+                SourceType.GOOGLE_AI_STUDIO to "AI Studio",
             ),
             selected = form.sourceType,
             onSelect = { type -> vm.update { it.copy(sourceType = type) } },
@@ -1293,6 +1261,22 @@ private fun SourceSection(vm: WebifyViewModel, pickHtml: () -> Unit, pickZip: ()
                         else stringResource(R.string.action_choose_zip),
                         onAction = pickZip,
                         onClear = if (form.zipFileName != null) vm::clearZip else null,
+                    )
+                }
+
+                SourceType.GOOGLE_AI_STUDIO -> {
+                    FilePickRow(
+                        badge = "AI STUDIO",
+                        title = form.aiStudioFileName ?: stringResource(R.string.archive_not_chosen),
+                        supporting = if (form.aiStudioFileName != null) {
+                            stringResource(R.string.ai_studio_file_chosen_help)
+                        } else {
+                            stringResource(R.string.ai_studio_file_help)
+                        },
+                        actionLabel = if (form.aiStudioFileName != null) stringResource(R.string.action_replace)
+                        else stringResource(R.string.action_choose_zip),
+                        onAction = pickAiStudio,
+                        onClear = if (form.aiStudioFileName != null) vm::clearAiStudio else null,
                     )
                 }
             }
@@ -1411,44 +1395,6 @@ private fun AppInfoSection(vm: WebifyViewModel, pickIcon: () -> Unit) {
                     WPillButton(text = stringResource(R.string.action_remove), onClick = vm::removeIcon)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun BuildModeSection(vm: WebifyViewModel) {
-    val colors = WTheme.colors
-    val form = vm.form
-    Column {
-        SectionLabel(stringResource(R.string.section_build_mode))
-        PillSegmented(
-            options = BuildModeOption.entries.map { option ->
-                option to stringResource(option.labelRes)
-            },
-            selected = form.buildMode,
-            onSelect = vm::setBuildMode,
-            modifier = Modifier.fillMaxWidth(),
-            contentDescription = stringResource(R.string.section_build_mode),
-        )
-        Spacer(Modifier.height(10.dp))
-        TonalCard {
-            Text(
-                text = stringResource(
-                    if (form.buildMode == BuildModeOption.RUST_OFFLINE) {
-                        R.string.build_mode_rust_desc
-                    } else {
-                        R.string.build_mode_babel_desc
-                    }
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurface,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.build_mode_help),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-            )
         }
     }
 }

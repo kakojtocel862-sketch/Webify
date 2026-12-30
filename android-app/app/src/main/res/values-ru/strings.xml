@@ -39,13 +39,6 @@
     <string name="action_show_full">Показать полностью</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_language">Язык интерфейса</string>
-    <string name="settings_build_mode">Режим сборки проектов Vite / AI Studio</string>
-    <string name="section_build_mode">Режим сборки исходников</string>
-    <string name="build_mode_rust_title">Офлайн-бандл через Rust</string>
-    <string name="build_mode_rust_desc">TypeScript/JSX компилируется на устройстве через Rust (oxc). npm-пакеты и Tailwind заранее скачиваются в www/ и кешируются во внутреннем хранилище, поэтому собранное приложение работает офлайн.</string>
-    <string name="build_mode_babel_title">Онлайн-рантайм Babel + esm.sh</string>
-    <string name="build_mode_babel_desc">Старый режим: Babel компилирует TSX прямо в WebView, а npm-пакеты загружаются с esm.sh во время работы. Нужен интернет.</string>
-    <string name="build_mode_help">Применяется к исходным проектам Google AI Studio / Vite, если npm недоступен. Готовая сборка dist/ всегда используется как есть.</string>
     <string name="language_system">Системный</string>
     <string name="language_english">English</string>
     <string name="language_russian">Русский</string>
@@ -106,8 +99,10 @@
     <string name="html_file_chosen_help">Страница вшивается внутрь как index.html</string>
     <string name="html_file_help">Одиночный .html или .htm файл</string>
     <string name="archive_not_chosen">Архив не выбран</string>
-    <string name="zip_file_chosen_help">Ищем index.html и отбрасываем лишнее</string>
-    <string name="zip_file_help">Экспорт Google AI Studio или статическая сборка сайта</string>
+    <string name="zip_file_chosen_help">Статический сайт: index.html и ассеты сохраняются, сборка не запускается</string>
+    <string name="zip_file_help">ZIP со статическим сайтом (index.html + JS/CSS); исходник Google AI Studio/Vite — во вкладке AI Studio</string>
+    <string name="ai_studio_file_chosen_help">Проект Google AI Studio/Vite: собирается на устройстве через Node.js и npm</string>
+    <string name="ai_studio_file_help">ZIP-экспорт Google AI Studio или проект Vite (для npm install нужен интернет)</string>
     <string name="section_app">Приложение</string>
     <string name="field_name">Название</string>
     <string name="field_name_help">Показывается на домашнем экране и в заголовке окна</string>
@@ -190,6 +185,7 @@
     <string name="err_html_required">Вставьте HTML-разметку или выберите файл</string>
     <string name="err_html_file">Выберите HTML-файл</string>
     <string name="err_zip_file">Выберите ZIP-архив</string>
+    <string name="err_ai_studio_file">Выберите архив проекта Google AI Studio</string>
     <string name="location_chosen_folder">«%1$s/Webify»</string>
     <string name="location_default_folder">служебная папка приложения (Android/data/…/files/Webify)</string>
     <string name="files_stay_private_toast">Готовые файлы будут оставаться в служебной папке приложения</string>
@@ -206,6 +202,7 @@
     <string name="vm_deleted">Проект «%1$s» удалён. Ключ подписи остался в папке результатов.</string>
     <string name="vm_delete_failed">Не удалось удалить проект: %1$s</string>
     <string name="kind_icon">иконку</string>
+    <string name="kind_ai_studio_zip">ZIP Google AI Studio</string>
     <string name="vm_import_file_failed">Не удалось прочитать выбранный файл (%1$s). Попробуйте другой файл или другое приложение-проводник.</string>
     <string name="cache_default_filename">%1$s-файл</string>
     <string name="vm_empty_stream">Пустой поток ввода</string>
@@ -276,4 +273,8 @@
     <string name="vm_plugin_toggle_failed">Не удалось переключить плагин: %1$s</string>
     <string name="vm_plugin_install_failed">Не удалось установить ZIP плагина: %1$s</string>
     <string name="vm_plugin_remove_failed">Не удалось удалить плагин: %1$s</string>
+    <string name="vm_node_runtime_unsupported">Node.js недоступен для ABI этого устройства (%1$s) — поддерживаются: arm64-v8a, armeabi-v7a, x86_64</string>
+    <string name="vm_node_runtime_missing">В APK отсутствуют файлы среды Node.js для %1$s — переустановите Webify</string>
+    <string name="vm_node_runtime_extract_failed">Не удалось подготовить среду Node.js: %1$s</string>
+    <string name="vm_node_runtime_failed">Не удалось настроить среду Node.js</string>
 </resources>

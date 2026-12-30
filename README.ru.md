@@ -2,15 +2,15 @@
 
 [English](README.md)
 
-**Webify** — открытая кроссплатформенная утилита, которая упаковывает ссылку на сайт,
-одиночный HTML-файл или ZIP-экспорт из Google AI Studio в нативные приложения для
-**Android, Windows, Linux и macOS**.
+**Webify** — открытая кроссплатформенная утилита, которая превращает ссылку на
+сайт, одиночный HTML-файл, статический сайт (ZIP/папка) или исходный проект
+Google AI Studio / Vite в нативные приложения для **Android, Windows, Linux и macOS**.
 
 Ядро написано на Rust (`core-rust`, крейт `webify-core`), наружу отдаёт единый
 `app_config.json` и API для Android через UniFFI. Оформление демо-страниц и иконок —
 в стиле **Material 3 Expressive** с фирменным цветом `#006A60`.
 
-> **Статус проекта.** Ядро `webify-core` собирается и проходит unit-тесты (43 теста).
+> **Статус проекта.** Ядро `webify-core` собирается и проходит unit-тесты.
 > Шаблоны раннеров (`base_template.apk`, `runner-win.exe`, `runner-linux`,
 > `runner-macos`) в репозиторий не входят — их собирает CI
 > (`.github/workflows/build.yml`). Приложения-оболочки готовы: `android-app`
@@ -18,12 +18,13 @@
 > `android-app` и `desktop-app` собирают APK-сборщик и desktop-бандлы под Linux,
 > Windows и macOS. Релизы **0.1.0** (тег `Beta`) и **0.1.1** (тег `0.1.1`)
 > опубликованы в GitHub Releases — см. раздел «Скачать». Текущая версия в
-> репозитории — **0.1.31**:
+> репозитории — **0.1.32**:
 > «Мои проекты» и обновление собранных приложений в один клик, уникальные
 > `package_id` и ключи подписи для каждого приложения, пять языков интерфейса
 > (английский, русский, украинский, казахский, испанский), портативный менеджер
-> Node.js LTS для desktop и офлайн-сборщик на Rust (oxc) для мобильных. Для
-> ИИ-агентов есть MCP-сервер (`mcp-server/`) и CLI `webify-cli`.
+> Node.js LTS для desktop и встроенная среда Node.js Mobile для сборки Google AI
+> Studio / Vite на Android. Для ИИ-агентов есть MCP-сервер (`mcp-server/`) и CLI
+> `webify-cli`.
 > Лендинг проекта лежит в `site/` (чистые HTML/CSS/JS, без внешних зависимостей).
 
 ---
@@ -98,8 +99,12 @@
    Android или desktop-бандл для Windows / Linux / macOS) либо соберите его из
    исходников — см. «Приложения-сборщики».
 2. На вкладке сборки выберите источник: ссылку на сайт, HTML-разметку или файл,
-   ZIP-архив (например, экспорт Google AI Studio) или папку с готовым сайтом
-   (папка доступна в desktop-версии).
+   статический сайт (ZIP или папка) или исходник Google AI Studio / Vite
+   (вкладка **AI Studio**: ZIP-экспорт, а в desktop-версии — ещё и папка).
+   Источники **ZIP** и **Папка** только статические и никогда не запускают npm;
+   проекты AI Studio / Vite собираются через Node.js и npm: в desktop используется
+   системный или портативный Node.js LTS, в Android — встроенная среда Node.js
+   Mobile.
 3. Укажите название приложения. Поле package id можно оставить пустым — ядро
    сгенерирует уникальный `org.<slug>.xxxxxx` и отдельный ключ подписи.
 4. Отметьте платформы (Android, Windows, Linux, macOS) и при желании настройте
@@ -121,35 +126,37 @@
 | --- | --- |
 | `Url` — ссылка на сайт | Приложение открывает адрес из `start_url`; в APK/раннер вшивается локальная заглушка «Нет связи с сайтом» с кнопкой «Повторить» (работает без JS) |
 | `Html` — одиночный HTML-файл или строка с разметкой | Сохраняется как `index.html`; относительные запросы к `/` обслуживаются из `assets/www/` |
-| `Zip` — ZIP-архив (Google AI Studio, статическая сборка) | Ищет `index.html`, выбирает корень проекта, отбрасывает `__MACOSX`, `.git`, `node_modules` и прочий мусор, нормализует пути |
-| `Folder` — папка с готовым сайтом | Обходит папку с теми же правилами (лимиты: 20 000 файлов, 256 МБ на файл, 1 ГБ всего) |
+| `Zip` — ZIP статического сайта | Только статика: ищет `index.html`, выбирает корень проекта, отбрасывает `__MACOSX`, `.git`, `node_modules` и прочий мусор, нормализует пути. Если в архиве лежит несобранный корень Vite/AI Studio и готовая сборка `dist/`, `build/` или `out/`, упаковывается она; иначе несобранный исходник падает с понятной ошибкой и ссылкой на вкладку **AI Studio** или ручную сборку. npm/Vite-сборка никогда не запускается |
+| `Folder` — папка статического сайта | Те же статические правила (лимиты: 20 000 файлов, 256 МБ на файл, 1 ГБ всего) |
+| `GoogleAiStudio` — исходник Google AI Studio / Vite (ZIP или папка) | Сначала берёт готовую сборку `dist/`, `build/` или `out/` (либо уже собранный HTML); иначе запускает `npm install` и production-сборку Vite через Node.js/npm (desktop: системный или портативный Node.js LTS; Android: встроенный Node.js Mobile) и честно падает, если Node.js/npm недоступны — тихого fallback нет |
 
-**Экспорт Google AI Studio / Vite.** Современный ZIP из AI Studio — это
-исходный проект (`package.json`, `index.html` → `/src/main.tsx`,
-`vite.config.ts`), а не готовый сайт. Если внутри уже есть `dist/`, `build/`
-или `out/` (или такая папка лежит рядом в выбранной папке), Webify
-автоматически упакует эту готовую сборку, а не сырые исходники. Если сборки ещё
-нет, desktop-версия запустит `npm install` + `npm run build` через системные
-`node`/`npm` или через портативный Node.js LTS в `~/.webify/runtime/node`. Если
-их нет, desktop предлагает скачать официальный LTS-архив Node.js с `nodejs.org`
-(с проверкой SHA-256) при первом запуске и в разделе «Среда Node.js» формы.
-Если npm недоступен (например, в Android-приложении) или сборка через npm не
-удалась, Webify собирает проект встроенным бандлером:
+**Исходник Google AI Studio / Vite.** Современный ZIP или папка из AI Studio —
+это исходный проект (`package.json`, `index.html` → `/src/main.tsx`,
+`vite.config.ts`), а не готовый сайт. Если в нём уже есть `dist/`, `build/` или
+`out/`, Webify упаковывает готовую сборку как есть. Иначе проект нужно собрать
+через Node.js и npm:
 
-- **Офлайн-бандл через Rust** (по умолчанию, `BuildMode::RustOffline`) —
-  TypeScript и JSX компилируются на устройстве через `oxc`; локальные модули
-  собираются, npm-пакеты скачиваются с esm.sh во время сборки и сохраняются в
-  `www/__webify/npm/<hash>.js`, а Tailwind (v3/v4) — в
-  `www/__webify/tailwind.js`. Скачанные пакеты и Tailwind кешируются во
-  внутреннем хранилище (`cache_dir`, на Android `filesDir/webify-cache`).
-  Собранное приложение работает полностью офлайн.
-- **Онлайн-рантайм Babel + esm.sh** (`BuildMode::BabelOnline`) — прежний
-  режим: Babel standalone компилирует TS/TSX прямо в WebView, а npm-пакеты
-  загружаются с esm.sh во время работы (нужен интернет при запуске).
+- **Desktop:** используются системные `node`/`npm` или портативный Node.js LTS
+  в `~/.webify/runtime/node`. Если их нет, desktop предлагает скачать
+  официальный LTS-архив Node.js с `nodejs.org` (с проверкой SHA-256) при первом
+  запуске и в разделе «Среда Node.js» формы. Сборка выполняет `npm install` +
+  `npm run build` во временной папке и упаковывает `dist/` (или `build/`/`out/`).
+- **Android:** используется встроенная среда **Node.js Mobile** (Node 18.20.4):
+  `libnode.so` + нативный лаунчер `libwebify_node.so`, JS-ассеты npm 10.8.2,
+  esbuild 0.25.10 (`libwebify_esbuild.so`) и JS-драйвер сборки
+  (`assets/node/webify_build_driver.js`). Драйвер подключает минимальный
+  Intl-полифилл, заменяет нативный Rollup на `@rollup/wasm-node` установленной
+  версии, патчит Unicode-property-escape, неподдерживаемые мобильным V8,
+  выравнивает JS-обёртку esbuild под встроенный бинарь и запускает Vite
+  напрямую. Для `npm install` Android-приложению нужен интернет; собранное
+  приложение работает офлайн.
 
-Режим сборки выбирается на первом экране Android и в настройках (хранится в
-`webify_prefs`, ключ `build_mode`). Обычный статический сайт и папка с
-`dist/index.html` работают как раньше.
+Для сборки нужны Node.js/npm (или готовая `dist/`). Если Node.js/npm
+отсутствуют или сборка Vite упала, ошибка объясняет, как установить Node.js или
+собрать вручную (`npm install && npm run build`), и указывает на вкладку
+AI Studio. Старое поле `BuildRequest.build_mode` оставлено только для
+совместимости API/сохранённых проектов и в пайплайне игнорируется (`rust_offline`
+/ `babel_online` больше не влияют на упаковку исходников).
 
 | Платформа | Что делает `webify-core` | Итоговый файл |
 | --- | --- | --- |
@@ -205,7 +212,8 @@
 │   │   ├── types.rs            # BuildRequest, BuildReport, Platform, SourceKind
 │   │   ├── config.rs           # AppConfig, app_config.json, цвета, уникальный package id, slug
 │   │   ├── update.rs           # манифест обновлений webify-update.json
-│   │   ├── source.rs           # извлечение URL / HTML / ZIP / папки
+│   │   ├── source.rs           # URL / HTML / статические ZIP/папка / сборка AI Studio+Vite
+│   │   ├── node_runtime.rs     # настройка среды Node.js Mobile на Android
 │   │   ├── icon.rs             # иконка → PNG по плотностям Android
 │   │   ├── overlay.rs          # ZIP-оверлей для десктопа
 │   │   ├── signing.rs          # ECDSA P-256 ключ + сертификат (CN=<package_id>) и подпись APK v2
@@ -346,14 +354,14 @@ Workflow запускается на push в `main`/`master`, pull request, `wor
 Релизы **0.1.0** (тег `Beta`) и **0.1.1** (тег `0.1.1`) опубликованы из
 артефактов CI. Следующие релизы создаёт финальный job `release` в `build.yml`:
 push в `main`/`master` и `workflow_dispatch` публикуют текущую версию из
-`Cargo.toml` (например, **0.1.31**), если её тега ещё нет; когда тег уже есть,
+`Cargo.toml` (например, **0.1.32**), если её тега ещё нет; когда тег уже есть,
 следующий релиз по умолчанию поднимает patch-версию (`workflow_dispatch`
-позволяет выбрать patch/minor/major). Теги `0.1.31` / `v0.1.31` публикуют
+позволяет выбрать patch/minor/major). Теги `0.1.32` / `v0.1.32` публикуют
 существующий тег. Ассеты релиза именуются по шаблону
 `Webify_<версия>_<платформа>_<архитектура>.<расширение>` (например,
-`Webify_0.1.31_android_universal.apk`, `Webify_0.1.31_windows_x64.exe`,
-`Webify_0.1.31_linux_x64.deb`, `Webify_0.1.31_linux_x64.appimage`,
-`Webify_0.1.31_macos_universal.dmg` и `Webify_0.1.31_core_universal.zip`).
+`Webify_0.1.32_android_universal.apk`, `Webify_0.1.32_windows_x64.exe`,
+`Webify_0.1.32_linux_x64.deb`, `Webify_0.1.32_linux_x64.appimage`,
+`Webify_0.1.32_macos_universal.dmg` и `Webify_0.1.32_core_universal.zip`).
 
 ---
 
@@ -363,9 +371,9 @@ push в `main`/`master` и `workflow_dispatch` публикуют текущую
 темы, один герой на экран, пилюльные сегменты и кнопки с морфингом формы,
 пружины, поддержка `reduced motion`, доступность с клавиатуры и для скринридера):
 форма сборки и экран результата с артефактами, предупреждениями и итоговым
-`app_config.json`. Компиляция исходников идёт локально; мобильный Rust-сборщик
-по умолчанию заранее скачивает npm-пакеты и Tailwind в `www/` и кеширует их во
-внутреннем хранилище, поэтому собранное приложение работает офлайн.
+`app_config.json`. Компиляция исходников идёт локально: статическим ZIP/папке
+Node.js не нужен, а исходники Google AI Studio / Vite собираются через Node.js и
+npm (desktop Node.js LTS или Android Node.js Mobile).
 
 **Языки интерфейса: English / Русский / Українська / Қазақша / Español.**
 
@@ -375,7 +383,7 @@ push в `main`/`master` и `workflow_dispatch` публикуют текущую
   (`webify.lang`).
 - `android-app`: кнопка с шестерёнкой в шапке открывает диалог «Настройки» →
   «Язык интерфейса»: «Системный» (по умолчанию), English, Русский, Українська,
-  Қазақша или Español, а также режим сборки исходников. Выбор языка хранится в
+  Қазақша или Español. Выбор языка хранится в
   `SharedPreferences` (`webify_prefs`, ключ `ui_language`) и применяется сразу
   через `AppLocale.kt` и пересоздание Activity. Строки вынесены в
   `res/values/strings.xml` (английский — язык по умолчанию) и локализованные
@@ -412,8 +420,9 @@ librsvg2-dev libayatana-appindicator3-dev libxdo-dev patchelf`; на Windows —
 WebView2 Runtime, на macOS — Xcode Command Line Tools. Бандлы появляются в
 `desktop-app/src-tauri/target/release/bundle/`.
 
-Возможности формы: источник `URL`, `HTML` (разметка или файл), `ZIP` и `Папка`
-с готовым сайтом; название, package id с живым предпросмотром (пустое поле — ядро
+Возможности формы: источник `URL`, `HTML` (разметка или файл), статические `ZIP`
+и `Папка`, а также `AI Studio` (ZIP или папка проекта Google AI Studio / Vite,
+сборка через Node.js и npm); название, package id с живым предпросмотром (пустое поле — ядро
 само сгенерирует уникальный id вида `org.<slug>.xxxxxx`; транслит как в
 ядре), версия и код версии, своя иконка, платформы, поведение (ориентация экрана
 Android-приложения — авто / портрет / альбомная, полный экран, масштаб, обновление
@@ -433,9 +442,16 @@ Node.js со статусом и загрузкой, выбор папки ре�
 Тот же сценарий для Android: Compose-интерфейс (`Ui.kt`), состояние и импорт
 выбранных файлов через SAF во внутренний кэш (`WebifyViewModel.kt`), тонкая
 обёртка над сгенерированными Kotlin-биндингами UniFFI (`Core.kt`). Нужны JDK 17,
-Android SDK Platform 35, Build-Tools 35.0.0, Gradle 8.11.1 и встроенные в
-`app/src/main/` jniLibs + Kotlin-биндинги (их готовят job'ы `rust-android-libs`
-и `android-app`).
+Android SDK Platform 35, Build-Tools 35.0.0, NDK 27.0.12077973, CMake 3.22.1+,
+Gradle 8.11.1 и встроенные в `app/src/main/` jniLibs + Kotlin-биндинги (их
+готовят job'ы `rust-android-libs` и `android-app`). Gradle-задача
+`prepareNodeRuntime` скачивает Node.js Mobile 18.20.4, npm 10.8.2 и пакеты
+esbuild 0.25.10 для каждого ABI, собирает нативный лаунчер `libwebify_node.so`
+против `libnode.so` через NDK и кладёт `libnode.so`, `libwebify_node.so`,
+`libwebify_esbuild.so` и `libc++_shared.so` для каждого ABI в APK. APK
+использует `extractNativeLibs=true` (legacy JNI packaging), чтобы эти файлы
+можно было запускать из `nativeLibraryDir`, и запрашивает разрешение `INTERNET`
+для `npm install`.
 
 ```bash
 gradle -p android-app assembleRelease
@@ -460,17 +476,19 @@ APK — в `android-app/app/build/outputs/apk/release/`. Для подписан
 видно, куда именно. Поменять или сбросить папку можно в разделе «Куда сохранять»
 формы; ключи подписи при этом остаются в служебной папке.
 
-**Форма.** Помимо общего набора полей, на Android есть выбор режима сборки на
-экране сборки и в настройках — «Офлайн-бандл через Rust» (по умолчанию) или
-«Онлайн-рантайм Babel + esm.sh», — он хранится в `SharedPreferences`
-(`webify_prefs`, ключ `build_mode`) и передаётся как `BuildRequest.buildMode`
-вместе с внутренней папкой кеша `BuildRequest.cacheDir`
+**Форма.** Помимо общего набора полей, на Android есть типы источников `URL`,
+`HTML`, `ZIP` (только статический сайт) и `AI Studio` (ZIP проекта Google AI
+Studio / Vite, собирается встроенной средой Node.js Mobile через `npm install` +
+Vite). Приложение распаковывает npm и JS-ассеты (`intl_shim.js`,
+`webify_build_driver.js`) во внутреннее хранилище, настраивает ядро через
+UniFFI `configureNodeRuntime` путями из `nativeLibraryDir` для текущего ABI и
+передаёт внутреннюю папку кеша как `BuildRequest.cacheDir`
 (`filesDir/webify-cache`). Также доступны сегмент ориентации экрана («Авто» /
 «Портрет» / «Альбомная»), раздел «Обновления» (ссылка на манифест обновлений) и
 карточка выбора папки. Поле `orientation` уходит в `BuildRequest.orientation`
 ядра, `updateUrl` — в `BuildRequest.updateUrl`. В отличие от desktop,
 папка-источник здесь не выбирается: SAF не даёт ядру читать произвольное дерево
-как путь (доступны URL, HTML и ZIP).
+как путь (доступны URL, HTML, ZIP и AI Studio ZIP).
 
 ### «Мои проекты» и обновление в один клик
 
@@ -516,7 +534,7 @@ uv pip install -e ./mcp-server      # или: python3 -m pip install -e ./mcp-se
 
 | Инструмент | Что делает |
 | --- | --- |
-| `webify_build_app` | Собирает приложение из URL, HTML, ZIP или папки под Android / Windows / Linux / macOS: название, иконка, PIN, ориентация, разрешения, тема, окно |
+| `webify_build_app` | Собирает приложение из URL, HTML, статических ZIP/папки или исходника Google AI Studio / Vite под Android / Windows / Linux / macOS: название, иконка, PIN, ориентация, разрешения, тема, окно |
 | `webify_list_projects` | Показывает сохранённые проекты: настройки, версии, артефакты, наличие ключа подписи |
 | `webify_update_project` | Обновляет проект в один клик: `version_code + 1`, патч-версия, тот же `package_id` и тот же ключ подписи |
 | `webify_check_templates` | Проверяет, какие шаблоны (`base_template.apk`, `runner-win.exe`, `runner-linux`, `runner-macos`) встроены в ядро |
@@ -539,15 +557,20 @@ uv pip install -e ./mcp-server      # или: python3 -m pip install -e ./mcp-se
 | `webify-cli help` | Справка (`USAGE`); алиасы `--help`, `-h` |
 
 В JSON-запросе `build` обязательны только `app_name` и `source` (URL,
-HTML-строка, путь к ZIP или папке); `source_kind` (`url` / `html` / `zip` /
-`folder`) можно опустить — он определяется автоматически. Остальные поля
-необязательны: `platforms`, `package_id`, `icon_path`, `pin_code`, `orientation`,
-`version_name`, `version_code`, `camera`, `microphone`, `geolocation`,
-`notifications`, `fullscreen`, `allow_zoom`, `pull_to_refresh`, `allow_devtools`,
-`theme_color`, `background_color`, `update_url`, `window_width`,
-`window_height`, `window_resizable`, `build_mode` (`rust_offline` по умолчанию
-или `babel_online`; значения enum — `RustOffline` / `BabelOnline`) и
-`cache_dir` (по умолчанию — системная временная папка). Ответ — один JSON-объект в stdout:
+HTML-строка, путь к ZIP/папке или путь к исходнику Google AI Studio / Vite);
+`source_kind` (`url` / `html` / `zip` / `folder` / `google_ai_studio`) можно
+опустить — он определяется автоматически, но исходник AI Studio/Vite нужно
+явно передавать как `google_ai_studio`, если автоопределение приняло бы ZIP/папку
+за статику. Остальные поля необязательны: `platforms`, `package_id`,
+`icon_path`, `pin_code`, `orientation`, `version_name`, `version_code`,
+`camera`, `microphone`, `geolocation`, `notifications`, `fullscreen`,
+`allow_zoom`, `pull_to_refresh`, `allow_devtools`, `theme_color`,
+`background_color`, `update_url`, `window_width`, `window_height`,
+`window_resizable`, `build_mode` (устарело, оставлено для совместимости) и
+`cache_dir` (по умолчанию — системная временная папка). Для headless-сборок под
+Android/Node.js Mobile ядро также читает переменные `WEBIFY_NODE`,
+`WEBIFY_NPM_CLI`, `WEBIFY_BUILD_DRIVER`, `WEBIFY_INTL_SHIM` и
+`WEBIFY_ESBUILD_BIN` вместо вызова UniFFI `configureNodeRuntime`. Ответ — один JSON-объект в stdout:
 `{"ok": true, ...}` или `{"ok": false, "error": "…"}` с кодом выхода 1;
 прогресс сборки идёт в stderr.
 
@@ -792,10 +815,10 @@ python3 -m http.server 8080 -d site   # http://localhost:8080
   ошибку в интерфейсе. Интерфейс переведён на английский, русский, украинский,
   казахский и испанский; текст ошибок, приходящих из ядра или из `Core.kt` при
   отсутствии нативной библиотеки, может оставаться на русском.
-- **Офлайн-сборщик** (`BuildMode::RustOffline`) требует интернет во время
-  сборки, чтобы скачать npm-пакеты с esm.sh и Tailwind, если их ещё нет в кеше;
-  после этого собранный `www/` работает без сети. Прежний режим Babel требует
-  интернет во время работы приложения для загрузки npm-пакетов.
+- **Сборка Google AI Studio / Vite** требует интернет во время сборки:
+  `npm install` скачивает зависимости проекта (а на Android — ещё и
+  подходящий пакет `@rollup/wasm-node`). Готовая сборка `www/` работает
+  офлайн. Статическим ZIP/папке Node.js и сеть не нужны.
 
 ---
 

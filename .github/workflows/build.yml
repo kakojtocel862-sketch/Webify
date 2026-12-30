@@ -551,11 +551,17 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platforms;android-35 build-tools;35.0.0"
+          packages: "platforms;android-35 build-tools;35.0.0 ndk;${{ env.ANDROID_NDK_VERSION }} cmake;3.22.1"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Кэш Node.js Mobile / npm / esbuild
+        uses: actions/cache@v4
+        with:
+          path: android-app/app/build/node-runtime
+          key: android-node-runtime-${{ runner.os }}-node18.20.4-npm10.8.2-esbuild0.25.10
 
       - name: JNI-библиотеки ядра → android-app
         uses: actions/download-artifact@v4

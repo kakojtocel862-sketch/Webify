@@ -2,29 +2,29 @@
 
 [Русская версия](README.ru.md)
 
-**Webify** is an open-source cross-platform tool that wraps a website URL, a
-single HTML file or a ZIP export from Google AI Studio into native apps for
-**Android, Windows, Linux and macOS**.
+**Webify** is an open-source cross-platform tool that turns a website URL, a
+single HTML file, a static site ZIP/folder or a Google AI Studio / Vite source
+project into native apps for **Android, Windows, Linux and macOS**.
 
 The core is written in Rust (`core-rust`, the `webify-core` crate) and exposes a
 single `app_config.json` plus an API for Android through UniFFI. Demo pages and
 icons follow the **Material 3 Expressive** style with the brand color `#006A60`.
 
-> **Project status.** The `webify-core` core builds and passes its unit tests
-> (43 tests). Runner templates (`base_template.apk`, `runner-win.exe`,
+> **Project status.** The `webify-core` core builds and passes its unit tests.
+> Runner templates (`base_template.apk`, `runner-win.exe`,
 > `runner-linux`, `runner-macos`) are not kept in the repository — CI builds them
 > (`.github/workflows/build.yml`). The wrapper apps are ready: `android-app`
 > (Kotlin + Jetpack Compose) and `desktop-app` (Tauri v2 + `ui/index.html`);
 > their `android-app` and `desktop-app` jobs build the APK builder and desktop
 > bundles for Linux, Windows and macOS. Releases **0.1.0** (tag `Beta`) and
 > **0.1.1** (tag `0.1.1`) are published in GitHub Releases — see “Download”. The
-> current version in the repository is **0.1.31**: “My Projects” and one-click
+> current version in the repository is **0.1.32**: “My Projects” and one-click
 > updates for built apps, unique `package_id`s and signing keys per app, five UI
 > languages (English, Russian, Ukrainian, Kazakh, Spanish), a portable Node.js
-> LTS manager for desktop and an offline Rust (oxc) bundler for mobile. For AI
-> agents there is an MCP server (`mcp-server/`) and the `webify-cli` CLI. The
-> project landing page lives in `site/` (plain HTML/CSS/JS, no external
-> dependencies).
+> LTS manager for desktop and a bundled Node.js Mobile runtime for Google AI
+> Studio / Vite builds on Android. For AI agents there is an MCP server
+> (`mcp-server/`) and the `webify-cli` CLI. The project landing page lives in
+> `site/` (plain HTML/CSS/JS, no external dependencies).
 
 ---
 
@@ -96,9 +96,12 @@ of the builders), and **0.1.0** (tag `Beta`),
 1. Install the Webify builder for your platform from “Download” (the Android APK
    or the desktop bundle for Windows / Linux / macOS), or build it from source —
    see “Builder apps”.
-2. On the Build tab pick a source: a website URL, HTML markup or file, a ZIP
-   archive (for example, a Google AI Studio export) or a folder with a ready site
-   (folders are available in the desktop app).
+2. On the Build tab pick a source: a website URL, HTML markup or file, a static
+   site ZIP or folder, or Google AI Studio / Vite source (choose the **AI Studio**
+   tab: a ZIP export, or a folder in the desktop app). The **ZIP** and **Folder**
+   sources are static-only and never run npm; AI Studio/Vite source projects are
+   built with Node.js and npm: the desktop app uses the system or portable Node.js
+   LTS, and the Android app uses the bundled Node.js Mobile runtime.
 3. Enter the app name. You can leave the package id empty — the core generates a
    unique `org.<slug>.xxxxxx` and a separate signing key for it.
 4. Select platforms (Android, Windows, Linux, macOS) and optionally set the icon,
@@ -120,36 +123,36 @@ of the builders), and **0.1.0** (tag `Beta`),
 | --- | --- |
 | `Url` — website link | The app opens the address from `start_url`; a local “No connection to the site” stub with a “Retry” button is embedded into the APK/runner (works without JS) |
 | `Html` — single HTML file or markup string | Saved as `index.html`; relative requests to `/` are served from `assets/www/` |
-| `Zip` — ZIP archive (Google AI Studio, static site build) | Finds `index.html`, picks the project root, drops `__MACOSX`, `.git`, `node_modules` and other junk, normalizes paths |
-| `Folder` — folder with a ready site | Walks the folder with the same rules (limits: 20 000 files, 256 MB per file, 1 GB total) |
+| `Zip` — static site ZIP | Static-only: finds `index.html`, picks the project root, drops `__MACOSX`, `.git`, `node_modules` and other junk, normalizes paths. If the archive has an unbuilt Vite/AI Studio root plus a ready `dist/`, `build/` or `out/`, that ready build is packaged; otherwise an unbuilt source fails with a clear message pointing to **AI Studio** or a manual build. No npm/Vite build is ever started |
+| `Folder` — static site folder | Same static-only rules (limits: 20 000 files, 256 MB per file, 1 GB total) |
+| `GoogleAiStudio` — Google AI Studio / Vite source (ZIP or folder) | Prefers an existing ready `dist/`, `build/` or `out/` (or already-built HTML); otherwise runs `npm install` and a Vite production build using Node.js/npm (desktop: system or portable Node.js LTS; Android: bundled Node.js Mobile) and hard-fails if Node.js/npm are unavailable — there is no silent fallback |
 
-**Google AI Studio / Vite exports.** A modern AI Studio ZIP is a source project
-(`package.json`, `index.html` → `/src/main.tsx`, `vite.config.ts`), not a ready
-site. If the archive already contains `dist/`, `build/` or `out/` (or the folder
-has one nested inside), Webify automatically packages that ready build instead
-of the raw source. If there is no build yet, the desktop app runs
-`npm install` + `npm run build` using the system `node`/`npm` or the portable
-Node.js LTS installed in `~/.webify/runtime/node`; if both are missing, desktop
-offers to download the official Node.js LTS archive from `nodejs.org` (with
-SHA-256 verification) on first launch and in the “Node.js runtime” section of
-the form. When npm is unavailable (for example in the Android app) or the npm
-build fails, Webify builds the project with an embedded bundler:
+**Google AI Studio / Vite source.** A modern AI Studio ZIP or folder is a source
+project (`package.json`, `index.html` → `/src/main.tsx`, `vite.config.ts`), not a
+ready site. If it already contains `dist/`, `build/` or `out/`, Webify packages
+that ready build as is. Otherwise it must be built with Node.js and npm:
 
-- **Offline bundle via Rust** (default, `BuildMode::RustOffline`) — TypeScript
-  and JSX are transpiled on the device by `oxc`; local modules are bundled, npm
-  packages are fetched from esm.sh during the build and saved into
-  `www/__webify/npm/<hash>.js`, and Tailwind (v3/v4) is saved into
-  `www/__webify/tailwind.js`. Downloaded packages and Tailwind are cached in
-  app storage (`cache_dir`, on Android `filesDir/webify-cache`). The built app
-  runs completely offline.
-- **Online runtime Babel + esm.sh** (`BuildMode::BabelOnline`) — the legacy
-  mode: Babel standalone compiles TS/TSX inside the WebView and loads npm
-  packages from esm.sh at runtime (internet access is needed for those packages
-  on launch).
+- **Desktop:** uses the system `node`/`npm` or the portable Node.js LTS in
+  `~/.webify/runtime/node`. If both are missing, desktop offers to download the
+  official Node.js LTS archive from `nodejs.org` (SHA-256 verified) on first
+  launch and in the “Node.js runtime” section of the form. The build runs
+  `npm install` + `npm run build` in a temporary folder and packages `dist/`
+  (or `build/`/`out/`).
+- **Android:** uses a bundled **Node.js Mobile** runtime (Node 18.20.4):
+  `libnode.so` + native launcher `libwebify_node.so`, npm 10.8.2 JS assets,
+  esbuild 0.25.10 (`libwebify_esbuild.so`) and the JS build driver
+  (`assets/node/webify_build_driver.js`). The driver preloads a minimal Intl
+  shim, swaps native Rollup for `@rollup/wasm-node` of the installed version,
+  patches Unicode property escapes unsupported by the mobile V8, aligns the
+  esbuild JS wrapper with the bundled binary and runs Vite directly. The Android
+  app needs internet access for `npm install`; the resulting app is offline.
 
-The build mode is selected on the Android first/build screen and in Settings
-(persisted in `webify_prefs`, key `build_mode`). A plain static site and a
-folder with `dist/index.html` keep working as before.
+The build requires Node.js/npm (or a ready `dist/`). If Node.js/npm are missing
+or the Vite build fails, the error explains how to install Node.js or build
+manually (`npm install && npm run build`) and points to the AI Studio source
+tab. The legacy `BuildRequest.build_mode` field is kept only for API/saved
+project compatibility and is ignored by the pipeline (`rust_offline` /
+`babel_online` no longer affect source packaging).
 
 | Platform | What `webify-core` does | Output file |
 | --- | --- | --- |
@@ -206,7 +209,8 @@ generated anew.
 │   │   ├── types.rs            # BuildRequest, BuildReport, Platform, SourceKind
 │   │   ├── config.rs           # AppConfig, app_config.json, colors, unique package id, slug
 │   │   ├── update.rs           # webify-update.json update manifest
-│   │   ├── source.rs           # URL / HTML / ZIP / folder extraction
+│   │   ├── source.rs           # URL / HTML / static ZIP/folder / AI Studio+Vite build
+│   │   ├── node_runtime.rs     # Android Node.js Mobile runtime configuration
 │   │   ├── icon.rs             # icon → PNG per Android density
 │   │   ├── overlay.rs          # ZIP overlay for desktop
 │   │   ├── signing.rs          # ECDSA P-256 key + cert (CN=<package_id>) and APK v2 signing
@@ -352,14 +356,14 @@ cancelled.
 Releases **0.1.0** (tag `Beta`) and **0.1.1** (tag `0.1.1`) were published from
 CI artifacts. Future releases are created automatically by the final `release`
 job of `build.yml`: pushes to `main`/`master` and `workflow_dispatch` publish
-the current `Cargo.toml` version (for example **0.1.31**) if its tag does not
+the current `Cargo.toml` version (for example **0.1.32**) if its tag does not
 exist yet; once that tag exists, the next release bumps the patch version by
-default (`workflow_dispatch` can choose patch/minor/major). Tags `0.1.31` /
-`v0.1.31` publish an existing tag. Release assets use the naming pattern
+default (`workflow_dispatch` can choose patch/minor/major). Tags `0.1.32` /
+`v0.1.32` publish an existing tag. Release assets use the naming pattern
 `Webify_<version>_<platform>_<architecture>.<ext>` (for example
-`Webify_0.1.31_android_universal.apk`, `Webify_0.1.31_windows_x64.exe`,
-`Webify_0.1.31_linux_x64.deb`, `Webify_0.1.31_linux_x64.appimage`,
-`Webify_0.1.31_macos_universal.dmg`, and `Webify_0.1.31_core_universal.zip`).
+`Webify_0.1.32_android_universal.apk`, `Webify_0.1.32_windows_x64.exe`,
+`Webify_0.1.32_linux_x64.deb`, `Webify_0.1.32_linux_x64.appimage`,
+`Webify_0.1.32_macos_universal.dmg`, and `Webify_0.1.32_core_universal.zip`).
 
 ---
 
@@ -369,9 +373,9 @@ Both apps follow the **Material 3 Expressive** style (light/dark theme tokens,
 one hero per screen, pill segments and shape-morphing buttons, springs,
 `reduced motion` support, keyboard and screen reader accessibility): the build
 form and the result screen with artifacts, warnings and the final
-`app_config.json`. Source compilation runs locally; the default mobile Rust
-bundler pre-downloads npm packages and Tailwind into `www/` and caches them in
-internal storage, so the resulting app works offline.
+`app_config.json`. Source compilation runs locally: static ZIP/folder sources
+need no Node.js, while Google AI Studio / Vite sources are built with Node.js
+and npm (desktop Node.js LTS or Android Node.js Mobile).
 
 **UI languages: English / Russian / Ukrainian / Kazakh / Spanish.**
 
@@ -381,7 +385,7 @@ internal storage, so the resulting app works offline.
   (`webify.lang`).
 - `android-app`: the gear button in the header opens the “Settings” dialog →
   “Interface language”: “System default” (default), English, Russian, Ukrainian,
-  Kazakh or Spanish, plus the source build mode. The language choice is stored
+  Kazakh or Spanish. The language choice is stored
   in `SharedPreferences` (`webify_prefs`, key `ui_language`) and applied
   immediately via `AppLocale.kt` and Activity recreation. Strings live in
   `res/values/strings.xml` (English, the default locale) and the localized
@@ -420,8 +424,9 @@ librsvg2-dev libayatana-appindicator3-dev libxdo-dev patchelf`; on Windows —
 WebView2 Runtime; on macOS — Xcode Command Line Tools. Bundles appear in
 `desktop-app/src-tauri/target/release/bundle/`.
 
-Form features: source `URL`, `HTML` (markup or file), `ZIP` and `Folder` with a
-ready site; name, package id with a live preview (empty field — the core
+Form features: source `URL`, `HTML` (markup or file), static `ZIP`/`Folder`,
+and `AI Studio` (Google AI Studio / Vite project ZIP or folder, built with
+Node.js and npm); name, package id with a live preview (empty field — the core
 generates a unique id like `org.<slug>.xxxxxx`; transliteration matches
 the core), version and version code, custom icon, platforms, behaviour (Android
 screen orientation — auto / portrait / landscape, fullscreen, zoom, pull to
@@ -439,9 +444,16 @@ displayed and a build for that platform fails honestly with a core error.
 The same scenario for Android: Compose UI (`Ui.kt`), state and import of picked
 files through SAF into the internal cache (`WebifyViewModel.kt`), a thin wrapper
 over the generated UniFFI Kotlin bindings (`Core.kt`). Requires JDK 17, Android
-SDK Platform 35, Build-Tools 35.0.0, Gradle 8.11.1 and jniLibs + Kotlin bindings
-embedded into `app/src/main/` (prepared by the `rust-android-libs` and
-`android-app` jobs).
+SDK Platform 35, Build-Tools 35.0.0, NDK 27.0.12077973, CMake 3.22.1+,
+Gradle 8.11.1 and jniLibs + Kotlin bindings embedded into `app/src/main/`
+(prepared by the `rust-android-libs` and `android-app` jobs). The Gradle task
+`prepareNodeRuntime` downloads Node.js Mobile 18.20.4, npm 10.8.2 and per-ABI
+esbuild 0.25.10 packages, compiles the native launcher `libwebify_node.so`
+against `libnode.so` with the NDK, and places `libnode.so`, `libwebify_node.so`,
+`libwebify_esbuild.so` and `libc++_shared.so` per ABI into the APK. The APK uses
+`extractNativeLibs=true` (legacy JNI packaging) so those files can be executed
+from `nativeLibraryDir`, and requests the `INTERNET` permission for `npm
+install`.
 
 ```bash
 gradle -p android-app assembleRelease
@@ -466,17 +478,20 @@ every build the finished files are copied to `<selected folder>/Webify` (via
 can be changed or reset in the “Where to save” section of the form; signing keys
 stay in the service folder.
 
-**Form.** Besides the common set of fields, Android has a source build-mode
-selector on the Build screen and in Settings — “Offline bundle via Rust”
-(default) or “Online runtime Babel + esm.sh” — persisted in `SharedPreferences`
-(`webify_prefs`, key `build_mode`) and sent as `BuildRequest.buildMode` together
-with the internal cache directory `BuildRequest.cacheDir`
+**Form.** Besides the common set of fields, Android has source types `URL`,
+`HTML`, `ZIP` (static site only) and `AI Studio` (Google AI Studio / Vite
+project ZIP, built with the bundled Node.js Mobile runtime via `npm install` +
+Vite). The app extracts npm and JS assets (`intl_shim.js`,
+`webify_build_driver.js`) into internal storage, configures the core through
+UniFFI `configureNodeRuntime` with the ABI paths from `nativeLibraryDir`, and
+passes the internal cache directory as `BuildRequest.cacheDir`
 (`filesDir/webify-cache`). It also has a screen orientation segment (“Auto” /
 “Portrait” / “Landscape”), an “Updates” section (update manifest link) and a
 folder picker card. The `orientation` field goes to the core's
 `BuildRequest.orientation`, `updateUrl` to `BuildRequest.updateUrl`.
 Unlike desktop, a source folder cannot be picked here: SAF does not let the core
-read an arbitrary tree as a path (URL, HTML and ZIP are available).
+read an arbitrary tree as a path (URL, HTML, ZIP and AI Studio ZIP are
+available).
 
 ### “My Projects” and one-click updates
 
@@ -520,7 +535,7 @@ uv pip install -e ./mcp-server      # or: python3 -m pip install -e ./mcp-server
 
 | Tool | What it does |
 | --- | --- |
-| `webify_build_app` | Builds an app from a URL, HTML, ZIP or folder for Android / Windows / Linux / macOS: name, icon, PIN, orientation, permissions, theme, window |
+| `webify_build_app` | Builds an app from a URL, HTML, static ZIP/folder or Google AI Studio / Vite source for Android / Windows / Linux / macOS: name, icon, PIN, orientation, permissions, theme, window |
 | `webify_list_projects` | Lists saved projects: settings, versions, artifacts, whether the signing key is stored |
 | `webify_update_project` | Updates a project in one click: `version_code + 1`, patch version, the same `package_id` and the same signing key |
 | `webify_check_templates` | Checks which templates (`base_template.apk`, `runner-win.exe`, `runner-linux`, `runner-macos`) are compiled into the core |
@@ -543,15 +558,20 @@ are in [mcp-server/README.md](mcp-server/README.md).
 | `webify-cli help` | Usage help (`USAGE`); aliases `--help`, `-h` |
 
 In a `build` JSON request only `app_name` and `source` are required (a URL, an
-HTML string, a path to a ZIP or a folder); `source_kind` (`url` / `html` / `zip` /
-`folder`) can be omitted — it is detected automatically. All other fields are
-optional: `platforms`, `package_id`, `icon_path`, `pin_code`, `orientation`,
-`version_name`, `version_code`, `camera`, `microphone`, `geolocation`,
-`notifications`, `fullscreen`, `allow_zoom`, `pull_to_refresh`, `allow_devtools`,
-`theme_color`, `background_color`, `update_url`, `window_width`,
-`window_height`, `window_resizable`, `build_mode` (`rust_offline` default or
-`babel_online`; enum values `RustOffline` / `BabelOnline`) and `cache_dir`
-(defaults to a temp directory). The response is one JSON object on stdout:
+HTML string, a path to a ZIP/folder, or a Google AI Studio / Vite source path);
+`source_kind` (`url` / `html` / `zip` / `folder` / `google_ai_studio`) can be
+omitted — it is detected automatically, but an AI Studio/Vite source must be
+passed explicitly as `google_ai_studio` when auto-detection would treat a
+ZIP/folder as static. All other fields are optional: `platforms`, `package_id`,
+`icon_path`, `pin_code`, `orientation`, `version_name`, `version_code`,
+`camera`, `microphone`, `geolocation`, `notifications`, `fullscreen`,
+`allow_zoom`, `pull_to_refresh`, `allow_devtools`, `theme_color`,
+`background_color`, `update_url`, `window_width`, `window_height`,
+`window_resizable`, `build_mode` (obsolete, kept for compatibility) and
+`cache_dir` (defaults to a temp directory). For headless Android/Node.js Mobile
+builds the core also reads `WEBIFY_NODE`, `WEBIFY_NPM_CLI`,
+`WEBIFY_BUILD_DRIVER`, `WEBIFY_INTL_SHIM` and `WEBIFY_ESBUILD_BIN` instead of
+the UniFFI `configureNodeRuntime` call. The response is one JSON object on stdout:
 `{"ok": true, ...}` or `{"ok": false, "error": "…"}` with exit code 1; build
 progress goes to stderr.
 
@@ -800,10 +820,10 @@ features, steps, platforms, FAQ and a CTA with GitHub links.
   error in the UI. The UI is localized into English, Russian, Ukrainian, Kazakh
   and Spanish; error messages coming from the core or from `Core.kt` when the
   native library is missing may remain in Russian.
-- **Offline bundler** (`BuildMode::RustOffline`) needs internet access during
-  the build to fetch npm packages from esm.sh and Tailwind if they are not yet in
-  the cache; after that the generated `www/` bundle works without a network. The
-  legacy Babel mode needs internet access at app runtime for npm packages.
+- **Google AI Studio / Vite builds** need internet access during the build:
+  `npm install` fetches the project dependencies (and, on Android, the matching
+  `@rollup/wasm-node` package). The resulting app is a static `www/` build and
+  runs offline. Static ZIP/folder sources need no Node.js and no network.
 
 ---
 

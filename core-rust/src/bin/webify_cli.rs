@@ -54,7 +54,7 @@ JSON-запрос для build (все поля кроме app_name и source н
   {
     \"app_name\": \"My App\",
     \"source\": \"https://example.com\" | \"<html>...\" | \"/path/app.zip\" | \"/path/site\",
-    \"source_kind\": \"url\" | \"html\" | \"zip\" | \"folder\",   // можно не указывать
+    \"source_kind\": \"url\" | \"html\" | \"zip\" | \"folder\" | \"google_ai_studio\",   // можно не указывать
     \"platforms\": [\"android\", \"windows\", \"linux\", \"macos\"],
     \"package_id\": \"...\",         // пусто/нет — уникальный id с суффиксом
     \"icon_path\": \"...\", \"pin_code\": \"1234\", \"orientation\": \"auto\",
@@ -62,7 +62,8 @@ JSON-запрос для build (все поля кроме app_name и source н
     \"camera\": false, \"microphone\": false, \"geolocation\": false, \"notifications\": false,
     \"fullscreen\": false, \"allow_zoom\": false, \"pull_to_refresh\": true,
     \"allow_devtools\": false, \"update_url\": \"\",
-    \"build_mode\": \"rust_offline\" | \"babel_online\", \"cache_dir\": \"\",
+    \"build_mode\": \"rust_offline\" | \"babel_online\",   // устарело, оставлено для совместимости
+    \"cache_dir\": \"\",
     \"window_width\": 1280, \"window_height\": 800, \"window_resizable\": true
   }
 ";
@@ -298,7 +299,9 @@ fn read_request_payload(flags: &Flags) -> Result<BuildPayload, String> {
 
 fn parse_source_kind(value: &str) -> Result<SourceKind, String> {
     SourceKind::from_str_loose(value).ok_or_else(|| {
-        format!("неизвестный тип источника «{value}» (ожидается url, html, zip или folder)")
+        format!(
+            "неизвестный тип источника «{value}» (ожидается url, html, zip, folder или google_ai_studio)"
+        )
     })
 }
 
@@ -391,7 +394,9 @@ fn request_from_payload(payload: &BuildPayload) -> Result<BuildRequest, String> 
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| "не указан источник (source): URL, HTML-код, ZIP-архив или папка".to_string())?
+        .ok_or_else(|| {
+            "не указан источник (source): URL, HTML-код, ZIP-архив или папка".to_string()
+        })?
         .to_string();
     request.source_kind = match payload.source_kind.as_deref().map(str::trim) {
         Some(kind) if !kind.is_empty() && !kind.eq_ignore_ascii_case("auto") => {

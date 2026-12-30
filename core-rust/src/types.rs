@@ -9,10 +9,14 @@ pub enum SourceKind {
     Url,
     /// Одиночный HTML-файл или строка с HTML-разметкой.
     Html,
-    /// ZIP-архив (например, экспорт Google AI Studio).
+    /// Обычный ZIP-архив с готовым статическим сайтом (index.html, JS/CSS).
+    /// Не требует Node.js и не запускает сборщик.
     Zip,
     /// Папка с готовой сборкой (index.html + ассеты).
     Folder,
+    /// Исходный проект Google AI Studio / Vite. Требует Node.js и npm:
+    /// если готового dist/ нет, проект собирается через `npm install` и Vite.
+    GoogleAiStudio,
 }
 
 impl SourceKind {
@@ -22,21 +26,33 @@ impl SourceKind {
             SourceKind::Html => "html",
             SourceKind::Zip => "zip",
             SourceKind::Folder => "folder",
+            SourceKind::GoogleAiStudio => "google_ai_studio",
         }
     }
 
     pub fn from_str_loose(value: &str) -> Option<Self> {
-        match value.trim().to_ascii_lowercase().as_str() {
+        match value.trim().to_ascii_lowercase().replace(' ', "_").as_str() {
             "url" | "link" | "website" | "site" => Some(SourceKind::Url),
             "html" | "htm" | "file" => Some(SourceKind::Html),
-            "zip" | "archive" | "aistudio" | "ai-studio" => Some(SourceKind::Zip),
+            "zip" | "archive" => Some(SourceKind::Zip),
             "folder" | "dir" | "directory" | "dist" => Some(SourceKind::Folder),
+            "google_ai_studio"
+            | "google-ai-studio"
+            | "googleaistudio"
+            | "ai_studio"
+            | "ai-studio"
+            | "aistudio"
+            | "google_ai_studio_zip"
+            | "google-ai-studio-zip" => Some(SourceKind::GoogleAiStudio),
             _ => None,
         }
     }
 }
 
-/// Как собирать исходный Vite / Google AI Studio проект, если npm недоступен.
+/// Способ сборки исходных Vite/AI Studio проектов, когда npm недоступен.
+/// Оставлен для совместимости UniFFI/сохранённых проектов; для
+/// `SourceKind::GoogleAiStudio` больше не используется — такие проекты
+/// собираются только через Node.js/npm (или берётся готовый dist/).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, uniffi::Enum)]
 pub enum BuildMode {
     /// По умолчанию: TypeScript/JSX компилируется на Rust (oxc), а npm-пакеты
@@ -128,10 +144,12 @@ pub struct BuildRequest {
     /// Пустая строка — проверка обновлений выключена.
     #[serde(default)]
     pub update_url: String,
-    /// Способ сборки исходных Vite/AI Studio проектов (`rust_offline` по умолчанию).
+    /// Устаревшее поле для совместимости API/сохранённых проектов.
+    /// В пайплайне не используется: ZIP/папка всегда статические, а
+    /// `GoogleAiStudio` собирается только через Node.js/npm (или готовая dist/).
     #[serde(default)]
     pub build_mode: BuildMode,
-    /// Папка кеша для скачанных npm-пакетов и Tailwind (пусто — системный temp).
+    /// Папка кеша и временных файлов сборки (пусто — системный temp).
     #[serde(default)]
     pub cache_dir: String,
     pub camera: bool,
